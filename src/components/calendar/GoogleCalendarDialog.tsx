@@ -64,7 +64,7 @@ export function GoogleCalendarDialog({ open, onClose, google }: { open: boolean;
         open={open}
         onClose={onClose}
         title="Disconnect Google Calendar?"
-        description="Imported events that aren't done yet are removed from tudu. Completed ones stay as history. Nothing changes in your Google Calendar."
+        description="Imported events that aren't done yet are removed from todaze. Completed ones stay as history. Nothing changes in your Google Calendar."
         footer={
           <>
             <Button onClick={() => setConfirming(false)}>Cancel</Button>
@@ -83,7 +83,7 @@ export function GoogleCalendarDialog({ open, onClose, google }: { open: boolean;
         open={open}
         onClose={onClose}
         title="Connect Google Calendar"
-        description="Your Google Calendar events show up in tudu as tasks you can edit, complete or remove. tudu only reads your calendar: it never changes or deletes anything in Google."
+        description="Your Google Calendar events show up in todaze as tasks you can edit, complete or remove. todaze only reads your calendar: it never changes or deletes anything in Google."
         footer={
           <>
             <Button onClick={onClose}>Cancel</Button>
@@ -183,7 +183,7 @@ export function GoogleCalendarDialog({ open, onClose, google }: { open: boolean;
             </ul>
           )}
           <p className="mt-2 text-secondary text-text-secondary">
-            Events from the last 30 days and the next 6 months are imported. Changes in Google Calendar show up in tudu
+            Events from the last 30 days and the next 6 months are imported. Changes in Google Calendar show up in todaze
             on the next sync.
           </p>
         </fieldset>

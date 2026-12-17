@@ -57,7 +57,7 @@ export function useGoogleCalendar(onSynced: () => void) {
         error = body?.error ?? "Couldn't sync with Google Calendar. Try again in a moment.";
       }
     } catch {
-      error = "Couldn't reach tudu. Check your connection and try again.";
+      error = "Couldn't reach todaze. Check your connection and try again.";
     }
     syncingRef.current = false;
     setSync("idle");
@@ -85,7 +85,7 @@ export function useGoogleCalendar(onSynced: () => void) {
       const res = await fetch("/api/google/disconnect", { method: "POST" });
       if (!res.ok) return "Couldn't disconnect. Try again.";
     } catch {
-      return "Couldn't reach tudu. Check your connection and try again.";
+      return "Couldn't reach todaze. Check your connection and try again.";
     }
     setConnection(null);
     setCalendars([]);

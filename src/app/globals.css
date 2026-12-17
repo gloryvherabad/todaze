@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * tudu design tokens
+ * todaze design tokens
  * Every color, size, radius and shadow in the app comes from here.
  * Do not add one-off values in components.
  * Visual direction: light, black and white, Notion-like restraint.

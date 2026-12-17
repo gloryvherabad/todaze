@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 
-/** Lets phones install tudu to the home screen and open it full screen. */
+/** Lets phones install todaze to the home screen and open it full screen. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "tudu",
-    short_name: "tudu",
+    name: "todaze",
+    short_name: "todaze",
     description: "A minimal, distraction-free daily to-do list.",
     start_url: "/today",
     scope: "/",

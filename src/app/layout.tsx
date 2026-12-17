@@ -4,10 +4,10 @@ import "./globals.css";
 import { ToastProvider } from "@/components/ui/Toast";
 
 export const metadata: Metadata = {
-  title: { default: "tudu", template: "%s · tudu" },
+  title: { default: "todaze", template: "%s · todaze" },
   description: "A minimal, distraction-free daily to-do list.",
-  applicationName: "tudu",
-  appleWebApp: { capable: true, title: "tudu", statusBarStyle: "default" },
+  applicationName: "todaze",
+  appleWebApp: { capable: true, title: "todaze", statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
 

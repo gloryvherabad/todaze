@@ -1,10 +1,10 @@
 /**
  * Google OAuth for Calendar access. Server only: uses the client secret.
- * Read-only scope, so tudu can never change or delete Google events.
+ * Read-only scope, so todaze can never change or delete Google events.
  */
 
 export const GOOGLE_SCOPES = ["openid", "email", "https://www.googleapis.com/auth/calendar.readonly"];
-export const STATE_COOKIE = "tudu_google_oauth_state";
+export const STATE_COOKIE = "todaze_google_oauth_state";
 
 export class GoogleAuthError extends Error {
   /** True when the user has to connect again (token revoked or expired). */
@@ -76,7 +76,7 @@ export function refreshAccessToken(refreshToken: string) {
   return tokenRequest({ refresh_token: refreshToken, grant_type: "refresh_token" });
 }
 
-/** Lets go of tudu's access in the Google account. Best effort. */
+/** Lets go of todaze's access in the Google account. Best effort. */
 export async function revokeToken(token: string) {
   await fetch("https://oauth2.googleapis.com/revoke", {
     method: "POST",

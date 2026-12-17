@@ -1,11 +1,11 @@
 /**
- * One-way import from Google Calendar into tudu tasks. Server only.
+ * One-way import from Google Calendar into todaze tasks. Server only.
  *
  * - Each Google event becomes one task, found again by (calendar id, event id).
  * - A task field is only overwritten when Google changed it since the last
- *   sync, so edits made in tudu stay until the event changes in Google.
+ *   sync, so edits made in todaze stay until the event changes in Google.
  * - Cancelled or deleted events, and events of calendars that are switched
- *   off, are removed from tudu. Completed tasks are never removed.
+ *   off, are removed from todaze. Completed tasks are never removed.
  * - Nothing is ever written to Google.
  */
 import type { AdminClient } from "@/lib/supabase/admin";
@@ -40,7 +40,7 @@ type GoogleEvent = {
   attendees?: Array<{ self?: boolean; responseStatus?: string }>;
 };
 
-/** What Google says about an event, in tudu's terms. */
+/** What Google says about an event, in todaze's terms. */
 type Snapshot = {
   title: string;
   description: string | null;
@@ -240,7 +240,7 @@ export async function syncUser(admin: AdminClient, userId: string, opts: { first
   } catch (err) {
     const message =
       err instanceof GoogleAuthError && err.reconnect
-        ? "Google stopped giving tudu access. Reconnect Google Calendar."
+        ? "Google stopped giving todaze access. Reconnect Google Calendar."
         : "The last sync didn't finish. It will try again.";
     await admin.from("google_accounts").update({ last_sync_error: message }).eq("user_id", userId);
     throw err;

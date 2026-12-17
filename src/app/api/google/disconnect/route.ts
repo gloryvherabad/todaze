@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Disconnects Google Calendar. Imported events that aren't done yet are removed
- * from tudu; completed ones stay as history. Nothing changes in Google Calendar.
+ * from todaze; completed ones stay as history. Nothing changes in Google Calendar.
  */
 export async function POST() {
   const supabase = await createClient();

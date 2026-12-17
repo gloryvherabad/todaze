@@ -1,4 +1,4 @@
-# tudu
+# todaze
 
 A minimal, distraction-free daily to-do app. Built with Next.js, Supabase and Vercel.
 
@@ -36,7 +36,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 
 ## Google Calendar import (optional)
 
-The Calendar page can import events from Google Calendar (read only: tudu never
+The Calendar page can import events from Google Calendar (read only: todaze never
 changes your Google Calendar). To turn it on:
 
 1. Run `supabase/migrations/0013_google_calendar.sql` in Supabase.

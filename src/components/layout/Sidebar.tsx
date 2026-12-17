@@ -17,7 +17,7 @@ export function Sidebar() {
       <div className="flex h-14 items-center justify-center px-3 lg:justify-start lg:px-5">
         <span className="text-subheading tracking-tight">
           <span className="lg:hidden" aria-hidden>t</span>
-          <span className="max-lg:sr-only">tudu</span>
+          <span className="max-lg:sr-only">todaze</span>
         </span>
       </div>
       <ul className="flex flex-1 flex-col gap-0.5 px-2">

@@ -24,7 +24,7 @@ export async function POST() {
     return NextResponse.json(
       {
         error: reconnect
-          ? "Google stopped giving tudu access. Reconnect Google Calendar."
+          ? "Google stopped giving todaze access. Reconnect Google Calendar."
           : "Couldn't sync with Google Calendar. Try again in a moment.",
         reconnect,
       },

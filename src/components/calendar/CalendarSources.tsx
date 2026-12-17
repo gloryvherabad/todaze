@@ -31,7 +31,7 @@ export function useSourceFilter() {
   return [filter, update] as const;
 }
 
-/** The "Sources" popover: show or hide tudu tasks and Google events, sync, manage calendars. */
+/** The "Sources" popover: show or hide todaze tasks and Google events, sync, manage calendars. */
 export function CalendarSources({
   filter,
   onFilterChange,
@@ -96,7 +96,7 @@ export function CalendarSources({
         >
           <p className="px-2 pt-1 pb-1.5 text-label text-text-secondary">Show on calendar</p>
           <Toggle
-            label="Tudu tasks"
+            label="Todaze tasks"
             checked={filter.tudu}
             onChange={(v) => onFilterChange({ ...filter, tudu: v })}
           />

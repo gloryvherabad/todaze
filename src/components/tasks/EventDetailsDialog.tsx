@@ -15,7 +15,7 @@ const hhmm = (t: string | null | undefined) => (t ? t.slice(0, 5) : "");
 
 /**
  * Details of a task imported from Google Calendar. Changes here only update
- * the tudu task; the Google Calendar event is never changed.
+ * the todaze task; the Google Calendar event is never changed.
  */
 export function EventDetailsDialog({
   task,
@@ -75,7 +75,7 @@ export function EventDetailsDialog({
       footer={
         <>
           <Button variant="ghost" className="mr-auto !text-error" onClick={onRemove}>
-            Remove from tudu
+            Remove from todaze
           </Button>
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" loading={saving} onClick={() => void save()}>
@@ -96,7 +96,7 @@ export function EventDetailsDialog({
           <GoogleMark className="mt-0.5 size-3.5 shrink-0" />
           <span>
             Imported from {calendarName ? <strong className="font-medium text-text">{calendarName}</strong> : "Google Calendar"}.
-            Changes here only update tudu. Your Google Calendar stays as it is.
+            Changes here only update todaze. Your Google Calendar stays as it is.
           </span>
         </p>
 
