@@ -29,7 +29,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-content flex-1 px-4 pt-6 pb-[calc(var(--spacing-bottom-nav)+2rem)] sm:px-6 md:pt-10 md:pb-16 lg:px-8 lg:pt-12">
+        <main className="mx-auto w-full max-w-content flex-1 has-[[data-wide]]:max-w-7xl px-4 pt-6 pb-[calc(var(--spacing-bottom-nav)+2rem)] sm:px-6 md:pt-10 md:pb-16 lg:px-8 lg:pt-12">
           {children}
         </main>
       </div>

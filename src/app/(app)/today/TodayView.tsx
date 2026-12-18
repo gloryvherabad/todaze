@@ -126,7 +126,7 @@ export function TodayView() {
     const openCount = allTasks.filter((t) => !t.is_completed).length;
     const isToday = date === today;
     return (
-      <div>
+      <div data-wide>
         <PageHeader
           title={
             isToday ? (
@@ -190,7 +190,7 @@ export function TodayView() {
   const step = (dir: 1 | -1) => go({ date: view === "week" ? addDays(date, dir * 7) : addMonths(date, dir) });
 
   return (
-    <div>
+    <div data-wide>
       <PageHeader
         title={
           view === "month" ? (
