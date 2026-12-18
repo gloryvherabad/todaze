@@ -104,7 +104,7 @@ export function TodayView() {
   const [managing, setManaging] = useState(false);
   const [sources] = useSourceFilter();
   // The source filter is a calendar control, so it only applies to Week and Month.
-  const calendarTasks = allTasks.filter((t) => (t.source === "google" ? sources.google : sources.tudu));
+  const calendarTasks = allTasks.filter((t) => (t.source === "google" ? sources.google : sources.todaze));
 
   // Coming back from Google: say how it went, then tidy the address.
   const googleResult = params.get("google");

@@ -1,4 +1,4 @@
--- tudu: wishlist. Things you want to buy, how long they've been on your
+-- todaze: wishlist. Things you want to buy, how long they've been on your
 -- wishlist, and when you bought them.
 -- Run once in Supabase: Dashboard > SQL Editor > New query > paste > Run.
 

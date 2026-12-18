@@ -1,4 +1,4 @@
--- tudu: tasks on past days are always editable (no more lock after 48 hours).
+-- todaze: tasks on past days are always editable (no more lock after 48 hours).
 -- Run once in Supabase: Dashboard > SQL Editor > New query > paste > Run.
 --
 -- Past tasks can now be renamed, completed, uncompleted, deleted and added.

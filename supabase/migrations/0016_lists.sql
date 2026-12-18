@@ -1,4 +1,4 @@
--- tudu: Lists. Tasks you repeat now and then (not every day), with an optional category.
+-- todaze: Lists. Tasks you repeat now and then (not every day), with an optional category.
 -- From a list task you can add a task to today or to any date, and its history is
 -- the dates you completed it.
 -- Run once in Supabase: Dashboard > SQL Editor > New query > paste > Run.

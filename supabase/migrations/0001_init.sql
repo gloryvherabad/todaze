@@ -1,4 +1,4 @@
--- tudu: initial schema
+-- todaze: initial schema
 -- Run this once in Supabase: Dashboard > SQL Editor > New query > paste > Run.
 --
 -- Tables: profiles, categories, tasks

@@ -1,4 +1,4 @@
--- tudu: habits get their own color, shown as a dot next to the habit.
+-- todaze: habits get their own color, shown as a dot next to the habit.
 -- Same colors as categories: a preset name or any "#rrggbb". Existing habits keep none.
 -- Run once in Supabase: Dashboard > SQL Editor > New query > paste > Run.
 

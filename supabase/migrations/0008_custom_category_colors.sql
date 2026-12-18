@@ -1,4 +1,4 @@
--- tudu: categories can use any color from the color picker, stored as "#rrggbb",
+-- todaze: categories can use any color from the color picker, stored as "#rrggbb",
 -- as well as the preset names.
 -- Run once in Supabase: Dashboard > SQL Editor > New query > paste > Run.
 

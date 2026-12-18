@@ -1,4 +1,4 @@
--- tudu: projects. A project groups tasks you work through over time.
+-- todaze: projects. A project groups tasks you work through over time.
 -- Each task keeps when it was created and when it was completed.
 -- Completed project tasks stay in their project (they are not moved to a day).
 -- Run once in Supabase: Dashboard > SQL Editor > New query > paste > Run.

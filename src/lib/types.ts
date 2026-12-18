@@ -83,8 +83,8 @@ export type Task = {
   deleted_at: string | null;
   /** Position in the list; lower comes first. */
   sort_order: number;
-  /** Where the task came from. Missing until migration 0013 ("tudu" then). */
-  source?: "tudu" | "google";
+  /** Where the task came from. Missing until migration 0013. Was "tudu" until migration 0019. */
+  source?: "todaze" | "google";
   description?: string | null;
   /** End time of day ("HH:MM" or "HH:MM:SS"), for imported events. */
   end_time?: string | null;

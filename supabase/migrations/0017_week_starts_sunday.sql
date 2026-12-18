@@ -1,4 +1,4 @@
--- tudu: new accounts start their week on Sunday. Existing accounts keep their choice
+-- todaze: new accounts start their week on Sunday. Existing accounts keep their choice
 -- (change it any time in Settings > Week starts on).
 -- Run once in Supabase: Dashboard > SQL Editor > New query > paste > Run.
 

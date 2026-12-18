@@ -1,8 +1,8 @@
--- tudu: Google Calendar import (one way: Google -> tudu).
+-- todaze: Google Calendar import (one way: Google -> todaze).
 -- Run once in Supabase: Dashboard > SQL Editor > New query > paste > Run.
 --
 -- Imported events are ordinary tasks with source = 'google'. Editing,
--- completing or deleting them in tudu never touches Google Calendar.
+-- completing or deleting them in todaze never touches Google Calendar.
 
 -- 1. Extra task details. Manual tasks can use them too.
 alter table public.tasks
@@ -14,7 +14,7 @@ alter table public.tasks
   add column if not exists google_event_id text,
   add column if not exists google_event_url text,
   -- What Google last said about the event. A field is only overwritten when
-  -- Google changes it, so edits made in tudu are kept until then.
+  -- Google changes it, so edits made in todaze are kept until then.
   add column if not exists google_snapshot jsonb;
 
 -- One task per Google event: no duplicate imports.

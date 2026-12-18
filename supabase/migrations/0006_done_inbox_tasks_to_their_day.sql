@@ -1,4 +1,4 @@
--- tudu: completed Inbox tasks belong to the day they were completed.
+-- todaze: completed Inbox tasks belong to the day they were completed.
 -- From now on the app does this when you tick off an Inbox task.
 -- This moves tasks that were already completed while still in the Inbox.
 -- Run once in Supabase: Dashboard > SQL Editor > New query > paste > Run.

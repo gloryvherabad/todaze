@@ -1,4 +1,4 @@
--- tudu: lock tasks 48 hours after their scheduled day ends (instead of at midnight).
+-- todaze: lock tasks 48 hours after their scheduled day ends (instead of at midnight).
 -- Run once in Supabase: Dashboard > SQL Editor > New query > paste > Run.
 --
 -- Example: a task scheduled for Monday stays editable through Wednesday and

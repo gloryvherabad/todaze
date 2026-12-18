@@ -1,4 +1,4 @@
--- tudu: let people put tasks in their own order (drag to rearrange).
+-- todaze: let people put tasks in their own order (drag to rearrange).
 -- Run once in Supabase: Dashboard > SQL Editor > New query > paste > Run.
 --
 -- sort_order is a number; lower comes first. New tasks go to the end.

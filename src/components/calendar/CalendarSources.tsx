@@ -7,19 +7,20 @@ import { GoogleMark } from "@/components/ui/GoogleMark";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
 import type { useGoogleCalendar } from "@/lib/use-google-calendar";
+import { readLocal } from "@/lib/local-store";
 import { syncedLabel } from "./GoogleCalendarDialog";
 
-export type SourceFilter = { tudu: boolean; google: boolean };
+export type SourceFilter = { todaze: boolean; google: boolean };
 
-const KEY = "tudu.calendar.sources";
+const KEY = "todaze.calendar.sources";
 
 /** Which sources the calendar shows. Remembered on this device. */
 export function useSourceFilter() {
-  const [filter, setFilter] = useState<SourceFilter>({ tudu: true, google: true });
+  const [filter, setFilter] = useState<SourceFilter>({ todaze: true, google: true });
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(KEY) ?? "null") as SourceFilter | null;
-      if (saved) setFilter({ tudu: saved.tudu !== false, google: saved.google !== false });
+      const saved = JSON.parse(readLocal(KEY) ?? "null") as (Partial<SourceFilter> & { tudu?: boolean }) | null;
+      if (saved) setFilter({ todaze: (saved.todaze ?? saved.tudu) !== false, google: saved.google !== false });
     } catch {
       // Ignore a broken saved value.
     }
@@ -71,7 +72,7 @@ export function CalendarSources({
     toast(err ? { message: err, tone: "error" } : { message: "Google Calendar is up to date" });
   };
 
-  const someHidden = !filter.tudu || (connected && !filter.google);
+  const someHidden = !filter.todaze || (connected && !filter.google);
 
   return (
     <div ref={wrapRef} className="relative">
@@ -97,8 +98,8 @@ export function CalendarSources({
           <p className="px-2 pt-1 pb-1.5 text-label text-text-secondary">Show on calendar</p>
           <Toggle
             label="Todaze tasks"
-            checked={filter.tudu}
-            onChange={(v) => onFilterChange({ ...filter, tudu: v })}
+            checked={filter.todaze}
+            onChange={(v) => onFilterChange({ ...filter, todaze: v })}
           />
           {google.available && (
             <Toggle

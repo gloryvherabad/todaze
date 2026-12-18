@@ -1,4 +1,4 @@
--- tudu: remember which habit a task was added from, so renaming a habit
+-- todaze: remember which habit a task was added from, so renaming a habit
 -- (or changing its category) updates its tasks for today and later days.
 -- Run once in Supabase: Dashboard > SQL Editor > New query > paste > Run.
 

@@ -1,4 +1,4 @@
--- tudu: tasks can be moved to any day, past days included.
+-- todaze: tasks can be moved to any day, past days included.
 -- Run once in Supabase: Dashboard > SQL Editor > New query > paste > Run.
 --
 -- Task rules now:

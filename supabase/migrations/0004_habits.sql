@@ -1,4 +1,4 @@
--- tudu: habits. A habit is a reusable task with a category.
+-- todaze: habits. A habit is a reusable task with a category.
 -- Type "/" when adding a task, pick a habit, and it is added to your list.
 -- Run once in Supabase: Dashboard > SQL Editor > New query > paste > Run.
 

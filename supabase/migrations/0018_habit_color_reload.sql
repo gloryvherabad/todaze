@@ -1,4 +1,4 @@
--- tudu: fixes "Saved without the color" on habits.
+-- todaze: fixes "Saved without the color" on habits.
 -- That message means the API can't see habits.color yet: either migration 0015 was not
 -- run, or it was run but the API's schema cache wasn't refreshed. This makes sure the
 -- column exists (safe to run again) and refreshes the cache.

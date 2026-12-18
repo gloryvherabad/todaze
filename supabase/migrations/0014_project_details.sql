@@ -1,4 +1,4 @@
--- tudu: project image and target date.
+-- todaze: project image and target date.
 -- Images reuse the wishlist-images storage bucket (each user's own folder).
 -- Run once in Supabase: Dashboard > SQL Editor > New query > paste > Run.
 

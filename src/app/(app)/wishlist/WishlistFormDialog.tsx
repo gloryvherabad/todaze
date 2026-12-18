@@ -1,5 +1,6 @@
 "use client";
 
+import { readLocal } from "@/lib/local-store";
 import { useEffect, useId, useRef, useState } from "react";
 import { ImagePlus, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -20,7 +21,7 @@ export type WishlistFormValues = {
   notes: string | null;
 };
 
-const CURRENCY_KEY = "tudu.wishlist.currency";
+const CURRENCY_KEY = "todaze.wishlist.currency";
 const inputClass =
   "mt-1 h-10 w-full rounded-md border border-border-strong bg-bg px-3 text-body focus:border-primary focus:outline-none aria-invalid:border-error";
 
@@ -77,7 +78,7 @@ export function WishlistFormDialog({
     setRemovedUpload(false);
     setProductUrl(item?.product_url ?? "");
     setPrice(item?.price != null ? String(item.price) : "");
-    setCurrency(item?.currency ?? localStorage.getItem(CURRENCY_KEY) ?? "PHP");
+    setCurrency(item?.currency ?? readLocal(CURRENCY_KEY) ?? "PHP");
     setNotes(item?.notes ?? "");
     setErrors({});
     setFormError(null);

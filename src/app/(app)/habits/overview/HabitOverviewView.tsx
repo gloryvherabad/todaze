@@ -1,5 +1,6 @@
 "use client";
 
+import { readLocal } from "@/lib/local-store";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronLeft } from "lucide-react";
@@ -9,7 +10,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { useApp } from "@/lib/app-context";
 
 type By = "habit" | "category";
-const BY_KEY = "tudu.habits.overviewBy";
+const BY_KEY = "todaze.habits.overviewBy";
 
 /**
  * Every habit's history, one heatmap each, in the same order as the Habits
@@ -22,7 +23,7 @@ export function HabitOverviewView() {
 
   // Remember the choice on this device. A link to one habit (#habit-…) always shows habits.
   useEffect(() => {
-    if (location.hash.startsWith("#habit-") || localStorage.getItem(BY_KEY) === "habit") setBy("habit");
+    if (location.hash.startsWith("#habit-") || readLocal(BY_KEY) === "habit") setBy("habit");
   }, []);
   const choose = (next: By) => {
     setBy(next);
