@@ -82,7 +82,7 @@ export function ProjectView({ id }: { id: string }) {
       toast({ message: "Couldn't delete the goal. Try again.", tone: "error" });
       return;
     }
-    toast({ message: `Deleted "${project?.name ?? "goal"}". Its tasks moved to the Inbox.` });
+    toast({ message: `Deleted "${project?.name ?? "goal"}". Its tasks are now unplanned.` });
     router.push("/projects");
   };
 
@@ -147,7 +147,7 @@ export function ProjectView({ id }: { id: string }) {
         title={`Delete "${project?.name ?? ""}"?`}
         description={
           tasks.length > 0
-            ? `Its ${tasks.length} ${tasks.length === 1 ? "task moves" : "tasks move"} to the Inbox. No tasks are deleted.`
+            ? `Its ${tasks.length} ${tasks.length === 1 ? "task moves" : "tasks move"} to Unplanned. No tasks are deleted.`
             : "This goal has no tasks."
         }
         footer={

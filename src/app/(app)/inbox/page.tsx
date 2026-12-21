@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { InboxView } from "./InboxView";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Inbox" };
-
+/** Unplanned (undated) tasks now sit under the list on the To do page. */
 export default function InboxPage() {
-  return <InboxView />;
+  redirect("/today");
 }
