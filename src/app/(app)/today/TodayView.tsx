@@ -124,7 +124,6 @@ export function TodayView() {
   const dialog = <GoogleCalendarDialog open={managing} onClose={() => setManaging(false)} google={google} />;
 
   if (view === "day") {
-    const openCount = allTasks.filter((t) => !t.is_completed).length;
     const isToday = date === today;
     return (
       <div data-wide>
@@ -140,26 +139,14 @@ export function TodayView() {
             )
           }
           subtitle={
-            !loading && (
-              <>
-                <span className="whitespace-nowrap">
-                  {openCount === 0 && allTasks.length > 0
-                    ? "All done"
-                    : `${openCount} ${openCount === 1 ? "task" : "tasks"}`}
-                </span>
-                {!isToday && (
-                  <>
-                    <span aria-hidden>·</span>
-                    <button
-                      type="button"
-                      onClick={() => go({ date: today })}
-                      className="whitespace-nowrap underline-offset-2 hover:text-text hover:underline"
-                    >
-                      Back to today
-                    </button>
-                  </>
-                )}
-              </>
+            !isToday && (
+              <button
+                type="button"
+                onClick={() => go({ date: today })}
+                className="whitespace-nowrap underline-offset-2 hover:text-text hover:underline"
+              >
+                Back to today
+              </button>
             )
           }
           actions={switcher}
@@ -199,7 +186,7 @@ export function TodayView() {
             <MonthPicker date={date} today={today} onSelect={(d) => go({ date: d })} />
           ) : (
             <span className="inline-flex items-center gap-1">
-              <button type="button" onClick={() => step(-1)} aria-label="Previous week" className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text">
+              <button type="button" onClick={() => step(-1)} aria-label="Previous week" className="inline-flex size-9 lg:hidden items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text">
                 <ChevronLeft className="size-5" aria-hidden />
               </button>
               <span>
@@ -211,7 +198,7 @@ export function TodayView() {
                   </>
                 )}
               </span>
-              <button type="button" onClick={() => step(1)} aria-label="Next week" className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text">
+              <button type="button" onClick={() => step(1)} aria-label="Next week" className="inline-flex size-9 lg:hidden items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text">
                 <ChevronRight className="size-5" aria-hidden />
               </button>
             </span>
@@ -230,6 +217,8 @@ export function TodayView() {
             tasks={calendarTasks}
             actions={actions}
             onOpenDay={(d) => go({ view: "day", date: d })}
+            onPrev={() => step(-1)}
+            onNext={() => step(1)}
           />
         ))}
 

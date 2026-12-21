@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { tonePaint } from "@/lib/categories";
@@ -20,6 +20,7 @@ import type { TaskActions } from "@/lib/use-tasks";
  * heading to open that day and add or edit tasks.
  * Wide screens show the days side by side, one column each. Phones and
  * tablets show them as a list, one day under the next, with the date on the left.
+ * On wide screens the previous / next week arrows sit at both ends of the day headings.
  */
 export function WeekBoard({
   weekStart,
@@ -27,19 +28,26 @@ export function WeekBoard({
   tasks,
   actions,
   onOpenDay,
+  onPrev,
+  onNext,
 }: {
   weekStart: ISODate;
   today: ISODate;
   tasks: Task[];
   actions: TaskActions;
   onOpenDay: (d: ISODate) => void;
+  onPrev: () => void;
+  onNext: () => void;
 }) {
   const { categories } = useApp();
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
   return (
-    <div className="mb-6">
-      <div className="flex flex-col lg:grid lg:grid-cols-7 lg:gap-1.5">
+    <div className="mb-6 lg:flex lg:items-start lg:gap-1">
+      <button type="button" onClick={onPrev} aria-label="Previous week" className={weekArrow}>
+        <ChevronLeft className="size-5" aria-hidden />
+      </button>
+      <div className="flex flex-col lg:grid lg:min-w-0 lg:flex-1 lg:grid-cols-7 lg:gap-1.5">
         {days.map((d, i) => {
           const isToday = d === today;
           const list = tasks.filter((t) => t.scheduled_date === d);
@@ -119,9 +127,16 @@ export function WeekBoard({
           );
         })}
       </div>
+      <button type="button" onClick={onNext} aria-label="Next week" className={weekArrow}>
+        <ChevronRight className="size-5" aria-hidden />
+      </button>
     </div>
   );
 }
+
+/** Week arrows beside the day headings. Wide screens only: smaller screens have them by the title. */
+const weekArrow =
+  "hidden size-touch shrink-0 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text lg:inline-flex";
 
 /** "Add task" under a day's tasks: shows on hover (always on touch), turns into a field when clicked. */
 /** Small add field for one day. Type "/" to pick a habit, category or saved task. */
