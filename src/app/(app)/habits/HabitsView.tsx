@@ -174,22 +174,16 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
       ...categories.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor | undefined, items: xs.filter((x) => x.category_id === c.id) })),
     ].filter((g) => g.items.length > 0);
     return sections.map((g) => {
-      const paint = g.color ? dotPaint(g.color) : null;
       return (
         <div key={g.id} role="group" aria-label={g.name} className="mt-4 first:mt-1">
           <h3
             className={cn(
-              "flex items-center gap-2 text-secondary font-medium text-text-secondary",
+              "flex items-center gap-1.5 text-label uppercase tracking-wide text-text-secondary",
               sections.length === 1 && g.id === UNCAT && "sr-only",
             )}
           >
-            <span
-              aria-hidden
-              className={cn("size-2 shrink-0 rounded-full", paint ? paint.className : "border border-text-disabled")}
-              style={paint?.style}
-            />
             <span className="truncate">{g.name}</span>
-            <span className="shrink-0 font-normal">{g.items.length}</span>
+            <span className="shrink-0 font-normal">({g.items.length})</span>
           </h3>
           <ul>{g.items.map(row)}</ul>
         </div>
