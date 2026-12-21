@@ -3,57 +3,33 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, ChevronsUpDown, LogOut, PanelLeft, Settings } from "lucide-react";
+import { ChevronsUpDown, LogOut, PanelLeft, Settings } from "lucide-react";
 import { Menu } from "@/components/ui/Menu";
 import { useApp } from "@/lib/app-context";
 import { cn } from "@/lib/cn";
 import { readLocal } from "@/lib/local-store";
-import type { Project } from "@/lib/types";
 import { NAV_ITEMS } from "./nav";
 
 const COLLAPSED_KEY = "todaze.sidebar.collapsed";
-const GOALS_OPEN_KEY = "todaze.sidebar.goalsOpen";
 
 /**
- * Desktop sidebar: the app name with a collapse button, the main links, your
- * goals (folds up), and your profile at the bottom with Settings and Sign out.
+ * Desktop sidebar: the app name with a collapse button, the main links, and
+ * your profile at the bottom with Settings and Sign out.
  * Tablets, and desktops with it collapsed, get a compact icon rail. Hidden on phones.
  */
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { supabase, profile } = useApp();
+  const { profile } = useApp();
   const [collapsed, setCollapsed] = useState(false);
-  const [goalsOpen, setGoalsOpen] = useState(true);
-  const [goals, setGoals] = useState<Project[]>([]);
 
   useEffect(() => {
     setCollapsed(readLocal(COLLAPSED_KEY) === "1");
-    setGoalsOpen(readLocal(GOALS_OPEN_KEY) !== "0");
   }, []);
-
-  // Goals list. Refreshed when the page changes, so new or renamed goals show up.
-  useEffect(() => {
-    let live = true;
-    void supabase
-      .from("projects")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .then(({ data }) => {
-        if (live && data) setGoals(data as Project[]);
-      });
-    return () => {
-      live = false;
-    };
-  }, [supabase, pathname]);
 
   const toggleCollapsed = () => {
     setCollapsed(!collapsed);
     localStorage.setItem(COLLAPSED_KEY, collapsed ? "0" : "1");
-  };
-  const toggleGoals = () => {
-    setGoalsOpen(!goalsOpen);
-    localStorage.setItem(GOALS_OPEN_KEY, goalsOpen ? "0" : "1");
   };
 
   // "wide" classes apply only when the full sidebar shows: desktop and not collapsed.
@@ -106,42 +82,6 @@ export function Sidebar() {
           ))}
         </ul>
 
-        {/* Your goals, like a "Recents" list. Full sidebar only. */}
-        {wide && goals.length > 0 && (
-          <div className="mt-6 max-lg:hidden">
-            <button
-              type="button"
-              onClick={toggleGoals}
-              aria-expanded={goalsOpen}
-              className="flex h-8 items-center gap-1 rounded-md px-2.5 text-secondary font-medium text-text-secondary hover:text-text"
-            >
-              Goals
-              <ChevronDown className={cn("size-4 transition-transform", !goalsOpen && "-rotate-90")} aria-hidden />
-            </button>
-            {goalsOpen && (
-              <ul className="mt-1 flex flex-col gap-0.5">
-                {goals.map((g) => {
-                  const href = `/projects/${g.id}`;
-                  const active = pathname === href;
-                  return (
-                    <li key={g.id}>
-                      <Link
-                        href={href}
-                        aria-current={active ? "page" : undefined}
-                        className={cn(
-                          "flex h-9 items-center rounded-md px-2.5 text-body transition-colors duration-150 ease-out",
-                          active ? "bg-active font-medium text-text" : "text-text hover:bg-hover",
-                        )}
-                      >
-                        <span className="truncate">{g.name}</span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-        )}
       </div>
 
       {/* Profile, with Settings and Sign out */}
