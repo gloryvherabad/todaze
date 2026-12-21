@@ -40,6 +40,11 @@ export type TaskItemProps = {
   };
 };
 
+const quickAction = cn(
+  "inline-flex size-7 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text",
+  "opacity-0 group-hover/task:opacity-100 focus-visible:opacity-100",
+);
+
 /**
  * One row in a task list: circle check, title (click to edit), and the
  * category label on the right of the second line.
@@ -129,7 +134,7 @@ export function TaskItem({
 
   return (
     <div
-      className="group/task flex gap-3 py-1.5 pointer-fine:hover:bg-surface/60"
+      className="group/task flex gap-3 border-b border-border py-2.5"
       // Double-click anywhere on the row (except the checkbox and menu) to edit.
       onDoubleClick={(e) => {
         if ((e.target as HTMLElement).closest("button, input")) return;
@@ -211,6 +216,21 @@ export function TaskItem({
           {category && !editing && (
             // Beside the title from tablet width up; under it on phones (below).
             <CategoryBadge name={category.name} color={category.color} className="max-w-[40%] shrink-0 pt-0.5 max-md:hidden" />
+          )}
+          {!locked && !editing && (onRename || onReschedule) && (
+            // Quick actions, like Todoist: shown on hover with a mouse; on touch they stay in the menu.
+            <div className="flex shrink-0 gap-0.5 pointer-coarse:hidden">
+              {onRename && (
+                <button type="button" aria-label={`Edit "${title}"`} title="Edit" onClick={startEditing} className={quickAction}>
+                  <Pencil className="size-4" aria-hidden />
+                </button>
+              )}
+              {onReschedule && (
+                <button type="button" aria-label={`${rescheduleLabel} "${title}"`} title={rescheduleLabel} onClick={onReschedule} className={quickAction}>
+                  <CalendarDays className="size-4" aria-hidden />
+                </button>
+              )}
+            </div>
           )}
           {!locked && items.length > 0 && (
             <Menu

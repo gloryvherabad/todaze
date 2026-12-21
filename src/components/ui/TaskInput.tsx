@@ -121,8 +121,8 @@ export function TaskInput({
         onClick={() => setOpen(true)}
         className="group/add flex min-h-touch w-full items-center gap-3 rounded-md text-left text-body text-text-secondary hover:text-text"
       >
-        <span className="inline-flex size-5 items-center justify-center rounded-full text-text group-hover/add:bg-primary group-hover/add:text-on-primary">
-          <Plus className="size-4" aria-hidden />
+        <span className="inline-flex size-5 items-center justify-center rounded-full border-[1.5px] border-primary text-primary group-hover/add:bg-primary group-hover/add:text-on-primary">
+          <Plus className="size-3.5" strokeWidth={2.5} aria-hidden />
         </span>
         Add task
       </button>

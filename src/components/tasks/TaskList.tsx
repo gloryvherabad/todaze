@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, CalendarCheck, ExternalLink, Info, Tag } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarCheck, ExternalLink, GripVertical, Info, Tag } from "lucide-react";
 import {
   closestCenter,
   DndContext,
@@ -77,10 +77,15 @@ function SortableRow({
         transition,
       }}
       className={cn(
-        "relative touch-manipulation select-none [-webkit-touch-callout:none]",
+        "group/sortable relative touch-manipulation select-none [-webkit-touch-callout:none]",
         isDragging && "z-20 -mx-2 rounded-md bg-bg px-2 shadow-popover",
       )}
     >
+      {/* Drag handle, like Todoist: just outside the row, on hover with a mouse. */}
+      <GripVertical
+        aria-hidden
+        className="pointer-events-none absolute top-3.5 -left-6 size-4 text-text-secondary opacity-0 pointer-fine:group-hover/sortable:opacity-100"
+      />
       {children}
     </div>
   );
@@ -367,7 +372,7 @@ export function TaskList({
       </DndContext>
 
       {canAdd && (
-        <div className="pt-2">
+        <div className="pt-1">
           <TaskInput
             categories={categories}
             habits={habits}

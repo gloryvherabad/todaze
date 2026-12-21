@@ -1,6 +1,5 @@
 "use client";
 
-import { Inbox } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { TaskList } from "@/components/tasks/TaskList";
 import { TaskListSkeleton } from "@/components/tasks/TaskListSkeleton";
@@ -11,21 +10,10 @@ const QUERY = { kind: "inbox" } as const;
 /** Tasks with no date. They never lock, and can be scheduled at any time. */
 export function InboxView() {
   const { tasks, loading, create, update, remove, reorder } = useTasks(QUERY);
-  const open = tasks.filter((t) => !t.is_completed).length;
 
   return (
     <>
-      <PageHeader
-        title="Inbox"
-        subtitle={
-          !loading && (
-            <>
-              <Inbox className="size-4" aria-hidden />
-              {open} undated {open === 1 ? "task" : "tasks"}
-            </>
-          )
-        }
-      />
+      <PageHeader title="Inbox" />
       {loading ? (
         <TaskListSkeleton />
       ) : (
