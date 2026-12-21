@@ -1,5 +1,6 @@
 "use client";
 
+import { GroupOptions, type GroupPlace } from "@/components/categories/GroupOptions";
 import { useEffect, useId, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { ADD_CATEGORY, NewCategoryDialog } from "@/components/categories/NewCategoryDialog";
@@ -15,8 +16,11 @@ export function QuickAddCard({
   label,
   placeholder,
   defaultCategoryId = null,
+  place,
   onAdd,
 }: {
+  /** Where the new item goes, so its groups are listed first. */
+  place: GroupPlace;
   /** Row and button text, e.g. "Add habit". */
   label: string;
   placeholder: string;
@@ -124,11 +128,7 @@ export function QuickAddCard({
                 className="h-8 max-w-44 truncate rounded-md border border-border bg-bg pr-2 pl-6 text-secondary text-text-secondary hover:border-border-strong focus:border-primary focus:outline-none"
               >
                 <option value="">No group</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
+                <GroupOptions categories={categories} place={place} />
                 <option value={ADD_CATEGORY}>+ Add group</option>
               </select>
             </div>

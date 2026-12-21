@@ -1,5 +1,6 @@
 "use client";
 
+import { GroupOptions } from "@/components/categories/GroupOptions";
 import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ColorPicker } from "@/components/ui/ColorPicker";
@@ -123,11 +124,7 @@ export function HabitFormDialog({
             className="mt-1 h-10 w-full rounded-md border border-border-strong bg-bg px-3 text-body focus:border-primary focus:outline-none"
           >
             <option value="">No group</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
+            <GroupOptions categories={categories} place={"habits"} />
             <option value={ADD_CATEGORY}>+ Add group</option>
           </select>
         </form>

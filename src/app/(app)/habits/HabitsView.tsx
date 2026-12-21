@@ -443,6 +443,7 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
             )}
             <QuickAddCard
               label="Add daily habit"
+              place="habits"
               placeholder="Habit name"
               defaultCategoryId={habitTabs.activeGroup?.id ?? null}
               onAdd={createHabit}

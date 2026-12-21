@@ -252,6 +252,7 @@ export function RecurringTasksSection({
           )}
           <QuickAddCard
             label="Add recurring task"
+            place="recurring"
             placeholder="Task name"
             defaultCategoryId={defaultCategoryId}
             onAdd={quickAdd}
