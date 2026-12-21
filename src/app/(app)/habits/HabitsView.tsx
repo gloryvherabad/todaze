@@ -359,7 +359,7 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
   };
 
   return (
-    <>
+    <div data-wide>
       <PageHeader
         title={isHabits ? "Habits" : "Recurring"}
         subtitle={
@@ -530,7 +530,7 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
           </>
         }
       />
-    </>
+    </div>
   );
 }
 
