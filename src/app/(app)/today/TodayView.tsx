@@ -235,15 +235,9 @@ export function TodayView() {
 
       {view === "month" && (
         <>
-          {/* Month and date picker: step a month at a time, or open the picker to jump to any date. */}
-          <div className="-mt-3 mb-4 flex items-center gap-1 text-subheading">
-            <button type="button" onClick={() => step(-1)} aria-label="Previous month" className={monthArrow}>
-              <ChevronLeft className="size-5" aria-hidden />
-            </button>
+          {/* Month and date picker: open it to jump to any month or date. */}
+          <div className="-mt-3 mb-4 flex items-center text-subheading">
             <MonthPicker date={date} today={today} onSelect={(d) => go({ date: d })} />
-            <button type="button" onClick={() => step(1)} aria-label="Next month" className={monthArrow}>
-              <ChevronRight className="size-5" aria-hidden />
-            </button>
           </div>
           <MonthGrid
             gridStart={gridStart}
@@ -260,9 +254,6 @@ export function TodayView() {
     </div>
   );
 }
-
-const monthArrow =
-  "inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text";
 
 /** The page title: Today / This week / This month on the left, the view switch on the right. */
 function PeriodBar({ title, extra, actions }: { title: ReactNode; extra?: ReactNode; actions: ReactNode }) {
