@@ -9,7 +9,7 @@ A minimal, distraction-free daily to-do app. Built with Next.js, Supabase and Ve
 | `src/app/globals.css` | Design tokens: colors, type scale, radius, spacing. The only place styles are defined. |
 | `src/components/ui/` | Shared components (TaskItem, TaskInput, Button, Menu, Dialog, Toast, ...) |
 | `src/components/layout/` | App shell: sidebar (desktop), compact rail (tablet), bottom nav (mobile) |
-| `src/app/(app)/` | Screens: To do (with unplanned tasks and the calendar), Goals, Habits, Lists, Search, Settings, Design |
+| `src/app/(app)/` | Screens: To do (with unplanned tasks and the calendar), Goals, Habits, Search, Settings, Design |
 | `supabase/migrations/` | Database schema, security rules and task locking |
 
 Visit `/design` to see every token and component in one place.
