@@ -1,10 +1,11 @@
-import { Calendar, Gift, Repeat, Search, Settings, Trophy, type LucideIcon } from "lucide-react";
+import { Calendar, Gift, Inbox, Repeat, Search, Settings, Trophy, type LucideIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; mobile: boolean };
 
 export const NAV_ITEMS: NavItem[] = [
-  // To do also holds the Week and Month calendar views, and unplanned (undated) tasks.
+  // To do also holds the Week and Month calendar views.
   { href: "/today", label: "To do", icon: Calendar, mobile: true },
+  { href: "/inbox", label: "Inbox", icon: Inbox, mobile: true },
   { href: "/projects", label: "Goals", icon: Trophy, mobile: true },
   { href: "/habits", label: "Habits", icon: Repeat, mobile: true },
   { href: "/search", label: "Search", icon: Search, mobile: true },

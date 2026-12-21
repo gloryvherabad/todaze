@@ -62,7 +62,7 @@ export function RescheduleDialog({
         ))}
         {allowInbox && current !== null && (
           <Button size="sm" onClick={() => onSave(null)}>
-            Move to unplanned
+            Move to Inbox
           </Button>
         )}
       </div>
