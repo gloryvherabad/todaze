@@ -43,7 +43,9 @@ export function HabitsView() {
   const [editingCategory, setEditingCategory] = useState<Category | null | undefined>(undefined); // undefined = closed, null = new
   const [deletingCategory, setDeletingCategory] = useState<Category | null>(null);
   const [categoryDeleteBusy, setCategoryDeleteBusy] = useState(false);
-  const [activeTab, setActiveTab] = useState<string>(ALL); // ALL, UNCAT, or a category id
+  // Each kind has its own group tabs: ALL, UNCAT, or a category id.
+  const [habitTab, setHabitTab] = useState<string>(ALL);
+  const [taskTab, setTaskTab] = useState<string>(ALL);
   const recurring = useRecurringTasks();
   const [editingTask, setEditingTask] = useState<ListTask | null | undefined>(undefined); // undefined = closed, null = new
 
@@ -58,7 +60,6 @@ export function HabitsView() {
     const saved = data as Category;
     setCategories([...categories.filter((c) => c.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name)));
     toast({ message: editingCategory ? "Group updated" : `Created "${saved.name}"` });
-    if (!editingCategory) setActiveTab(saved.id); // a new group opens on its own tab
     setEditingCategory(undefined);
     return null;
   };
@@ -76,7 +77,8 @@ export function HabitsView() {
     setCategories(categories.filter((c) => c.id !== gone.id));
     setHabits(habits.map((h) => (h.category_id === gone.id ? { ...h, category_id: null } : h)));
     recurring.setItems(recurring.items.map((t) => (t.category_id === gone.id ? { ...t, category_id: null } : t)));
-    if (activeTab === gone.id) setActiveTab(ALL);
+    if (habitTab === gone.id) setHabitTab(ALL);
+    if (taskTab === gone.id) setTaskTab(ALL);
     toast({ message: `Deleted "${gone.name}". Its habits and tasks are now ungrouped.` });
     setDeletingCategory(null);
   };
@@ -126,29 +128,46 @@ export function HabitsView() {
     return null;
   };
 
-  // Tabs: All, one per group, then Ungrouped last. They count habits and recurring tasks
-  // together; a tab with neither is hidden. If the open one empties out, fall back to All.
   const tasks = recurring.items;
   const isUncat = (x: { category_id: string | null }) => !x.category_id || !categories.some((c) => c.id === x.category_id);
-  const countIn = (id: string) => habits.filter((h) => h.category_id === id).length + tasks.filter((t) => t.category_id === id).length;
-  const uncatCount = habits.filter(isUncat).length + tasks.filter(isUncat).length;
-  const groupsInUse = categories.filter((c) => countIn(c.id) > 0);
-  const showUncatTab = uncatCount > 0 && groupsInUse.length > 0;
-  const activeGroup = groupsInUse.find((c) => c.id === activeTab) ?? null;
-  const onUncat = !activeGroup && activeTab === UNCAT && showUncatTab;
-  const tab = activeGroup ? activeGroup.id : onUncat ? UNCAT : ALL;
-  const inTab = <T extends { category_id: string | null }>(xs: T[]) =>
-    activeGroup ? xs.filter((x) => x.category_id === activeGroup.id) : onUncat ? xs.filter(isUncat) : xs;
-  const shown = inTab(habits);
-  const shownTasks = inTab(tasks);
   const isEmpty = habits.length === 0 && tasks.length === 0 && categories.length === 0 && !recurring.loading;
+
+  /**
+   * Group tabs for one kind: All, one per group it uses, then Ungrouped last.
+   * A group with none of its items is hidden. If the open tab empties out, fall back to All.
+   */
+  const groupTabs = <T extends { category_id: string | null }>(xs: T[], active: string) => {
+    const countIn = (id: string) => xs.filter((x) => x.category_id === id).length;
+    const uncat = xs.filter(isUncat);
+    const groupsInUse = categories.filter((c) => countIn(c.id) > 0);
+    const showUncatTab = uncat.length > 0 && groupsInUse.length > 0;
+    const activeGroup = groupsInUse.find((c) => c.id === active) ?? null;
+    const onUncat = !activeGroup && active === UNCAT && showUncatTab;
+    return {
+      activeGroup,
+      onUncat,
+      tab: activeGroup ? activeGroup.id : onUncat ? UNCAT : ALL,
+      shown: activeGroup ? xs.filter((x) => x.category_id === activeGroup.id) : onUncat ? uncat : xs,
+      tabs: [
+        { id: ALL, name: "All", count: xs.length },
+        ...groupsInUse.map((c) => ({ id: c.id, name: c.name, count: countIn(c.id), color: c.color })),
+        ...(showUncatTab ? [{ id: UNCAT, name: "Ungrouped", count: uncat.length }] : []),
+      ],
+    };
+  };
+  const habitTabs = groupTabs(habits, habitTab);
+  const taskTabs = groupTabs(tasks, taskTab);
 
   /**
    * Rows of one kind. On the All tab they're laid out by group (ungrouped
    * first, then groups in name order); on a group's tab, as one list.
    */
-  const renderRows = <T extends { id: string; category_id: string | null }>(xs: T[], row: (x: T) => ReactNode) => {
-    if (activeGroup || onUncat) return <ul>{xs.map(row)}</ul>;
+  const renderRows = <T extends { id: string; category_id: string | null }>(
+    t: { activeGroup: Category | null; onUncat: boolean },
+    xs: T[],
+    row: (x: T) => ReactNode,
+  ) => {
+    if (t.activeGroup || t.onUncat) return <ul>{xs.map(row)}</ul>;
     const sections = [
       { id: UNCAT, name: "Ungrouped", color: undefined as CategoryColor | undefined, items: xs.filter(isUncat) },
       ...categories.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor | undefined, items: xs.filter((x) => x.category_id === c.id) })),
@@ -157,7 +176,7 @@ export function HabitsView() {
       const paint = g.color ? dotPaint(g.color) : null;
       return (
         <div key={g.id} role="group" aria-label={g.name} className="mt-4 first:mt-1">
-          <h4
+          <h3
             className={cn(
               "flex items-center gap-2 text-secondary font-medium text-text-secondary",
               sections.length === 1 && g.id === UNCAT && "sr-only",
@@ -170,12 +189,36 @@ export function HabitsView() {
             />
             <span className="truncate">{g.name}</span>
             <span className="shrink-0 font-normal">{g.items.length}</span>
-          </h4>
+          </h3>
           <ul>{g.items.map(row)}</ul>
         </div>
       );
     });
   };
+
+  /** The open group's name, with its edit and delete menu. */
+  const groupHeader = (group: Category | null) =>
+    group && (
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="min-w-0 truncate text-secondary font-medium text-text-secondary">{group.name}</h3>
+        <Menu
+          items={[
+            { label: "Edit name and color", icon: <Pencil className="size-4" />, onSelect: () => setEditingCategory(group) },
+            { label: "Delete group", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeletingCategory(group) },
+          ]}
+          trigger={(p) => (
+            <button
+              {...p}
+              type="button"
+              aria-label={`Actions for group "${group.name}"`}
+              className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
+            >
+              <Ellipsis className="size-4" aria-hidden />
+            </button>
+          )}
+        />
+      </div>
+    );
 
   /** A habit's place on the overview page. */
   const overviewHref = (h: Habit) => `/habits/overview#habit-${h.id}`;
@@ -363,90 +406,62 @@ export function HabitsView() {
         />
       ) : (
         <>
-          <div className="space-y-4">
-            <PillTabs
-              label="Habit groups"
-              prefix="habit"
-              active={tab}
-              onSelect={setActiveTab}
-              tabs={[
-                { id: ALL, name: "All", count: habits.length + tasks.length },
-                ...groupsInUse.map((c) => ({ id: c.id, name: c.name, count: countIn(c.id), color: c.color })),
-                ...(showUncatTab ? [{ id: UNCAT, name: "Ungrouped", count: uncatCount }] : []),
-              ]}
+          <KindSection
+            title="Daily habits"
+            description="Things you do every day. Type / when adding a task to add one in a step."
+            count={habits.length}
+            pills={
+              <PillTabs label="Daily habit groups" prefix="habit" active={habitTabs.tab} onSelect={setHabitTab} tabs={habitTabs.tabs} />
+            }
+            panel={{ id: panelId("habit", habitTabs.tab), labelledBy: tabId("habit", habitTabs.tab) }}
+          >
+            {groupHeader(habitTabs.activeGroup)}
+            {habitTabs.shown.length === 0 ? (
+              <p className="py-1.5 text-secondary text-text-secondary">
+                {habits.length === 0 ? "None yet. Save tasks you repeat daily, like “Walk the dog”." : "None in this group yet"}
+              </p>
+            ) : (
+              renderRows(habitTabs, habitTabs.shown, renderHabit)
+            )}
+            <QuickAddCard
+              label="Add daily habit"
+              placeholder="Habit name"
+              defaultCategoryId={habitTabs.activeGroup?.id ?? null}
+              onAdd={createHabit}
             />
-            <section
-              role="tabpanel"
-              id={panelId("habit", tab)}
-              aria-labelledby={tabId("habit", tab)}
-              className="min-w-0"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h2 className={cn("min-w-0 truncate text-subheading", !activeGroup && "sr-only")}>
-                  {activeGroup ? activeGroup.name : onUncat ? "Ungrouped" : "All"}
-                </h2>
-                {activeGroup && (
-                  <Menu
-                    items={[
-                      { label: "Edit name and color", icon: <Pencil className="size-4" />, onSelect: () => setEditingCategory(activeGroup) },
-                      { label: "Delete group", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeletingCategory(activeGroup) },
-                    ]}
-                    trigger={(p) => (
-                      <button
-                        {...p}
-                        type="button"
-                        aria-label={`Actions for group "${activeGroup.name}"`}
-                        className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
-                      >
-                        <Ellipsis className="size-4" aria-hidden />
-                      </button>
-                    )}
-                  />
-                )}
-              </div>
-              <KindSection
-                title="Daily habits"
-                description="Things you do every day. Type / when adding a task to add one in a step."
-                count={shown.length}
-              >
-                {shown.length === 0 ? (
-                  <p className="py-1.5 text-secondary text-text-secondary">
-                    {habits.length === 0 ? "None yet. Save tasks you repeat daily, like “Walk the dog”." : "None in this group yet"}
-                  </p>
-                ) : (
-                  renderRows(shown, renderHabit)
-                )}
-                <QuickAddCard
-                  label="Add daily habit"
-                  placeholder="Habit name"
-                  defaultCategoryId={activeGroup?.id ?? null}
-                  onAdd={createHabit}
-                />
-              </KindSection>
+          </KindSection>
 
-              <KindSection
-                title="Recurring tasks"
-                description="Things you do now and then. See when you last did each one."
-                count={recurring.loading ? null : shownTasks.length}
-              >
-                {recurring.loading ? (
-                  <p className="py-1.5 text-secondary text-text-secondary">Loading…</p>
-                ) : (
-                  <RecurringTasksSection
-                    items={tasks}
-                    shown={shownTasks}
-                    setItems={recurring.setItems}
-                    lastDone={recurring.lastDone}
-                    setupNeeded={recurring.setupNeeded}
-                    editing={editingTask}
-                    setEditing={setEditingTask}
-                    defaultCategoryId={activeGroup?.id ?? null}
-                    renderRows={renderRows}
-                  />
-                )}
-              </KindSection>
-            </section>
-          </div>
+          <KindSection
+            title="Recurring tasks"
+            description="Things you do now and then. See when you last did each one."
+            count={recurring.loading ? null : tasks.length}
+            pills={
+              !recurring.loading &&
+              !recurring.setupNeeded && (
+                <PillTabs label="Recurring task groups" prefix="recurring" active={taskTabs.tab} onSelect={setTaskTab} tabs={taskTabs.tabs} />
+              )
+            }
+            panel={{ id: panelId("recurring", taskTabs.tab), labelledBy: tabId("recurring", taskTabs.tab) }}
+          >
+            {recurring.loading ? (
+              <p className="py-1.5 text-secondary text-text-secondary">Loading…</p>
+            ) : (
+              <>
+                {groupHeader(taskTabs.activeGroup)}
+                <RecurringTasksSection
+                  items={tasks}
+                  shown={taskTabs.shown}
+                  setItems={recurring.setItems}
+                  lastDone={recurring.lastDone}
+                  setupNeeded={recurring.setupNeeded}
+                  editing={editingTask}
+                  setEditing={setEditingTask}
+                  defaultCategoryId={taskTabs.activeGroup?.id ?? null}
+                  renderRows={(xs, row) => renderRows(taskTabs, xs, row)}
+                />
+              </>
+            )}
+          </KindSection>
         </>
       )}
 
@@ -490,7 +505,7 @@ export function HabitsView() {
         open={editing !== undefined}
         habit={editing ?? null}
         categories={categories}
-        defaultCategoryId={activeGroup?.id ?? null}
+        defaultCategoryId={habitTabs.activeGroup?.id ?? null}
         onClose={() => setEditing(undefined)}
         onSave={saveHabit}
       />
@@ -513,26 +528,33 @@ export function HabitsView() {
   );
 }
 
-/** One kind of task on the page, with its heading. */
+/** One kind of task on the page: its heading, its own group pills, then the open tab's panel. */
 function KindSection({
   title,
   description,
   count,
+  pills,
+  panel,
   children,
 }: {
   title: string;
   description: string;
   count: number | null;
+  pills: ReactNode;
+  panel: { id: string; labelledBy: string };
   children: ReactNode;
 }) {
   return (
-    <section aria-label={title} className="mt-6 first:mt-2">
-      <h3 className="flex items-baseline gap-2 text-subheading">
+    <section aria-label={title} className="mt-10 first:mt-0">
+      <h2 className="flex items-baseline gap-2 text-subheading">
         {title}
         {count !== null && <span className="text-secondary font-normal text-text-secondary">{count}</span>}
-      </h3>
+      </h2>
       <p className="text-secondary text-text-secondary">{description}</p>
-      <div className="mt-2">{children}</div>
+      {pills && <div className="mt-3">{pills}</div>}
+      <div role={pills ? "tabpanel" : undefined} id={pills ? panel.id : undefined} aria-labelledby={pills ? panel.labelledBy : undefined} className="mt-3 min-w-0">
+        {children}
+      </div>
     </section>
   );
 }
