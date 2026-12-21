@@ -174,6 +174,15 @@ export function TodayView() {
         : weekStart === addDays(thisWeek, -7)
           ? "Last week"
           : null;
+  const thisMonth = startOfMonth(today);
+  const relativeMonth =
+    monthStart === thisMonth
+      ? "This month"
+      : monthStart === addMonths(thisMonth, 1)
+        ? "Next month"
+        : monthStart === addMonths(thisMonth, -1)
+          ? "Last month"
+          : null;
   const step = (dir: 1 | -1) => go({ date: view === "week" ? addDays(date, dir * 7) : addMonths(date, dir) });
 
   return (
@@ -181,8 +190,7 @@ export function TodayView() {
       <PeriodBar
         title={
           view === "month" ? (
-            // The month title opens a drop-down calendar to jump to any date.
-            <MonthPicker date={date} today={today} onSelect={(d) => go({ date: d })} />
+            relativeMonth ?? formatDate(date, { month: "long", year: "numeric" })
           ) : (
             <span className="inline-flex items-center gap-1">
               <button type="button" onClick={() => step(-1)} aria-label="Previous week" className="inline-flex size-9 lg:hidden items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text">
@@ -223,6 +231,16 @@ export function TodayView() {
 
       {view === "month" && (
         <>
+          {/* Month and date picker: step a month at a time, or open the picker to jump to any date. */}
+          <div className="-mt-3 mb-4 flex items-center gap-1 text-subheading">
+            <button type="button" onClick={() => step(-1)} aria-label="Previous month" className={monthArrow}>
+              <ChevronLeft className="size-5" aria-hidden />
+            </button>
+            <MonthPicker date={date} today={today} onSelect={(d) => go({ date: d })} />
+            <button type="button" onClick={() => step(1)} aria-label="Next month" className={monthArrow}>
+              <ChevronRight className="size-5" aria-hidden />
+            </button>
+          </div>
           <MonthGrid
             gridStart={gridStart}
             month={monthStart.slice(0, 7)}
@@ -238,6 +256,9 @@ export function TodayView() {
     </div>
   );
 }
+
+const monthArrow =
+  "inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text";
 
 /** The page title: Today / This week / This month on the left, the view switch on the right. */
 function PeriodBar({ title, extra, actions }: { title: ReactNode; extra?: ReactNode; actions: ReactNode }) {

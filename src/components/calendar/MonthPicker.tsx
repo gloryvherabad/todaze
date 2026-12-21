@@ -10,7 +10,7 @@ const navButton =
   "inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text";
 
 /**
- * The month view's title: "This month" or "December 2026" that opens a drop-down month calendar. Step through months with the
+ * "December 2026" under the month view's title, which opens a drop-down month calendar. Step through months with the
  * arrows (the dot jumps back to this month) and pick any day to open its month.
  */
 export function MonthPicker({
@@ -66,16 +66,8 @@ export function MonthPicker({
         onClick={() => setOpen((o) => !o)}
         className="-ml-2 inline-flex items-center gap-2 rounded-md px-2 text-left hover:bg-hover"
       >
-        {date.slice(0, 7) === today.slice(0, 7) ? (
-          "This month"
-        ) : (
-          <>
-            {/* A shorter title on phones so it stays on one line next to the switcher. */}
-            <span className="sm:hidden">{formatDate(date, { month: "short", year: "numeric" })}</span>
-            <span className="max-sm:hidden">{formatDate(date, { month: "long", year: "numeric" })}</span>
-          </>
-        )}
-        <ChevronDown className={cn("size-5 text-text-secondary transition-transform", open && "rotate-180")} aria-hidden />
+        {formatDate(date, { month: "long", year: "numeric" })}
+        <ChevronDown className={cn("size-4 text-text-secondary transition-transform", open && "rotate-180")} aria-hidden />
       </button>
 
       {open && (
