@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { PageHeader } from "@/components/layout/PageHeader";
 import { MonthPicker } from "@/components/calendar/MonthPicker";
 import { ViewSwitch, type CalendarViewName } from "@/components/calendar/CalendarHeader";
 import { useSourceFilter } from "@/components/calendar/CalendarSources";
@@ -127,7 +126,6 @@ export function TodayView() {
     const isToday = date === today;
     return (
       <div data-wide>
-        <PageHeader title="To do" />
         <PeriodBar
           title={
             isToday ? (
@@ -180,7 +178,6 @@ export function TodayView() {
 
   return (
     <div data-wide>
-      <PageHeader title="To do" />
       <PeriodBar
         title={
           view === "month" ? (
@@ -242,12 +239,12 @@ export function TodayView() {
   );
 }
 
-/** The row under the page title: Today / This week / This month on the left, the view switch on the right. */
+/** The page title: Today / This week / This month on the left, the view switch on the right. */
 function PeriodBar({ title, extra, actions }: { title: ReactNode; extra?: ReactNode; actions: ReactNode }) {
   return (
-    <div className="mb-4 flex items-center justify-between gap-4">
+    <div className="mb-6 flex items-center justify-between gap-4">
       <div className="flex min-w-0 items-baseline gap-3">
-        <h2 className="text-heading">{title}</h2>
+        <h1 className="text-title">{title}</h1>
         {extra}
       </div>
       <div className="shrink-0">{actions}</div>
