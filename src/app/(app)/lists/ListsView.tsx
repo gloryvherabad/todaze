@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useId, useState } from "react";
-import { CircleCheck, Ellipsis, ListChecks, Pencil, Plus, Trash2, X } from "lucide-react";
+import { CircleCheck, Ellipsis, ListChecks, Pencil, Plus, Repeat, Trash2, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { TaskListSkeleton } from "@/components/tasks/TaskListSkeleton";
 import { Button } from "@/components/ui/Button";
@@ -12,8 +13,9 @@ import { Menu } from "@/components/ui/Menu";
 import { TaskCheck } from "@/components/ui/TaskCheck";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
+import { PRESET_COLORS } from "@/lib/categories";
 import { cn } from "@/lib/cn";
-import type { Checklist, ChecklistItem } from "@/lib/types";
+import type { Category, Checklist, ChecklistItem } from "@/lib/types";
 
 const byOrder = <T extends { sort_order: number; created_at: string }>(a: T, b: T) =>
   a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at);
@@ -23,7 +25,8 @@ const byOrder = <T extends { sort_order: number; created_at: string }>(a: T, b: 
  * list. Each list is a card; open tasks come first, done ones sink below.
  */
 export function ListsView() {
-  const { supabase } = useApp();
+  const { supabase, categories, setCategories } = useApp();
+  const router = useRouter();
   const toast = useToast();
   const [lists, setLists] = useState<Checklist[]>([]);
   const [items, setItems] = useState<ChecklistItem[]>([]);
@@ -130,6 +133,60 @@ export function ListsView() {
     toast({ message: `Cleared ${done.length} done ${done.length === 1 ? "task" : "tasks"}` });
   };
 
+  /**
+   * Copies a list's tasks to Habits as recurring tasks, in a group named
+   * after the list (made if needed). Tasks already in Habits are skipped.
+   */
+  const copyToHabits = async (list: Checklist) => {
+    const titles = [
+      ...new Map(
+        items
+          .filter((x) => x.checklist_id === list.id)
+          .sort(byOrder)
+          .map((x) => [x.title.trim().toLowerCase(), x.title.trim()] as const),
+      ).values(),
+    ];
+    if (titles.length === 0) return;
+    const failed = () => toast({ message: "Couldn't copy the tasks to Habits. Try again.", tone: "error" });
+
+    // The group: an existing one with the list's name, or a new one.
+    const name = list.title.trim().slice(0, 50).trim();
+    let group = categories.find((c) => c.name.trim().toLowerCase() === name.toLowerCase()) ?? null;
+    if (!group) {
+      const used = new Set(categories.map((c) => c.color));
+      const color = PRESET_COLORS.find((c) => c !== "gray" && !used.has(c)) ?? "gray";
+      const { data, error } = await supabase.from("categories").insert({ name, color }).select().single();
+      if (error) return failed();
+      group = data as Category;
+      setCategories([...categories, group].sort((a, b) => a.name.localeCompare(b.name)));
+    }
+
+    // Skip names Habits already has as recurring tasks (names are unique there).
+    const { data: existing, error: lookupError } = await supabase.from("list_tasks").select("title");
+    if (lookupError) {
+      if (lookupError.code === "42P01" || lookupError.code === "PGRST205") {
+        toast({ message: "Recurring tasks need migration 0016 in Supabase first.", tone: "error" });
+      } else failed();
+      return;
+    }
+    const have = new Set((existing as Array<{ title: string }>).map((r) => r.title.trim().toLowerCase()));
+    const fresh = titles.filter((t) => !have.has(t.toLowerCase()));
+    if (fresh.length > 0) {
+      const { error } = await supabase.from("list_tasks").insert(fresh.map((title) => ({ title, category_id: group.id })));
+      if (error) return failed();
+    }
+    const skipped = titles.length - fresh.length;
+    const view = { label: "View", onClick: () => router.push("/habits") };
+    toast({
+      message:
+        fresh.length === 0
+          ? `All of "${list.title}" is already in Habits`
+          : `Copied ${fresh.length} ${fresh.length === 1 ? "task" : "tasks"} to Habits under "${group.name}"` +
+            (skipped > 0 ? ` (${skipped} already there)` : ""),
+      action: view,
+    });
+  };
+
   return (
     <>
       <PageHeader
@@ -175,6 +232,7 @@ export function ListsView() {
               onRemove={removeItem}
               onRename={() => setNaming(l)}
               onClearDone={() => void clearDone(l)}
+              onCopyToHabits={() => void copyToHabits(l)}
               onDelete={() => setDeleting(l)}
             />
           ))}
@@ -210,6 +268,7 @@ function ListCard({
   onRemove,
   onRename,
   onClearDone,
+  onCopyToHabits,
   onDelete,
 }: {
   list: Checklist;
@@ -219,6 +278,7 @@ function ListCard({
   onRemove: (item: ChecklistItem) => void;
   onRename: () => void;
   onClearDone: () => void;
+  onCopyToHabits: () => void;
   onDelete: () => void;
 }) {
   const [value, setValue] = useState("");
@@ -269,6 +329,7 @@ function ListCard({
         <Menu
           items={[
             { label: "Rename list", icon: <Pencil className="size-4" />, onSelect: onRename },
+            { label: "Copy tasks to Habits", icon: <Repeat className="size-4" />, disabled: items.length === 0, onSelect: onCopyToHabits },
             { label: "Clear done tasks", icon: <CircleCheck className="size-4" />, disabled: done.length === 0, onSelect: onClearDone },
             { label: "Delete list", icon: <Trash2 className="size-4" />, destructive: true, onSelect: onDelete },
           ]}
