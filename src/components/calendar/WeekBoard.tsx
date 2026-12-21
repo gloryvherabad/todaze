@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Plus } from "lucide-react";
 
 import { cn } from "@/lib/cn";
@@ -16,10 +16,10 @@ import type { Task } from "@/lib/types";
 import type { TaskActions } from "@/lib/use-tasks";
 
 /**
- * The whole week side by side: one column per day with its tasks.
- * Tick tasks off right here; click a day's heading to open that day and add or edit tasks.
- * When the screen is too narrow for seven readable columns (phones, tablets),
- * the week scrolls sideways and starts at today.
+ * The week's tasks, day by day. Tick tasks off right here; click a day's
+ * heading to open that day and add or edit tasks.
+ * Wide screens show the days side by side, one column each. Phones and
+ * tablets show them as a list, one day under the next, with the date on the left.
  */
 export function WeekBoard({
   weekStart,
@@ -36,23 +36,10 @@ export function WeekBoard({
 }) {
   const { categories } = useApp();
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-  const scroller = useRef<HTMLDivElement>(null);
-
-  // On a narrow screen, bring today's column into view when the week opens.
-  useEffect(() => {
-    const el = scroller.current;
-    const col = el?.querySelector<HTMLElement>("[aria-current=date]")?.closest("section");
-    if (!el || !col || el.scrollWidth <= el.clientWidth) return;
-    const pad = parseFloat(getComputedStyle(el).scrollPaddingLeft) || 0;
-    el.scrollLeft += col.getBoundingClientRect().left - el.getBoundingClientRect().left - pad;
-  }, [weekStart]);
 
   return (
-    <div
-      ref={scroller}
-      className="-mx-4 mb-6 snap-x scroll-px-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0"
-    >
-      <div className="grid grid-cols-[repeat(7,minmax(8.5rem,1fr))] gap-2 sm:grid-cols-7 sm:gap-1.5">
+    <div className="mb-6">
+      <div className="flex flex-col lg:grid lg:grid-cols-7 lg:gap-1.5">
         {days.map((d, i) => {
           const isToday = d === today;
           const list = tasks.filter((t) => t.scheduled_date === d);
@@ -61,7 +48,10 @@ export function WeekBoard({
             <section
               key={d}
               aria-label={formatDate(d, { weekday: "long", day: "numeric", month: "long" })}
-              className="group/day min-h-48 min-w-0 snap-start"
+              className={cn(
+                "group/day grid min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] items-start gap-3 border-b border-border py-3 last:border-b-0",
+                "lg:block lg:min-h-48 lg:border-b-0 lg:py-0",
+              )}
             >
               <button
                 type="button"
@@ -85,44 +75,46 @@ export function WeekBoard({
                 </span>
               </button>
 
-              <ul className="mt-2 flex flex-col gap-1">
-                {ordered.map((t) => {
-                  const c = categories.find((cat) => cat.id === t.category_id);
-                                    return (
-                    <li
-                      key={t.id}
-                      className={cn("flex items-start gap-1.5 rounded-md p-1.5", c ? "tone-chip" : "bg-surface")}
-                      style={c ? tonePaint(c.color) : undefined}
-                    >
-                      <TaskCheck
-                        checked={t.is_completed}
-                        onChange={(v) => void actions.update(t, { is_completed: v })}
-                        label={t.title}
-                        size="sm"
-                        tinted={!!c}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => onOpenDay(d)}
-                        className={cn(
-                          "min-w-0 flex-1 text-left text-secondary break-words",
-                          t.is_completed
-                            ? cn(c ? "opacity-60" : "text-text-disabled", d >= today && "line-through")
-                            : !c && "text-text",
-                        )}
+              <div className="min-w-0">
+                <ul className="flex flex-col gap-1 lg:mt-2">
+                  {ordered.map((t) => {
+                    const c = categories.find((cat) => cat.id === t.category_id);
+                    return (
+                      <li
+                        key={t.id}
+                        className={cn("flex items-start gap-1.5 rounded-md p-1.5", c ? "tone-chip" : "bg-surface")}
+                        style={c ? tonePaint(c.color) : undefined}
                       >
-                        {t.source === "google" && <GoogleIndicator className="mr-1 align-[-1px]" />}
-                        {t.start_time && <span className="font-medium tabular-nums">{formatTimeOfDay(t.start_time)} </span>}
-                        {t.title}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              <AddTask
-                alignRight={i >= 4}
-                onAdd={(title, categoryId, habitId) => actions.create(title, d, categoryId, null, habitId ?? null)}
-              />
+                        <TaskCheck
+                          checked={t.is_completed}
+                          onChange={(v) => void actions.update(t, { is_completed: v })}
+                          label={t.title}
+                          size="sm"
+                          tinted={!!c}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => onOpenDay(d)}
+                          className={cn(
+                            "min-w-0 flex-1 text-left text-secondary break-words",
+                            t.is_completed
+                              ? cn(c ? "opacity-60" : "text-text-disabled", d >= today && "line-through")
+                              : !c && "text-text",
+                          )}
+                        >
+                          {t.source === "google" && <GoogleIndicator className="mr-1 align-[-1px]" />}
+                          {t.start_time && <span className="font-medium tabular-nums">{formatTimeOfDay(t.start_time)} </span>}
+                          {t.title}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <AddTask
+                  alignRight={i >= 4}
+                  onAdd={(title, categoryId, habitId) => actions.create(title, d, categoryId, null, habitId ?? null)}
+                />
+              </div>
             </section>
           );
         })}
@@ -227,7 +219,7 @@ function AddTask({
         {...slash.menuProps}
         onPick={pick}
         emptyHint={(text) => `Nothing matches. Press Enter to add “${text}”.`}
-        position={alignRight ? "right-0 w-72" : "left-0 w-72"}
+        position={alignRight ? "left-0 w-72 max-w-full lg:left-auto lg:right-0 lg:max-w-none" : "left-0 w-72 max-w-full lg:max-w-none"}
       />
     </form>
   );

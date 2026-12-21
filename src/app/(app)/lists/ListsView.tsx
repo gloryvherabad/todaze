@@ -1,236 +1,145 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarDays, CalendarPlus, Ellipsis, History, ListTodo, Pencil, Plus, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useId, useState } from "react";
+import { CircleCheck, Ellipsis, ListChecks, Pencil, Plus, Trash2, X } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { RescheduleDialog } from "@/components/tasks/RescheduleDialog";
 import { TaskListSkeleton } from "@/components/tasks/TaskListSkeleton";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
 import { Menu } from "@/components/ui/Menu";
-import { PillTabs, panelId, tabId } from "@/components/ui/PillTabs";
-import { QuickAddCard } from "@/components/ui/QuickAddCard";
+import { TaskCheck } from "@/components/ui/TaskCheck";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
-import { dotPaint } from "@/lib/categories";
 import { cn } from "@/lib/cn";
-import { formatDate, shortDateLabel, type ISODate } from "@/lib/dates";
-import type { CategoryColor, ListTask } from "@/lib/types";
-import { ListTaskFormDialog } from "./ListTaskFormDialog";
+import type { Checklist, ChecklistItem } from "@/lib/types";
 
-const sortByTitle = (xs: ListTask[]) => [...xs].sort((a, b) => a.title.localeCompare(b.title));
-
-/** "today", "3 days ago", "2 weeks ago", "5 months ago". */
-function agoLabel(date: ISODate, today: ISODate) {
-  const days = Math.round((Date.parse(today) - Date.parse(date)) / 86_400_000);
-  if (days <= 0) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 14) return `${days} days ago`;
-  if (days < 60) return `${Math.round(days / 7)} weeks ago`;
-  if (days < 730) return `${Math.round(days / 30)} months ago`;
-  return `${Math.round(days / 365)} years ago`;
-}
+const byOrder = <T extends { sort_order: number; created_at: string }>(a: T, b: T) =>
+  a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at);
 
 /**
- * Tasks you repeat now and then, not every day. Add one to today or to any
- * date, and see when you last did it.
+ * Lists: give a list a title, add tasks to it, and tick them off inside the
+ * list. Each list is a card; open tasks come first, done ones sink below.
  */
 export function ListsView() {
-  const { supabase, categories, today } = useApp();
-  const router = useRouter();
+  const { supabase } = useApp();
   const toast = useToast();
-  const [items, setItems] = useState<ListTask[]>([]);
-  const [lastDone, setLastDone] = useState<Record<string, ISODate>>({});
+  const [lists, setLists] = useState<Checklist[]>([]);
+  const [items, setItems] = useState<ChecklistItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [setupNeeded, setSetupNeeded] = useState(false);
-  const [editing, setEditing] = useState<ListTask | null | undefined>(undefined); // undefined = closed, null = new
-  const [deleting, setDeleting] = useState<ListTask | null>(null);
+  const [naming, setNaming] = useState<Checklist | null | undefined>(undefined); // undefined = closed, null = new
+  const [deleting, setDeleting] = useState<Checklist | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
-  const [scheduling, setScheduling] = useState<ListTask | null>(null);
-  const [history, setHistory] = useState<ListTask | null>(null);
-  const [activeTab, setActiveTab] = useState<string>("all"); // "all", or a category id
 
   const load = useCallback(async () => {
-    const [{ data, error }, done] = await Promise.all([
-      supabase.from("list_tasks").select("*").order("title"),
-      supabase
-        .from("tasks")
-        .select("list_task_id, scheduled_date")
-        .eq("is_completed", true)
-        .is("deleted_at", null)
-        .not("list_task_id", "is", null)
-        .not("scheduled_date", "is", null)
-        .order("scheduled_date", { ascending: false }),
+    const [l, i] = await Promise.all([
+      supabase.from("checklists").select("*").order("sort_order"),
+      supabase.from("checklist_items").select("*").order("sort_order"),
     ]);
     setLoading(false);
+    const error = l.error ?? i.error;
     if (error) {
-      // 42P01 / PGRST205: the list_tasks table doesn't exist yet.
+      // 42P01 / PGRST205: the tables don't exist yet.
       if (error.code === "42P01" || error.code === "PGRST205") setSetupNeeded(true);
       else toast({ message: "Couldn't load your lists. Try refreshing.", tone: "error" });
       return;
     }
-    setItems(data as ListTask[]);
-    // Newest first, so the first row seen for a task is when it was last done.
-    const latest: Record<string, ISODate> = {};
-    for (const r of (done.data ?? []) as Array<{ list_task_id: string; scheduled_date: ISODate }>) {
-      latest[r.list_task_id] ??= r.scheduled_date;
-    }
-    setLastDone(latest);
+    setLists(l.data as Checklist[]);
+    setItems(i.data as ChecklistItem[]);
   }, [supabase, toast]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  const save = async (title: string, category_id: string | null): Promise<string | null> => {
-    const { data, error } = editing
-      ? await supabase.from("list_tasks").update({ title, category_id }).eq("id", editing.id).select().single()
-      : await supabase.from("list_tasks").insert({ title, category_id }).select().single();
-    if (error) {
-      return error.code === "23505" ? "You already have a task with that name." : "Couldn't save the task. Try again.";
-    }
-    const saved = data as ListTask;
-    setItems((xs) => sortByTitle([...xs.filter((x) => x.id !== saved.id), saved]));
-    if (editing && (editing.title !== saved.title || editing.category_id !== saved.category_id)) {
-      // Keep tasks added from it in step: today, upcoming and undated ones. Past days stay as they were.
-      await supabase
-        .from("tasks")
-        .update({ title: saved.title, category_id: saved.category_id })
-        .eq("list_task_id", saved.id)
-        .is("deleted_at", null)
-        .or(`scheduled_date.is.null,scheduled_date.gte.${today}`);
-    }
-    toast({ message: editing ? "Task updated" : `Added "${saved.title}"` });
-    setEditing(undefined);
+  /** Create or rename a list. Returns an error message, or null on success. */
+  const saveList = async (title: string): Promise<string | null> => {
+    const { data, error } = naming
+      ? await supabase.from("checklists").update({ title }).eq("id", naming.id).select().single()
+      : await supabase.from("checklists").insert({ title, sort_order: Date.now() }).select().single();
+    if (error) return "Couldn't save the list. Try again.";
+    const saved = data as Checklist;
+    setLists((ls) => [...ls.filter((x) => x.id !== saved.id), saved].sort(byOrder));
+    toast({ message: naming ? "List renamed" : `Created "${saved.title}"` });
+    setNaming(undefined);
     return null;
   };
 
-  /** Quick add from a section's "Add task" row. Returns false when it couldn't be saved. */
-  const quickAdd = async (title: string, category_id: string | null) => {
-    const { data, error } = await supabase.from("list_tasks").insert({ title, category_id }).select().single();
-    if (error) {
-      toast({
-        message: error.code === "23505" ? `You already have a task called "${title}".` : "Couldn't save the task. Try again.",
-        tone: "error",
-      });
-      return false;
-    }
-    setItems((xs) => sortByTitle([...xs, data as ListTask]));
-    return true;
-  };
-
-  const addOnDate = async (t: ListTask, date: ISODate) => {
-    const categoryId = t.category_id && categories.some((c) => c.id === t.category_id) ? t.category_id : null;
-    const row = { title: t.title, scheduled_date: date, category_id: categoryId };
-    let { error } = await supabase.from("tasks").insert({ ...row, list_task_id: t.id });
-    // Before migration 0016 there's no list_task_id column: add the task without the link.
-    if (error?.code === "PGRST204") ({ error } = await supabase.from("tasks").insert(row));
-    if (error) {
-      toast({ message: `Couldn't add it to ${date === today ? "today" : "that date"}. Try again.`, tone: "error" });
-      return false;
-    }
-    toast({
-      message: `Added "${t.title}" to ${date === today ? "today" : shortDateLabel(date, today)}`,
-      action: { label: "View", onClick: () => router.push(date === today ? "/today" : `/today?date=${date}`) },
-    });
-    return true;
-  };
-
-  const remove = async () => {
+  const deleteList = async () => {
     if (!deleting) return;
+    const gone = deleting;
     setDeleteBusy(true);
-    const { error } = await supabase.from("list_tasks").delete().eq("id", deleting.id);
+    const { error } = await supabase.from("checklists").delete().eq("id", gone.id);
     setDeleteBusy(false);
     if (error) {
-      toast({ message: "Couldn't delete the task. Try again.", tone: "error" });
+      toast({ message: "Couldn't delete the list. Try again.", tone: "error" });
       return;
     }
-    setItems((xs) => xs.filter((x) => x.id !== deleting.id));
-    toast({ message: `Deleted "${deleting.title}". Tasks you already added from it stay.` });
+    setLists((ls) => ls.filter((x) => x.id !== gone.id));
+    setItems((xs) => xs.filter((x) => x.checklist_id !== gone.id));
+    toast({ message: `Deleted "${gone.title}"` });
     setDeleting(null);
   };
 
-  // Tabs: All, then one per category that has tasks. If the open one empties out, fall back to All.
-  const countIn = (id: string) => items.filter((i) => i.category_id === id).length;
-  const activeGroup = categories.find((c) => c.id === activeTab && countIn(c.id) > 0) ?? null;
-  const tab = activeGroup ? activeGroup.id : "all";
-  const shown = activeGroup ? items.filter((i) => i.category_id === activeGroup.id) : items;
+  /** Adds a task to a list. Returns false when it couldn't be saved. */
+  const addItem = async (list: Checklist, title: string) => {
+    const { data, error } = await supabase
+      .from("checklist_items")
+      .insert({ checklist_id: list.id, title, sort_order: Date.now() })
+      .select()
+      .single();
+    if (error) {
+      toast({ message: "Couldn't add the task. Try again.", tone: "error" });
+      return false;
+    }
+    setItems((xs) => [...xs, data as ChecklistItem]);
+    return true;
+  };
 
-  // The All tab: one block per category in name order, then tasks without one.
-  const allSections = useMemo(() => {
-    const known = new Set(categories.map((c) => c.id));
-    return [
-      ...categories.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor | undefined, items: items.filter((i) => i.category_id === c.id) })),
-      { id: "none", name: "No group", color: undefined as CategoryColor | undefined, items: items.filter((i) => !i.category_id || !known.has(i.category_id)) },
-    ].filter((g) => g.items.length > 0);
-  }, [categories, items]);
+  const toggleItem = async (item: ChecklistItem, is_done: boolean) => {
+    setItems((xs) => xs.map((x) => (x.id === item.id ? { ...x, is_done } : x)));
+    const { error } = await supabase.from("checklist_items").update({ is_done }).eq("id", item.id);
+    if (error) {
+      setItems((xs) => xs.map((x) => (x.id === item.id ? { ...x, is_done: item.is_done } : x)));
+      toast({ message: "Couldn't update the task. Try again.", tone: "error" });
+    }
+  };
 
-  /** One task row. */
-  const renderTask = (t: ListTask) => {
-    const category = categories.find((c) => c.id === t.category_id);
-    const paint = category ? dotPaint(category.color) : null;
-    return (
-      <li key={t.id} className="group/task flex min-h-touch items-center gap-3">
-        <span
-          aria-hidden
-          className={cn("size-3 shrink-0 rounded-full", paint ? paint.className : "border border-text-disabled")}
-          style={paint?.style}
-        />
-        <button
-          type="button"
-          onClick={() => setHistory(t)}
-          title="View its history"
-          className="min-w-0 flex-1 truncate text-left text-body underline-offset-2 hover:underline"
-        >
-          {t.title}
-        </button>
-        {lastDone[t.id] && (
-          <span className="hidden shrink-0 text-secondary text-text-secondary sm:inline">
-            Last done {agoLabel(lastDone[t.id], today)}
-          </span>
-        )}
-        <IconButton
-          label="Add on a date"
-          icon={<CalendarPlus className="size-4" />}
-          onClick={() => setScheduling(t)}
-          className="pointer-fine:opacity-0 pointer-fine:group-hover/task:opacity-100 pointer-fine:focus-visible:opacity-100"
-        />
-        <Menu
-          items={[
-            { label: "Add to today", icon: <CalendarPlus className="size-4" />, onSelect: () => void addOnDate(t, today) },
-            { label: "Add on a date…", icon: <CalendarDays className="size-4" />, onSelect: () => setScheduling(t) },
-            { label: "View history", icon: <History className="size-4" />, onSelect: () => setHistory(t) },
-            { label: "Edit task", icon: <Pencil className="size-4" />, onSelect: () => setEditing(t) },
-            { label: "Delete task", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeleting(t) },
-          ]}
-          trigger={(p) => (
-            <button
-              {...p}
-              type="button"
-              aria-label={`Actions for "${t.title}"`}
-              className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
-            >
-              <Ellipsis className="size-4" aria-hidden />
-            </button>
-          )}
-        />
-      </li>
-    );
+  const removeItem = async (item: ChecklistItem) => {
+    setItems((xs) => xs.filter((x) => x.id !== item.id));
+    const { error } = await supabase.from("checklist_items").delete().eq("id", item.id);
+    if (error) {
+      setItems((xs) => [...xs, item]);
+      toast({ message: "Couldn't delete the task. Try again.", tone: "error" });
+    }
+  };
+
+  /** Deletes a list's done tasks. */
+  const clearDone = async (list: Checklist) => {
+    const done = items.filter((x) => x.checklist_id === list.id && x.is_done);
+    if (done.length === 0) return;
+    setItems((xs) => xs.filter((x) => !done.includes(x)));
+    const { error } = await supabase.from("checklist_items").delete().eq("checklist_id", list.id).eq("is_done", true);
+    if (error) {
+      setItems((xs) => [...xs, ...done]);
+      toast({ message: "Couldn't clear the done tasks. Try again.", tone: "error" });
+      return;
+    }
+    toast({ message: `Cleared ${done.length} done ${done.length === 1 ? "task" : "tasks"}` });
   };
 
   return (
     <>
       <PageHeader
         title="Lists"
-        subtitle="Tasks you do now and then, not every day. Add one to today or a date, and see when you last did it."
+        subtitle="Make a list, add tasks to it, and tick them off as you go."
         actions={
           !setupNeeded && (
-            <Button variant="primary" size="sm" onClick={() => setEditing(null)}>
+            <Button variant="primary" size="sm" onClick={() => setNaming(null)}>
               <Plus className="size-4" aria-hidden />
-              New task
+              New list
             </Button>
           )
         }
@@ -241,105 +150,49 @@ export function ListsView() {
       ) : setupNeeded ? (
         <p role="alert" className="text-body text-text-secondary">
           Lists need a one-time database update. In Supabase, run{" "}
-          <code className="text-text">supabase/migrations/0016_lists.sql</code> in the SQL Editor, then refresh.
+          <code className="text-text">supabase/migrations/0020_checklists.sql</code> in the SQL Editor, then refresh.
         </p>
-      ) : items.length === 0 ? (
+      ) : lists.length === 0 ? (
         <EmptyState
-          icon={<ListTodo className="size-8" />}
-          title="No tasks yet"
-          description="Save tasks you do now and then, like “Deep clean the fridge”. Add one to today in a tap and see when you last did it."
+          icon={<ListChecks className="size-8" />}
+          title="No lists yet"
+          description="Make a list like “Packing for Baguio” or “Groceries”, add what needs doing, and tick each one off."
           action={
-            <Button variant="primary" onClick={() => setEditing(null)}>
-              Create a task
+            <Button variant="primary" onClick={() => setNaming(null)}>
+              Create a list
             </Button>
           }
         />
       ) : (
-        <div className="space-y-4">
-          <PillTabs
-            label="Task groups"
-            prefix="list"
-            active={tab}
-            onSelect={setActiveTab}
-            tabs={[
-              { id: "all", name: "All", count: items.length },
-              ...categories
-                .filter((c) => countIn(c.id) > 0)
-                .map((c) => ({ id: c.id, name: c.name, count: countIn(c.id), color: c.color })),
-            ]}
-          />
-          <section role="tabpanel" id={panelId("list", tab)} aria-labelledby={tabId("list", tab)} className="min-w-0">
-            <h2 className="min-w-0 truncate text-subheading">{activeGroup ? activeGroup.name : "All tasks"}</h2>
-            {activeGroup ? (
-              <ul>{shown.map(renderTask)}</ul>
-            ) : (
-              allSections.map((g) => {
-                const paint = g.color ? dotPaint(g.color) : null;
-                return (
-                  <div key={g.id} role="group" aria-label={g.name} className="mt-6 first:mt-2">
-                    <h3
-                      className={cn(
-                        "flex items-center gap-2 text-subheading",
-                        allSections.length === 1 && g.id === "none" && "sr-only",
-                      )}
-                    >
-                      <span
-                        aria-hidden
-                        className={cn("size-2.5 shrink-0 rounded-full", paint ? paint.className : "border border-text-disabled")}
-                        style={paint?.style}
-                      />
-                      <span className="truncate">{g.name}</span>
-                      <span className="shrink-0 text-secondary font-normal text-text-secondary">{g.items.length}</span>
-                    </h3>
-                    <ul>{g.items.map(renderTask)}</ul>
-                  </div>
-                );
-              })
-            )}
-            <QuickAddCard
-              label="Add task"
-              placeholder="Task name"
-              defaultCategoryId={activeGroup?.id ?? null}
-              onAdd={quickAdd}
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          {lists.map((l) => (
+            <ListCard
+              key={l.id}
+              list={l}
+              items={items.filter((x) => x.checklist_id === l.id).sort(byOrder)}
+              onAdd={(title) => addItem(l, title)}
+              onToggle={toggleItem}
+              onRemove={removeItem}
+              onRename={() => setNaming(l)}
+              onClearDone={() => void clearDone(l)}
+              onDelete={() => setDeleting(l)}
             />
-          </section>
+          ))}
         </div>
       )}
 
-      <ListTaskFormDialog
-        open={editing !== undefined}
-        task={editing ?? null}
-        categories={categories}
-        defaultCategoryId={activeGroup?.id ?? null}
-        onClose={() => setEditing(undefined)}
-        onSave={save}
-      />
-
-      <RescheduleDialog
-        open={scheduling !== null}
-        current={today}
-        today={today}
-        title={scheduling ? `Add "${scheduling.title}" on a date` : "Add on a date"}
-        verb="Add to"
-        allowInbox={false}
-        onClose={() => setScheduling(null)}
-        onSave={async (date) => {
-          if (scheduling && date && (await addOnDate(scheduling, date))) setScheduling(null);
-        }}
-      />
-
-      <HistoryDialog task={history} today={today} onClose={() => setHistory(null)} />
+      <ListNameDialog list={naming} onClose={() => setNaming(undefined)} onSave={saveList} />
 
       <Dialog
         open={deleting !== null}
         onClose={() => setDeleting(null)}
         title={`Delete "${deleting?.title ?? ""}"?`}
-        description="Tasks you already added from it are not deleted."
+        description="The list and all its tasks are deleted."
         footer={
           <>
             <Button onClick={() => setDeleting(null)}>Cancel</Button>
-            <Button variant="danger" loading={deleteBusy} onClick={remove}>
-              Delete task
+            <Button variant="danger" loading={deleteBusy} onClick={deleteList}>
+              Delete list
             </Button>
           </>
         }
@@ -348,65 +201,196 @@ export function ListsView() {
   );
 }
 
-/** The dates a task was done, newest first. */
-function HistoryDialog({ task, today, onClose }: { task: ListTask | null; today: ISODate; onClose: () => void }) {
-  const { supabase } = useApp();
-  const toast = useToast();
-  const [dates, setDates] = useState<ISODate[] | null>(null);
-  // Keep the last task shown so the title doesn't blank out while the dialog closes.
-  const [shown, setShown] = useState<ListTask | null>(null);
+/** One list: its title, progress, tasks and an "Add task" field. */
+function ListCard({
+  list,
+  items,
+  onAdd,
+  onToggle,
+  onRemove,
+  onRename,
+  onClearDone,
+  onDelete,
+}: {
+  list: Checklist;
+  items: ChecklistItem[];
+  onAdd: (title: string) => Promise<boolean>;
+  onToggle: (item: ChecklistItem, done: boolean) => void;
+  onRemove: (item: ChecklistItem) => void;
+  onRename: () => void;
+  onClearDone: () => void;
+  onDelete: () => void;
+}) {
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const inputId = useId();
+  const open = items.filter((x) => !x.is_done);
+  const done = items.filter((x) => x.is_done);
+  const allDone = items.length > 0 && open.length === 0;
+
+  const submit = async () => {
+    const title = value.trim();
+    if (!title || busy) return;
+    setBusy(true);
+    const ok = await onAdd(title);
+    setBusy(false);
+    if (ok) setValue("");
+  };
+
+  const row = (x: ChecklistItem) => (
+    <li key={x.id} className="group/item flex min-h-touch items-center gap-3">
+      <TaskCheck checked={x.is_done} onChange={(v) => onToggle(x, v)} label={x.title} />
+      <span
+        className={cn("min-w-0 flex-1 text-body break-words", x.is_done && "text-text-disabled line-through")}
+      >
+        {x.title}
+      </span>
+      <IconButton
+        label={`Delete "${x.title}"`}
+        icon={<X className="size-4" />}
+        size="sm"
+        onClick={() => onRemove(x)}
+        className="pointer-fine:opacity-0 pointer-fine:group-hover/item:opacity-100 pointer-fine:focus-visible:opacity-100"
+      />
+    </li>
+  );
+
+  return (
+    <section aria-labelledby={`${inputId}-title`} className="rounded-lg border border-border bg-bg p-4">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h2 id={`${inputId}-title`} className="text-subheading break-words">
+            {list.title}
+          </h2>
+          <p className={cn("text-secondary", allDone ? "text-success" : "text-text-secondary")}>
+            {items.length === 0 ? "No tasks yet" : allDone ? "All done" : `${done.length} of ${items.length} done`}
+          </p>
+        </div>
+        <Menu
+          items={[
+            { label: "Rename list", icon: <Pencil className="size-4" />, onSelect: onRename },
+            { label: "Clear done tasks", icon: <CircleCheck className="size-4" />, disabled: done.length === 0, onSelect: onClearDone },
+            { label: "Delete list", icon: <Trash2 className="size-4" />, destructive: true, onSelect: onDelete },
+          ]}
+          trigger={(p) => (
+            <button
+              {...p}
+              type="button"
+              aria-label={`Actions for list "${list.title}"`}
+              className="-mr-2 -mt-1 inline-flex size-9 shrink-0 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
+            >
+              <Ellipsis className="size-4" aria-hidden />
+            </button>
+          )}
+        />
+      </div>
+
+      {items.length > 0 && <ul className="mt-2">{[...open, ...done].map(row)}</ul>}
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+        className="mt-2 flex items-center gap-3"
+      >
+        <Plus className="size-5 shrink-0 text-text-secondary" aria-hidden />
+        <label htmlFor={inputId} className="sr-only">
+          Add a task to {list.title}
+        </label>
+        <input
+          id={inputId}
+          value={value}
+          maxLength={500}
+          placeholder="Add a task"
+          onChange={(e) => setValue(e.target.value)}
+          className="h-10 min-w-0 flex-1 rounded-md bg-transparent text-body placeholder:text-text-secondary focus:outline-none"
+        />
+      </form>
+    </section>
+  );
+}
+
+/** Name a new list, or rename one. */
+function ListNameDialog({
+  list,
+  onClose,
+  onSave,
+}: {
+  /** undefined = closed, null = new list */
+  list: Checklist | null | undefined;
+  onClose: () => void;
+  onSave: (title: string) => Promise<string | null>;
+}) {
+  const [title, setTitle] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const fieldId = useId();
+  const errorId = useId();
+  const open = list !== undefined;
 
   useEffect(() => {
-    if (!task) return;
-    setShown(task);
-    setDates(null);
-    let cancelled = false;
-    void (async () => {
-      const { data, error } = await supabase
-        .from("tasks")
-        .select("scheduled_date")
-        .eq("list_task_id", task.id)
-        .eq("is_completed", true)
-        .is("deleted_at", null)
-        .not("scheduled_date", "is", null)
-        .order("scheduled_date", { ascending: false })
-        .limit(200);
-      if (cancelled) return;
-      if (error) {
-        toast({ message: "Couldn't load the history. Try again.", tone: "error" });
-        onClose();
-        return;
-      }
-      setDates([...new Set((data as Array<{ scheduled_date: ISODate }>).map((r) => r.scheduled_date))]);
-    })();
-    return () => {
-      cancelled = true;
-    };
+    if (!open) return;
+    setTitle(list?.title ?? "");
+    setError(null);
+    // Only reset when the dialog opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [task, supabase]);
+  }, [open]);
+
+  const save = async () => {
+    const trimmed = title.trim();
+    if (!trimmed) {
+      setError("Give the list a title.");
+      return;
+    }
+    setSaving(true);
+    const err = await onSave(trimmed);
+    setSaving(false);
+    if (err) setError(err);
+  };
 
   return (
     <Dialog
-      open={task !== null}
+      open={open}
       onClose={onClose}
-      title={shown ? `History: ${shown.title}` : "History"}
-      description="When you did this task, most recent first."
-      footer={<Button onClick={onClose}>Close</Button>}
+      title={list ? "Rename list" : "New list"}
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" loading={saving} onClick={save}>
+            {list ? "Save title" : "Create list"}
+          </Button>
+        </>
+      }
     >
-      {dates === null ? (
-        <p className="text-secondary text-text-secondary">Loading…</p>
-      ) : dates.length === 0 ? (
-        <p className="text-secondary text-text-secondary">Not done yet. Tick it off on a day to start its history.</p>
-      ) : (
-        <ul className="max-h-72 overflow-y-auto">
-          {dates.map((d) => (
-            <li key={d} className="flex items-baseline justify-between gap-3 border-b border-border py-2 last:border-b-0">
-              <span className="text-body">{formatDate(d, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span>
-              <span className="shrink-0 text-secondary text-text-secondary">{agoLabel(d, today)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <label htmlFor={fieldId} className="block text-label text-text-secondary">
+          Title
+        </label>
+        <input
+          id={fieldId}
+          autoFocus
+          value={title}
+          maxLength={200}
+          aria-invalid={!!error}
+          aria-describedby={error ? errorId : undefined}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            if (error) setError(null);
+          }}
+          className="mt-1 h-10 w-full rounded-md border border-border-strong bg-bg px-3 text-body focus:border-primary focus:outline-none aria-invalid:border-error"
+        />
+        {error && (
+          <p id={errorId} role="alert" className="mt-1 text-secondary text-error">
+            {error}
+          </p>
+        )}
+      </form>
     </Dialog>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { CalendarDays, CalendarPlus, ChartNoAxesColumn, CircleCheck, Ellipsis, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { CalendarDays, CalendarPlus, ChartNoAxesColumn, ChevronDown, CircleCheck, Ellipsis, ListTodo, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CategoryFormDialog } from "@/components/categories/CategoryFormDialog";
@@ -17,18 +17,20 @@ import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
 import { dotPaint } from "@/lib/categories";
 import { cn } from "@/lib/cn";
-import type { Category, CategoryColor, Habit } from "@/lib/types";
+import type { Category, CategoryColor, Habit, ListTask } from "@/lib/types";
 import { RescheduleDialog } from "@/components/tasks/RescheduleDialog";
 import { shortDateLabel, type ISODate } from "@/lib/dates";
 import { HabitFormDialog } from "./HabitFormDialog";
+import { RecurringTasksSection, useRecurringTasks } from "./RecurringTasks";
 
 
 const sortByTitle = (hs: Habit[]) => [...hs].sort((a, b) => a.title.localeCompare(b.title));
 
 /**
- * Manage habits (reusable tasks you can add from the "/" menu) and the
- * groups they are organized into. Groups are the same categories your tasks
- * use; they show up here as vertical tabs.
+ * Two kinds of repeating tasks on one page: daily habits (also in the "/"
+ * menu, with an overview) and recurring tasks you do now and then (with when
+ * you last did them). Groups are the same categories your tasks use; the
+ * tabs filter both kinds.
  */
 export function HabitsView() {
   const { supabase, categories, setCategories, habits, setHabits, today } = useApp();
@@ -41,7 +43,9 @@ export function HabitsView() {
   const [editingCategory, setEditingCategory] = useState<Category | null | undefined>(undefined); // undefined = closed, null = new
   const [deletingCategory, setDeletingCategory] = useState<Category | null>(null);
   const [categoryDeleteBusy, setCategoryDeleteBusy] = useState(false);
-  const [activeTab, setActiveTab] = useState<string>(ALL); // ALL, or a category id
+  const [activeTab, setActiveTab] = useState<string>(ALL); // ALL, UNCAT, or a category id
+  const recurring = useRecurringTasks();
+  const [editingTask, setEditingTask] = useState<ListTask | null | undefined>(undefined); // undefined = closed, null = new
 
   const saveCategory = async (name: string, color: CategoryColor): Promise<string | null> => {
     const req = editingCategory
@@ -71,6 +75,7 @@ export function HabitsView() {
     }
     setCategories(categories.filter((c) => c.id !== gone.id));
     setHabits(habits.map((h) => (h.category_id === gone.id ? { ...h, category_id: null } : h)));
+    recurring.setItems(recurring.items.map((t) => (t.category_id === gone.id ? { ...t, category_id: null } : t)));
     if (activeTab === gone.id) setActiveTab(ALL);
     toast({ message: `Deleted "${gone.name}". Its habits and tasks are now ungrouped.` });
     setDeletingCategory(null);
@@ -121,22 +126,56 @@ export function HabitsView() {
     return null;
   };
 
-  // Tabs: All, one per group, then Ungrouped last. A tab with no habits is hidden.
-  // If the open one empties out, fall back to All.
-  const countIn = (id: string) => habits.filter((h) => h.category_id === id).length;
-  const uncategorized = habits.filter((h) => !h.category_id || !categories.some((c) => c.id === h.category_id));
-  const groupsWithHabits = categories.filter((c) => countIn(c.id) > 0);
-  const showUncatTab = uncategorized.length > 0 && groupsWithHabits.length > 0;
-  const activeGroup = groupsWithHabits.find((c) => c.id === activeTab) ?? null;
+  // Tabs: All, one per group, then Ungrouped last. They count habits and recurring tasks
+  // together; a tab with neither is hidden. If the open one empties out, fall back to All.
+  const tasks = recurring.items;
+  const isUncat = (x: { category_id: string | null }) => !x.category_id || !categories.some((c) => c.id === x.category_id);
+  const countIn = (id: string) => habits.filter((h) => h.category_id === id).length + tasks.filter((t) => t.category_id === id).length;
+  const uncatCount = habits.filter(isUncat).length + tasks.filter(isUncat).length;
+  const groupsInUse = categories.filter((c) => countIn(c.id) > 0);
+  const showUncatTab = uncatCount > 0 && groupsInUse.length > 0;
+  const activeGroup = groupsInUse.find((c) => c.id === activeTab) ?? null;
   const onUncat = !activeGroup && activeTab === UNCAT && showUncatTab;
   const tab = activeGroup ? activeGroup.id : onUncat ? UNCAT : ALL;
-  const shown = activeGroup ? habits.filter((h) => h.category_id === activeGroup.id) : onUncat ? uncategorized : habits;
+  const inTab = <T extends { category_id: string | null }>(xs: T[]) =>
+    activeGroup ? xs.filter((x) => x.category_id === activeGroup.id) : onUncat ? xs.filter(isUncat) : xs;
+  const shown = inTab(habits);
+  const shownTasks = inTab(tasks);
+  const isEmpty = habits.length === 0 && tasks.length === 0 && categories.length === 0 && !recurring.loading;
 
-  // The All tab: habits without a group first, then one block per group in name order.
-  const allSections = [
-    { id: UNCAT, name: "Ungrouped", color: undefined as CategoryColor | undefined, habits: uncategorized },
-    ...categories.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor | undefined, habits: habits.filter((h) => h.category_id === c.id) })),
-  ].filter((g) => g.habits.length > 0);
+  /**
+   * Rows of one kind. On the All tab they're laid out by group (ungrouped
+   * first, then groups in name order); on a group's tab, as one list.
+   */
+  const renderRows = <T extends { id: string; category_id: string | null }>(xs: T[], row: (x: T) => ReactNode) => {
+    if (activeGroup || onUncat) return <ul>{xs.map(row)}</ul>;
+    const sections = [
+      { id: UNCAT, name: "Ungrouped", color: undefined as CategoryColor | undefined, items: xs.filter(isUncat) },
+      ...categories.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor | undefined, items: xs.filter((x) => x.category_id === c.id) })),
+    ].filter((g) => g.items.length > 0);
+    return sections.map((g) => {
+      const paint = g.color ? dotPaint(g.color) : null;
+      return (
+        <div key={g.id} role="group" aria-label={g.name} className="mt-4 first:mt-1">
+          <h4
+            className={cn(
+              "flex items-center gap-2 text-secondary font-medium text-text-secondary",
+              sections.length === 1 && g.id === UNCAT && "sr-only",
+            )}
+          >
+            <span
+              aria-hidden
+              className={cn("size-2 shrink-0 rounded-full", paint ? paint.className : "border border-text-disabled")}
+              style={paint?.style}
+            />
+            <span className="truncate">{g.name}</span>
+            <span className="shrink-0 font-normal">{g.items.length}</span>
+          </h4>
+          <ul>{g.items.map(row)}</ul>
+        </div>
+      );
+    });
+  };
 
   /** A habit's place on the overview page. */
   const overviewHref = (h: Habit) => `/habits/overview#habit-${h.id}`;
@@ -279,7 +318,7 @@ export function HabitsView() {
     <>
       <PageHeader
         title="Habits"
-        subtitle="Tasks you repeat often. Add one to today or a date, or type / when adding a task to add it in one step."
+        subtitle="Daily habits, and recurring tasks you do now and then. Add any to today or a date."
         actions={
           <>
             <Link
@@ -289,23 +328,37 @@ export function HabitsView() {
               <ChartNoAxesColumn className="size-4" aria-hidden />
               <span className="max-sm:sr-only">View overview</span>
             </Link>
-            <Button variant="primary" size="sm" onClick={() => setEditing(null)}>
-              <Plus className="size-4" aria-hidden />
-              New habit
-            </Button>
+            <Menu
+              items={[
+                { label: "Daily habit", icon: <Repeat className="size-4" />, onSelect: () => setEditing(null) },
+                ...(recurring.setupNeeded
+                  ? []
+                  : [{ label: "Recurring task", icon: <ListTodo className="size-4" />, onSelect: () => setEditingTask(null) }]),
+              ]}
+              trigger={(p) => (
+                <Button {...p} variant="primary" size="sm">
+                  <Plus className="size-4" aria-hidden />
+                  New
+                  <ChevronDown className="size-3.5 -ml-0.5" aria-hidden />
+                </Button>
+              )}
+            />
           </>
         }
       />
 
-      {habits.length === 0 && categories.length === 0 ? (
+      {isEmpty ? (
         <EmptyState
           icon={<Repeat className="size-8" />}
           title="No habits yet"
-          description="Save tasks you repeat, like “Walk the dog”. When adding a task, type / and pick one to add it in a tap."
+          description="Save a daily habit, like “Walk the dog”, or a task you do now and then, like “Deep clean the fridge”."
           action={
-            <Button variant="primary" onClick={() => setEditing(null)}>
-              Create a habit
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button variant="primary" onClick={() => setEditing(null)}>
+                Create a daily habit
+              </Button>
+              {!recurring.setupNeeded && <Button onClick={() => setEditingTask(null)}>Create a recurring task</Button>}
+            </div>
           }
         />
       ) : (
@@ -317,9 +370,9 @@ export function HabitsView() {
               active={tab}
               onSelect={setActiveTab}
               tabs={[
-                { id: ALL, name: "All", count: habits.length },
-                ...groupsWithHabits.map((c) => ({ id: c.id, name: c.name, count: countIn(c.id), color: c.color })),
-                ...(showUncatTab ? [{ id: UNCAT, name: "Ungrouped", count: uncategorized.length }] : []),
+                { id: ALL, name: "All", count: habits.length + tasks.length },
+                ...groupsInUse.map((c) => ({ id: c.id, name: c.name, count: countIn(c.id), color: c.color })),
+                ...(showUncatTab ? [{ id: UNCAT, name: "Ungrouped", count: uncatCount }] : []),
               ]}
             />
             <section
@@ -329,7 +382,9 @@ export function HabitsView() {
               className="min-w-0"
             >
               <div className="flex items-center justify-between gap-2">
-                <h2 className="min-w-0 truncate text-subheading">{activeGroup ? activeGroup.name : onUncat ? "Ungrouped" : "All habits"}</h2>
+                <h2 className={cn("min-w-0 truncate text-subheading", !activeGroup && "sr-only")}>
+                  {activeGroup ? activeGroup.name : onUncat ? "Ungrouped" : "All"}
+                </h2>
                 {activeGroup && (
                   <Menu
                     items={[
@@ -349,39 +404,47 @@ export function HabitsView() {
                   />
                 )}
               </div>
-              {shown.length === 0 && (
-                <p className="py-1.5 text-secondary text-text-secondary">
-                  {activeGroup ? "No habits in this group yet" : "No habits yet"}
-                </p>
-              )}
-              {activeGroup || onUncat ? (
-                <ul>{shown.map(renderHabit)}</ul>
-              ) : (
-                // All: habits without a group first, then arranged by group.
-                allSections.map((g) => {
-                  const paint = g.color ? dotPaint(g.color) : null;
-                  return (
-                    <div key={g.id} role="group" aria-label={g.name} className="mt-6 first:mt-2">
-                      <h3 className={cn("flex items-center gap-2 text-subheading", allSections.length === 1 && g.id === UNCAT && "sr-only")}>
-                        <span
-                          aria-hidden
-                          className={cn("size-2.5 shrink-0 rounded-full", paint ? paint.className : "border border-text-disabled")}
-                          style={paint?.style}
-                        />
-                        <span className="truncate">{g.name}</span>
-                        <span className="shrink-0 text-secondary font-normal text-text-secondary">{g.habits.length}</span>
-                      </h3>
-                      <ul>{g.habits.map(renderHabit)}</ul>
-                    </div>
-                  );
-                })
-              )}
-              <QuickAddCard
-                label="Add habit"
-                placeholder="Habit name"
-                defaultCategoryId={activeGroup?.id ?? null}
-                onAdd={createHabit}
-              />
+              <KindSection
+                title="Daily habits"
+                description="Things you do every day. Type / when adding a task to add one in a step."
+                count={shown.length}
+              >
+                {shown.length === 0 ? (
+                  <p className="py-1.5 text-secondary text-text-secondary">
+                    {habits.length === 0 ? "None yet. Save tasks you repeat daily, like “Walk the dog”." : "None in this group yet"}
+                  </p>
+                ) : (
+                  renderRows(shown, renderHabit)
+                )}
+                <QuickAddCard
+                  label="Add daily habit"
+                  placeholder="Habit name"
+                  defaultCategoryId={activeGroup?.id ?? null}
+                  onAdd={createHabit}
+                />
+              </KindSection>
+
+              <KindSection
+                title="Recurring tasks"
+                description="Things you do now and then. See when you last did each one."
+                count={recurring.loading ? null : shownTasks.length}
+              >
+                {recurring.loading ? (
+                  <p className="py-1.5 text-secondary text-text-secondary">Loading…</p>
+                ) : (
+                  <RecurringTasksSection
+                    items={tasks}
+                    shown={shownTasks}
+                    setItems={recurring.setItems}
+                    lastDone={recurring.lastDone}
+                    setupNeeded={recurring.setupNeeded}
+                    editing={editingTask}
+                    setEditing={setEditingTask}
+                    defaultCategoryId={activeGroup?.id ?? null}
+                    renderRows={renderRows}
+                  />
+                )}
+              </KindSection>
             </section>
           </div>
         </>
@@ -447,6 +510,30 @@ export function HabitsView() {
         }
       />
     </>
+  );
+}
+
+/** One kind of task on the page, with its heading. */
+function KindSection({
+  title,
+  description,
+  count,
+  children,
+}: {
+  title: string;
+  description: string;
+  count: number | null;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-label={title} className="mt-6 first:mt-2">
+      <h3 className="flex items-baseline gap-2 text-subheading">
+        {title}
+        {count !== null && <span className="text-secondary font-normal text-text-secondary">{count}</span>}
+      </h3>
+      <p className="text-secondary text-text-secondary">{description}</p>
+      <div className="mt-2">{children}</div>
+    </section>
   );
 }
 

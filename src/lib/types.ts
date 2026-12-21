@@ -41,12 +41,31 @@ export type Habit = {
   created_at: string;
 };
 
-/** A task you repeat now and then (Lists page). */
+/** A task you repeat now and then ("Recurring tasks" on the Habits page). */
 export type ListTask = {
   id: string;
   user_id: string;
   title: string;
   category_id: string | null;
+  created_at: string;
+};
+
+/** A named list of tasks you tick off inside it (Lists page). */
+export type Checklist = {
+  id: string;
+  user_id: string;
+  title: string;
+  sort_order: number;
+  created_at: string;
+};
+
+export type ChecklistItem = {
+  id: string;
+  user_id: string;
+  checklist_id: string;
+  title: string;
+  is_done: boolean;
+  sort_order: number;
   created_at: string;
 };
 

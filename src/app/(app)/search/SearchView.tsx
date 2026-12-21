@@ -74,7 +74,7 @@ export function SearchView() {
           <option value="today">Today</option>
           <option value="upcoming">Upcoming</option>
           <option value="past">Past</option>
-          <option value="undated">Undated (Inbox)</option>
+          <option value="undated">Unplanned (no date)</option>
         </Filter>
         <Filter label="Status" value={status} onChange={(v) => setStatus(v as Status)}>
           <option value="">Any status</option>

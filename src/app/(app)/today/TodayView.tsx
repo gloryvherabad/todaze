@@ -25,7 +25,8 @@ import {
   type ISODate,
 } from "@/lib/dates";
 import { useGoogleCalendar } from "@/lib/use-google-calendar";
-import { useTasks } from "@/lib/use-tasks";
+import { useTasks, type TaskActions } from "@/lib/use-tasks";
+import type { Task } from "@/lib/types";
 
 /** Messages for ?google=… after connecting. */
 const GOOGLE_RESULTS: Record<string, { message: string; error?: boolean }> = {
@@ -41,6 +42,7 @@ const GOOGLE_RESULTS: Record<string, { message: string; error?: boolean }> = {
 };
 
 const VIEWS: CalendarViewName[] = ["day", "week", "month"];
+const INBOX = { kind: "inbox" } as const;
 
 /** "7–13 Dec" (short, for phones). */
 function shortWeekLabel(start: ISODate): string {
@@ -61,8 +63,9 @@ function weekLabel(start: ISODate): string {
 }
 
 /**
- * Today and the calendar on one page. Day view (the default) is the plain
- * Today list; Week and Month add the calendar and its navigation.
+ * To do and the calendar on one page. Day view (the default) is the day's
+ * list with unplanned (undated) tasks below it; Week and Month add the
+ * calendar and its navigation.
  * The view and date live in the address (?view=week&date=2026-12-08).
  */
 export function TodayView() {
@@ -98,7 +101,30 @@ export function TodayView() {
   }, [view, date, weekStart, gridStart, monthStart, weekStartsOn]);
 
   const { tasks: allTasks, loading, create, update, remove, reorder, reload } = useTasks({ kind: "range", ...range });
-  const actions = { create, update, remove, reorder };
+  // Unplanned tasks (no date) sit under the day's list in Day view.
+  const inbox = useTasks(INBOX, { enabled: view === "day" });
+  // A task can move between the two lists (ticked off, scheduled, or sent to unplanned):
+  // reload the other one so it shows up there.
+  const actions: TaskActions = {
+    create,
+    remove,
+    reorder,
+    update: async (t: Task, patch) => {
+      const ok = await update(t, patch);
+      if (ok && patch.scheduled_date !== undefined && patch.scheduled_date !== t.scheduled_date) void inbox.reload();
+      return ok;
+    },
+  };
+  const inboxActions: TaskActions = {
+    create: inbox.create,
+    remove: inbox.remove,
+    reorder: inbox.reorder,
+    update: async (t: Task, patch) => {
+      const ok = await inbox.update(t, patch);
+      if (ok && (patch.scheduled_date !== undefined || patch.is_completed === true)) void reload();
+      return ok;
+    },
+  };
   // Keeps imported Google events fresh in every view.
   const google = useGoogleCalendar(() => void reload());
   const [managing, setManaging] = useState(false);
@@ -130,7 +156,7 @@ export function TodayView() {
         <PageHeader
           title={
             isToday ? (
-              "Today"
+              "To do"
             ) : (
               <>
                 <span className="sm:hidden">{formatDate(date, { weekday: "short", day: "numeric", month: "short" })}</span>
@@ -174,6 +200,24 @@ export function TodayView() {
             emptyText={isToday ? undefined : "Nothing scheduled for this day. Add a task below."}
           />
         )}
+        <section aria-labelledby="unplanned-heading" className="mt-10">
+          <h2 id="unplanned-heading" className="flex items-baseline gap-2 text-subheading">
+            Unplanned
+            {!inbox.loading && (
+              <span className="text-secondary font-normal text-text-secondary">
+                {inbox.tasks.filter((t) => !t.is_completed).length}
+              </span>
+            )}
+          </h2>
+          <p className="mb-2 text-secondary text-text-secondary">
+            Tasks with no date yet. Plan one from its ⋯ menu, or tick it off to file it under today.
+          </p>
+          {inbox.loading ? (
+            <TaskListSkeleton rows={2} />
+          ) : (
+            <TaskList addTo={null} tasks={inbox.tasks} actions={inboxActions} />
+          )}
+        </section>
       </div>
     );
   }

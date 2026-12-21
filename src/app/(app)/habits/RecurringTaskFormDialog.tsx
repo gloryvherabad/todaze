@@ -6,8 +6,8 @@ import { Dialog } from "@/components/ui/Dialog";
 import { ADD_CATEGORY, NewCategoryDialog } from "@/components/categories/NewCategoryDialog";
 import type { Category, ListTask } from "@/lib/types";
 
-/** Add a task to Lists, or edit one. Only the name is required. */
-export function ListTaskFormDialog({
+/** Add a recurring task, or edit one. Only the name is required. */
+export function RecurringTaskFormDialog({
   open,
   task,
   categories,
@@ -59,7 +59,7 @@ export function ListTaskFormDialog({
       <Dialog
         open={open}
         onClose={onClose}
-        title={task ? "Edit task" : "New task"}
+        title={task ? "Edit recurring task" : "New recurring task"}
         footer={
           <>
             <Button onClick={onClose}>Cancel</Button>
