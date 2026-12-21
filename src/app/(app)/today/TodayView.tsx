@@ -150,6 +150,12 @@ export function TodayView() {
           }
           actions={switcher}
         />
+        {/* Today's day and date under "Today". */}
+        {isToday && (
+          <p className="-mt-4 mb-4 text-subheading text-text-secondary">
+            {formatDate(date, { weekday: "long", month: "long", day: "numeric" })}
+          </p>
+        )}
         {dialog}
         {loading ? (
           <TaskListSkeleton />
