@@ -153,7 +153,7 @@ export function TodayView() {
         {/* Today's day and date under "Today". */}
         {isToday && (
           <p className={subline}>
-            {formatDate(date, { weekday: "long", month: "long", day: "numeric" })}
+            {formatDate(date, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
           </p>
         )}
         {dialog}
@@ -262,7 +262,7 @@ export function TodayView() {
 }
 
 /** The line under the title (date, week range or month picker): same spot in every view. */
-const subline = "-mt-4 mb-4 flex h-8 items-center text-subheading text-text-secondary";
+const subline = "-mt-4 mb-4 flex h-8 items-center text-subheading font-normal text-text-secondary";
 
 /** The page title: Today / This week / This month on the left, the view switch on the right. */
 function PeriodBar({ title, extra, actions }: { title: ReactNode; extra?: ReactNode; actions: ReactNode }) {
