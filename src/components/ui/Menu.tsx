@@ -19,6 +19,7 @@ export function Menu({
   trigger,
   items,
   align = "end",
+  side = "bottom",
 }: {
   trigger: (props: {
     ref: React.Ref<HTMLButtonElement>;
@@ -29,6 +30,8 @@ export function Menu({
   }) => ReactNode;
   items: MenuItem[];
   align?: "start" | "end";
+  /** Open below the trigger (default) or above it, for menus at the bottom of the screen. */
+  side?: "top" | "bottom";
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -87,7 +90,8 @@ export function Menu({
           role="menu"
           onKeyDown={onKeyDown}
           className={cn(
-            "absolute top-full z-40 mt-1 min-w-44 rounded-lg bg-bg p-1 shadow-popover",
+            "absolute z-40 min-w-44 rounded-lg bg-bg p-1 shadow-popover",
+            side === "top" ? "bottom-full mb-1" : "top-full mt-1",
             align === "end" ? "right-0" : "left-0",
           )}
         >

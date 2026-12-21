@@ -11,5 +11,6 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/search", label: "Search", icon: Search, mobile: true },
   // On phones, the Wishlist link sits in the top header (the bottom bar is full).
   { href: "/wishlist", label: "Wishlist", icon: Gift, mobile: false },
+  // Settings sits in the profile menu at the bottom of the sidebar, and in the phone header.
   { href: "/settings", label: "Settings", icon: Settings, mobile: false },
 ];
