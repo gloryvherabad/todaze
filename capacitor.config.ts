@@ -8,7 +8,7 @@ const config: CapacitorConfig = {
   appName: "todaze",
   webDir: "public", // unused when server.url is set, but required
   server: {
-    url: process.env.CAP_SERVER_URL ?? "https://tudu-five.vercel.app",
+    url: process.env.CAP_SERVER_URL ?? "https://todaze-app.vercel.app",
     cleartext: false,
   },
   ios: { contentInset: "always" },
