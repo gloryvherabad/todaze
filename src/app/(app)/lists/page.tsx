@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { ListsView } from "./ListsView";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Lists" };
-
+/** The old Lists page; its recurring tasks now live on the Habits page. */
 export default function ListsPage() {
-  return <ListsView />;
+  redirect("/habits");
 }
