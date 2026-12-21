@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { CalendarDays, CalendarPlus, ChartNoAxesColumn, ChevronDown, CircleCheck, Ellipsis, ListTodo, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChartNoAxesColumn, CircleCheck, Ellipsis, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CategoryFormDialog } from "@/components/categories/CategoryFormDialog";
@@ -27,12 +27,13 @@ import { RecurringTasksSection, useRecurringTasks } from "./RecurringTasks";
 const sortByTitle = (hs: Habit[]) => [...hs].sort((a, b) => a.title.localeCompare(b.title));
 
 /**
- * Two kinds of repeating tasks on one page: daily habits (also in the "/"
- * menu, with an overview) and recurring tasks you do now and then (with when
- * you last did them). Groups are the same categories your tasks use; the
- * tabs filter both kinds.
+ * Two kinds of repeating tasks, each on its own page: daily habits (Habits;
+ * also in the "/" menu, with an overview) and recurring tasks you do now and
+ * then (Recurring; with when you last did them). Groups are the same
+ * categories your tasks use; the pills filter by group.
  */
-export function HabitsView() {
+export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" }) {
+  const isHabits = kind === "habits";
   const { supabase, categories, setCategories, habits, setHabits, today } = useApp();
   const router = useRouter();
   const toast = useToast();
@@ -130,7 +131,7 @@ export function HabitsView() {
 
   const tasks = recurring.items;
   const isUncat = (x: { category_id: string | null }) => !x.category_id || !categories.some((c) => c.id === x.category_id);
-  const isEmpty = habits.length === 0 && tasks.length === 0 && categories.length === 0 && !recurring.loading;
+  const isEmpty = isHabits ? habits.length === 0 && categories.length === 0 : false;
 
   /**
    * Group tabs for one kind: All, one per group it uses, then Ungrouped last.
@@ -360,9 +361,14 @@ export function HabitsView() {
   return (
     <>
       <PageHeader
-        title="Habits"
-        subtitle="Daily habits, and recurring tasks you do now and then. Add any to today or a date."
+        title={isHabits ? "Habits" : "Recurring"}
+        subtitle={
+          isHabits
+            ? "Things you do every day. Type / when adding a task to add one in a step."
+            : "Things you do now and then. See when you last did each one."
+        }
         actions={
+          isHabits ? (
           <>
             <Link
               href="/habits/overview"
@@ -371,22 +377,19 @@ export function HabitsView() {
               <ChartNoAxesColumn className="size-4" aria-hidden />
               <span className="max-sm:sr-only">View overview</span>
             </Link>
-            <Menu
-              items={[
-                { label: "Daily habit", icon: <Repeat className="size-4" />, onSelect: () => setEditing(null) },
-                ...(recurring.setupNeeded
-                  ? []
-                  : [{ label: "Recurring task", icon: <ListTodo className="size-4" />, onSelect: () => setEditingTask(null) }]),
-              ]}
-              trigger={(p) => (
-                <Button {...p} variant="primary" size="sm">
-                  <Plus className="size-4" aria-hidden />
-                  New
-                  <ChevronDown className="size-3.5 -ml-0.5" aria-hidden />
-                </Button>
-              )}
-            />
+            <Button variant="primary" size="sm" onClick={() => setEditing(null)}>
+              <Plus className="size-4" aria-hidden />
+              New habit
+            </Button>
           </>
+          ) : (
+            !recurring.setupNeeded && (
+              <Button variant="primary" size="sm" onClick={() => setEditingTask(null)}>
+                <Plus className="size-4" aria-hidden />
+                New task
+              </Button>
+            )
+          )
         }
       />
 
@@ -394,18 +397,18 @@ export function HabitsView() {
         <EmptyState
           icon={<Repeat className="size-8" />}
           title="No habits yet"
-          description="Save a daily habit, like “Walk the dog”, or a task you do now and then, like “Deep clean the fridge”."
+          description="Save something you do every day, like “Walk the dog”."
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Button variant="primary" onClick={() => setEditing(null)}>
                 Create a daily habit
               </Button>
-              {!recurring.setupNeeded && <Button onClick={() => setEditingTask(null)}>Create a recurring task</Button>}
             </div>
           }
         />
       ) : (
         <>
+          {isHabits && (
           <KindSection
             title="Daily habits"
             description="Things you do every day. Type / when adding a task to add one in a step."
@@ -430,7 +433,9 @@ export function HabitsView() {
               onAdd={createHabit}
             />
           </KindSection>
+          )}
 
+          {!isHabits && (
           <KindSection
             title="Recurring tasks"
             description="Things you do now and then. See when you last did each one."
@@ -462,6 +467,7 @@ export function HabitsView() {
               </>
             )}
           </KindSection>
+          )}
         </>
       )}
 
@@ -546,12 +552,13 @@ function KindSection({
 }) {
   return (
     <section aria-label={title} className="mt-10 first:mt-0">
-      <h2 className="flex items-baseline gap-2 text-subheading">
+      {/* The page title already names the kind, so its heading is for screen readers only. */}
+      <h2 className="sr-only">
         {title}
-        {count !== null && <span className="text-secondary font-normal text-text-secondary">{count}</span>}
+        {count !== null && ` (${count})`}
       </h2>
-      <p className="text-secondary text-text-secondary">{description}</p>
-      {pills && <div className="mt-3">{pills}</div>}
+      <p className="sr-only">{description}</p>
+      {pills && <div>{pills}</div>}
       <div role={pills ? "tabpanel" : undefined} id={pills ? panel.id : undefined} aria-labelledby={pills ? panel.labelledBy : undefined} className="mt-3 min-w-0">
         {children}
       </div>
