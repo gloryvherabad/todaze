@@ -152,7 +152,7 @@ export function TodayView() {
         />
         {/* Today's day and date under "Today". */}
         {isToday && (
-          <p className="-mt-4 mb-4 text-subheading text-text-secondary">
+          <p className={subline}>
             {formatDate(date, { weekday: "long", month: "long", day: "numeric" })}
           </p>
         )}
@@ -222,7 +222,7 @@ export function TodayView() {
       {dialog}
       {/* The week's dates under "This week" (the title already shows them for other weeks). */}
       {view === "week" && relativeWeek && (
-        <p className="-mt-4 mb-4 text-subheading text-text-secondary">{weekLabel(weekStart)}</p>
+        <p className={subline}>{weekLabel(weekStart)}</p>
       )}
       {view === "week" &&
         (loading ? (
@@ -242,7 +242,7 @@ export function TodayView() {
       {view === "month" && (
         <>
           {/* Month and date picker: open it to jump to any month or date. */}
-          <div className="-mt-3 mb-4 flex items-center text-subheading">
+          <div className={subline}>
             <MonthPicker date={date} today={today} onSelect={(d) => go({ date: d })} />
           </div>
           <MonthGrid
@@ -260,6 +260,9 @@ export function TodayView() {
     </div>
   );
 }
+
+/** The line under the title (date, week range or month picker): same spot in every view. */
+const subline = "-mt-4 mb-4 flex h-8 items-center text-subheading text-text-secondary";
 
 /** The page title: Today / This week / This month on the left, the view switch on the right. */
 function PeriodBar({ title, extra, actions }: { title: ReactNode; extra?: ReactNode; actions: ReactNode }) {

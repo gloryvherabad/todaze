@@ -64,7 +64,7 @@ export function MonthPicker({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="-ml-2 inline-flex items-center gap-2 rounded-md px-2 text-left hover:bg-hover"
+        className="-ml-2 inline-flex h-8 items-center gap-2 rounded-md px-2 text-left hover:bg-hover hover:text-text"
       >
         {formatDate(date, { month: "long", year: "numeric" })}
         <ChevronDown className={cn("size-4 text-text-secondary transition-transform", open && "rotate-180")} aria-hidden />
