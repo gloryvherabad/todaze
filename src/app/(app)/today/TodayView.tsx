@@ -125,7 +125,7 @@ export function TodayView() {
   if (view === "day") {
     const isToday = date === today;
     return (
-      <div data-wide>
+      <div>
         <PeriodBar
           title={
             isToday ? (
