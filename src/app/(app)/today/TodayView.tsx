@@ -214,6 +214,10 @@ export function TodayView() {
         actions={switcher}
       />
       {dialog}
+      {/* The week's dates under "This week" (the title already shows them for other weeks). */}
+      {view === "week" && relativeWeek && (
+        <p className="-mt-4 mb-4 text-subheading text-text-secondary">{weekLabel(weekStart)}</p>
+      )}
       {view === "week" &&
         (loading ? (
           <TaskListSkeleton />
