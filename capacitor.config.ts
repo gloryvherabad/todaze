@@ -2,13 +2,13 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 // The iOS app is a native shell that loads the deployed site, so auth,
 // API routes and Supabase keep working with no static export.
-// Set CAP_SERVER_URL to your production URL before running `npx cap sync ios`.
+// To point the app at another address, set CAP_SERVER_URL before `npx cap sync ios`.
 const config: CapacitorConfig = {
-  appId: "com.example.todaze", // change to your own bundle ID
-  appName: "Todaze",
+  appId: "com.gloryvherabad.todaze", // fixed once the app is uploaded to App Store Connect
+  appName: "todaze",
   webDir: "public", // unused when server.url is set, but required
   server: {
-    url: process.env.CAP_SERVER_URL ?? "https://your-app.vercel.app",
+    url: process.env.CAP_SERVER_URL ?? "https://tudu-five.vercel.app",
     cleartext: false,
   },
   ios: { contentInset: "always" },
