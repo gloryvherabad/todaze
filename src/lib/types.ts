@@ -38,6 +38,8 @@ export type Habit = {
   category_id: string | null;
   /** Dot color. Missing until migration 0015; null for habits made before it. */
   color?: CategoryColor | null;
+  /** Emoji shown next to the habit. Missing until migration 0020. */
+  icon?: string | null;
   created_at: string;
 };
 

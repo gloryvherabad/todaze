@@ -15,7 +15,7 @@ import { PillTabs, panelId, tabId } from "@/components/ui/PillTabs";
 import { QuickAddCard } from "@/components/ui/QuickAddCard";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
-import { dotPaint } from "@/lib/categories";
+import { dotPaint, tonePaint } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import type { Category, CategoryColor, Habit, ListTask } from "@/lib/types";
 import { RescheduleDialog } from "@/components/tasks/RescheduleDialog";
@@ -84,14 +84,25 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
     setDeletingCategory(null);
   };
 
-  const saveHabit = async (title: string, color: CategoryColor | null, category_id: string | null): Promise<string | null> => {
+  const saveHabit = async (
+    title: string,
+    color: CategoryColor | null,
+    category_id: string | null,
+    icon: string | null,
+  ): Promise<string | null> => {
     const write = (row: Record<string, unknown>) =>
       editing
         ? supabase.from("habits").update(row).eq("id", editing.id).select().single()
         : supabase.from("habits").insert(row).select().single();
-    let { data, error } = await write({ title, category_id, color });
-    // Before migration 0015 there's no color column: save the habit without it.
+    let { data, error } = await write({ title, category_id, color, icon });
+    // Before migration 0020 there's no icon column, and before 0015 no color column:
+    // save the habit without them.
+    let iconSkipped = false;
     let colorSkipped = false;
+    if (error?.code === "PGRST204") {
+      iconSkipped = icon !== null;
+      ({ data, error } = await write({ title, category_id, color }));
+    }
     if (error?.code === "PGRST204") {
       colorSkipped = true;
       ({ data, error } = await write({ title, category_id }));
@@ -118,6 +129,8 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
     }
     if (colorSkipped) {
       toast({ message: "Saved without the color. Run migration 0015 in Supabase to turn on habit colors.", tone: "error" });
+    } else if (iconSkipped) {
+      toast({ message: "Saved without the icon. Run migration 0020 in Supabase to turn on habit icons.", tone: "error" });
     } else toast({
       message: editing
         ? synced > 0
@@ -304,11 +317,22 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
         const paint = dot ? dotPaint(dot) : null;
         return (
           <li key={h.id} className="group/habit flex min-h-touch items-center gap-3">
-            <span
-              aria-hidden
-              className={cn("size-3 shrink-0 rounded-full", paint ? paint.className : "border border-text-disabled")}
-              style={paint?.style}
-            />
+            {h.icon ? (
+              <span
+                aria-hidden
+                className={cn("inline-flex size-8 shrink-0 items-center justify-center rounded-md text-lg", dot ? "tone-chip" : "bg-surface")}
+                style={dot ? tonePaint(dot) : undefined}
+              >
+                {h.icon}
+              </span>
+            ) : (
+              <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center">
+                <span
+                  className={cn("size-3 rounded-full", paint ? paint.className : "border border-text-disabled")}
+                  style={paint?.style}
+                />
+              </span>
+            )}
             <Link
               href={overviewHref(h)}
               title="View its history"

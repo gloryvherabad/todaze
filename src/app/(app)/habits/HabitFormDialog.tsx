@@ -3,11 +3,12 @@
 import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ColorPicker } from "@/components/ui/ColorPicker";
+import { IconPicker } from "@/components/habits/IconPicker";
 import { Dialog } from "@/components/ui/Dialog";
 import { ADD_CATEGORY, NewCategoryDialog } from "@/components/categories/NewCategoryDialog";
 import type { Category, CategoryColor, Habit } from "@/lib/types";
 
-/** Create a habit (name, color, optional group), or edit an existing one. */
+/** Create a habit (name, icon, color, optional group), or edit an existing one. */
 export function HabitFormDialog({
   open,
   habit,
@@ -25,11 +26,12 @@ export function HabitFormDialog({
   defaultCategoryId?: string | null;
   onClose: () => void;
   /** Returns an error message to show, or null on success. */
-  onSave: (title: string, color: CategoryColor | null, categoryId: string | null) => Promise<string | null>;
+  onSave: (title: string, color: CategoryColor | null, categoryId: string | null, icon: string | null) => Promise<string | null>;
 }) {
   const [title, setTitle] = useState("");
   const [color, setColor] = useState<CategoryColor | null>("blue");
   const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [icon, setIcon] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [addingCategory, setAddingCategory] = useState(false);
@@ -43,6 +45,7 @@ export function HabitFormDialog({
     // New habits start on blue; existing ones keep their color (or none).
     setColor(habit ? (habit.color ?? null) : "blue");
     setCategoryId(habit ? habit.category_id : defaultCategoryId);
+    setIcon(habit?.icon ?? null);
     setError(null);
     // Only reset when the dialog opens, not when the default changes underneath it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -55,7 +58,7 @@ export function HabitFormDialog({
       return;
     }
     setSaving(true);
-    const err = await onSave(trimmed, color, categoryId);
+    const err = await onSave(trimmed, color, categoryId, icon);
     setSaving(false);
     if (err) setError(err);
   };
@@ -102,6 +105,8 @@ export function HabitFormDialog({
               {error}
             </p>
           )}
+
+          <IconPicker value={icon} onChange={setIcon} className="mt-4" />
 
           <ColorPicker value={color} onChange={setColor} className="mt-4" />
 
