@@ -15,7 +15,7 @@ import { PillTabs, panelId, tabId } from "@/components/ui/PillTabs";
 import { QuickAddCard } from "@/components/ui/QuickAddCard";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
-import { dotPaint, tonePaint } from "@/lib/categories";
+import { dotPaint } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import type { Category, CategoryColor, Habit, ListTask } from "@/lib/types";
 import { RescheduleDialog } from "@/components/tasks/RescheduleDialog";
@@ -318,11 +318,8 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
         return (
           <li key={h.id} className="group/habit flex min-h-touch items-center gap-3">
             {h.icon ? (
-              <span
-                aria-hidden
-                className={cn("inline-flex size-8 shrink-0 items-center justify-center rounded-md text-lg", dot ? "tone-chip" : "bg-surface")}
-                style={dot ? tonePaint(dot) : undefined}
-              >
+              // Just the emoji: the habit's color shows in the tracker and calendars.
+              <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center text-xl">
                 {h.icon}
               </span>
             ) : (
