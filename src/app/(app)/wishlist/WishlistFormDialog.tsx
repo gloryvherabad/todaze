@@ -2,7 +2,7 @@
 
 import { readLocal } from "@/lib/local-store";
 import { useEffect, useId, useRef, useState } from "react";
-import { ImagePlus, X } from "lucide-react";
+import { ImagePlus, Link2, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { cn } from "@/lib/cn";
@@ -27,7 +27,11 @@ const inputClass =
 
 type Field = "name" | "imageUrl" | "productUrl" | "price" | "file";
 
-/** Add an item to the wishlist, or edit one. */
+/**
+ * Add an item to the wishlist, or edit one. Adding starts with just the
+ * product link: its name, price and photo are read from the page and shown
+ * in the form, to check and edit before saving.
+ */
 export function WishlistFormDialog({
   open,
   item,
@@ -55,6 +59,11 @@ export function WishlistFormDialog({
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Adding: "link" asks for the product link first, "details" is the full form.
+  const [step, setStep] = useState<"link" | "details">("details");
+  const [fetching, setFetching] = useState(false);
+  // What happened when reading the link, shown above the form.
+  const [notice, setNotice] = useState<{ text: string; tone: "info" | "error" } | null>(null);
   // Guards against a double click or Enter + click saving twice.
   const savingRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -82,7 +91,50 @@ export function WishlistFormDialog({
     setNotes(item?.notes ?? "");
     setErrors({});
     setFormError(null);
+    setStep(item ? "details" : "link");
+    setNotice(null);
+    setFetching(false);
   }, [open, item]);
+
+  /** Reads the product link and fills the form with what the page says. */
+  const fetchDetails = async () => {
+    const link = productUrl.trim();
+    if (!link || !isValidUrl(normalizeUrl(link))) {
+      setErrors((e) => ({ ...e, productUrl: "Enter a full product link, like https://store.com/item." }));
+      return;
+    }
+    setFetching(true);
+    let found: { title?: string | null; image?: string | null; price?: number | null; currency?: string | null; error?: string } = {};
+    try {
+      const res = await fetch("/api/link-preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: normalizeUrl(link) }),
+      });
+      found = await res.json().catch(() => ({ error: "Couldn't read that page." }));
+    } catch {
+      found = { error: "Couldn't reach the page. Check your connection." };
+    }
+    setFetching(false);
+    setProductUrl(normalizeUrl(link));
+    if (found.title) setName(found.title);
+    if (found.image) {
+      setImageMode("link");
+      setImageUrl(found.image);
+    }
+    if (found.price != null) setPrice(String(found.price));
+    if (found.currency) setCurrency(found.currency);
+    const got = [found.title && "name", found.price != null && "price", found.image && "photo"].filter(Boolean) as string[];
+    setNotice(
+      found.error || got.length === 0
+        ? { text: `${found.error ?? "The page didn't share its details."} Fill them in below.`, tone: "error" }
+        : {
+            text: `Filled in the ${got.join(", ").replace(/, ([^,]*)$/, " and $1")} from the link. Check them and edit anything before saving.`,
+            tone: "info",
+          },
+    );
+    setStep("details");
+  };
 
   // Preview for a picked file.
   useEffect(() => {
@@ -166,14 +218,67 @@ export function WishlistFormDialog({
       onClose={onClose}
       title={item ? "Edit item" : "Add to Wishlist"}
       footer={
-        <>
-          <Button onClick={onClose}>Cancel</Button>
-          <Button variant="primary" loading={saving} onClick={() => void save()}>
-            {item ? "Save changes" : "Save to Wishlist"}
-          </Button>
-        </>
+        step === "link" ? (
+          <>
+            <Button
+              onClick={() => {
+                setNotice(null);
+                setStep("details");
+              }}
+            >
+              Fill in by hand
+            </Button>
+            <Button variant="primary" loading={fetching} onClick={() => void fetchDetails()}>
+              Get details
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button onClick={onClose}>Cancel</Button>
+            <Button variant="primary" loading={saving} onClick={() => void save()}>
+              {item ? "Save changes" : "Save to Wishlist"}
+            </Button>
+          </>
+        )
       }
     >
+      {step === "link" ? (
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void fetchDetails();
+          }}
+        >
+          <label htmlFor={ids.productUrl} className="block text-label text-text-secondary">
+            Product link
+          </label>
+          <div className="relative">
+            <Link2 className="pointer-events-none absolute top-1/2 left-3 mt-0.5 size-4 -translate-y-1/2 text-text-secondary" aria-hidden />
+            <input
+              id={ids.productUrl}
+              type="url"
+              inputMode="url"
+              autoFocus
+              value={productUrl}
+              maxLength={2000}
+              placeholder="Paste a link from any store"
+              aria-invalid={!!errors.productUrl}
+              aria-describedby={`${ids.productUrl}-hint${errors.productUrl ? ` ${ids.productUrl}-err` : ""}`}
+              onChange={(e) => {
+                setProductUrl(e.target.value);
+                clearError("productUrl");
+              }}
+              className={cn(inputClass, "pl-9")}
+            />
+          </div>
+          <FieldError id={`${ids.productUrl}-err`} text={errors.productUrl} />
+          <p id={`${ids.productUrl}-hint`} className="mt-2 text-secondary text-text-secondary">
+            We&apos;ll get the item&apos;s name, price and photo so you can check them before saving.
+          </p>
+          <button type="submit" hidden aria-hidden tabIndex={-1} />
+        </form>
+      ) : (
       <form
         noValidate
         onSubmit={(e) => {
@@ -182,6 +287,17 @@ export function WishlistFormDialog({
         }}
         className="flex max-h-[60dvh] flex-col gap-4 overflow-y-auto px-0.5 pb-0.5"
       >
+        {notice && (
+          <p
+            role="status"
+            className={cn(
+              "rounded-md px-3 py-2 text-secondary",
+              notice.tone === "error" ? "bg-error-light text-error" : "bg-surface text-text-secondary",
+            )}
+          >
+            {notice.text}
+          </p>
+        )}
         <div>
           <label htmlFor={ids.name} className="block text-label text-text-secondary">
             Item name
@@ -369,6 +485,7 @@ export function WishlistFormDialog({
         {/* Lets Enter in a text field save the form. */}
         <button type="submit" hidden aria-hidden tabIndex={-1} />
       </form>
+      )}
     </Dialog>
   );
 }
