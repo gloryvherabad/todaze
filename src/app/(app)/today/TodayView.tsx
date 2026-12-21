@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -127,10 +127,11 @@ export function TodayView() {
     const isToday = date === today;
     return (
       <div data-wide>
-        <PageHeader
+        <PageHeader title="To do" />
+        <PeriodBar
           title={
             isToday ? (
-              "To do"
+              "Today"
             ) : (
               <>
                 <span className="sm:hidden">{formatDate(date, { weekday: "short", day: "numeric", month: "short" })}</span>
@@ -138,12 +139,12 @@ export function TodayView() {
               </>
             )
           }
-          subtitle={
+          extra={
             !isToday && (
               <button
                 type="button"
                 onClick={() => go({ date: today })}
-                className="whitespace-nowrap underline-offset-2 hover:text-text hover:underline"
+                className="whitespace-nowrap text-secondary text-text-secondary underline-offset-2 hover:text-text hover:underline"
               >
                 Back to today
               </button>
@@ -179,7 +180,8 @@ export function TodayView() {
 
   return (
     <div data-wide>
-      <PageHeader
+      <PageHeader title="To do" />
+      <PeriodBar
         title={
           view === "month" ? (
             // The month title opens a drop-down calendar to jump to any date.
@@ -236,6 +238,19 @@ export function TodayView() {
           {loading && <TaskListSkeleton rows={2} />}
         </>
       )}
+    </div>
+  );
+}
+
+/** The row under the page title: Today / This week / This month on the left, the view switch on the right. */
+function PeriodBar({ title, extra, actions }: { title: ReactNode; extra?: ReactNode; actions: ReactNode }) {
+  return (
+    <div className="mb-4 flex items-center justify-between gap-4">
+      <div className="flex min-w-0 items-baseline gap-3">
+        <h2 className="text-heading">{title}</h2>
+        {extra}
+      </div>
+      <div className="shrink-0">{actions}</div>
     </div>
   );
 }
