@@ -1,4 +1,4 @@
-import { Calendar, Gift, Inbox, ListTodo, Repeat, Search, Settings, Trophy, type LucideIcon } from "lucide-react";
+import { Calendar, Gift, Inbox, ListChecks, Repeat, Search, Settings, Trophy, type LucideIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; mobile: boolean };
 
@@ -8,7 +8,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/inbox", label: "Inbox", icon: Inbox, mobile: true },
   { href: "/projects", label: "Goals", icon: Trophy, mobile: true },
   { href: "/habits", label: "Habits", icon: Repeat, mobile: true },
-  { href: "/recurring", label: "Recurring", icon: ListTodo, mobile: true },
+  { href: "/recurring", label: "Recurring", icon: ListChecks, mobile: true },
   { href: "/search", label: "Search", icon: Search, mobile: true },
   // On phones, the Wishlist link sits in the top header (the bottom bar is full).
   { href: "/wishlist", label: "Wishlist", icon: Gift, mobile: false },
