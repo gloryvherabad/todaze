@@ -124,7 +124,7 @@ export function HabitFormDialog({
             className="mt-1 h-10 w-full rounded-md border border-border-strong bg-bg px-3 text-body focus:border-primary focus:outline-none"
           >
             <option value="">No group</option>
-            <GroupOptions categories={categories} place={"habits"} />
+            <GroupOptions categories={categories} place={"habits"} selected={categoryId} />
             <option value={ADD_CATEGORY}>+ Add group</option>
           </select>
         </form>

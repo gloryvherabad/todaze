@@ -6,34 +6,52 @@ import type { Category } from "@/lib/types";
 
 export type GroupPlace = "tasks" | "habits" | "recurring";
 
-const PLACE_LABEL: Record<GroupPlace, string> = {
-  tasks: "To do",
-  habits: "Habits",
-  recurring: "Recurring",
-};
+type Place = "tasks" | "goals" | "habits" | "recurring";
 
-type Usage = Record<GroupPlace, Set<string>>;
+const PLACES: { key: Place; label: string }[] = [
+  { key: "tasks", label: "To do" },
+  { key: "goals", label: "Goals" },
+  { key: "habits", label: "Habits" },
+  { key: "recurring", label: "Recurring" },
+];
+
+type Usage = Record<Place, Set<string>>;
+type Loaded = Omit<Usage, "habits">;
 
 // Shared by every group dropdown on the page; refreshed when one mounts.
-let cached: { tasks: Set<string>; recurring: Set<string> } | null = null;
+let cached: Loaded | null = null;
 
-/**
- * Which groups are used where. Groups are one shared list, so the dropdown
- * shows them under the places they're used in.
- */
+type Row = { category_id: string | null; project_id?: string | null };
+
+/** Which groups are used where. Groups are one shared list across the app. */
 function useGroupUsage(): Usage {
   const { supabase, habits } = useApp();
   const [loaded, setLoaded] = useState(cached);
 
   useEffect(() => {
     let live = true;
+    const loadTasks = async (): Promise<Row[]> => {
+      const withGoals = await supabase
+        .from("tasks")
+        .select("category_id, project_id")
+        .not("category_id", "is", null)
+        .is("deleted_at", null);
+      if (!withGoals.error) return (withGoals.data ?? []) as Row[];
+      // Before the goals migration there's no project_id column.
+      const plain = await supabase.from("tasks").select("category_id").not("category_id", "is", null);
+      return (plain.data ?? []) as Row[];
+    };
     void Promise.all([
-      supabase.from("tasks").select("category_id").not("category_id", "is", null),
+      loadTasks(),
       supabase.from("list_tasks").select("category_id").not("category_id", "is", null),
-    ]).then(([t, r]) => {
-      const ids = (rows: { category_id: string | null }[] | null) =>
-        new Set((rows ?? []).map((x) => x.category_id).filter((x): x is string => !!x));
-      cached = { tasks: ids(t.data), recurring: ids(r.data) };
+    ]).then(([tasks, r]) => {
+      const ids = (rows: Row[]) =>
+        new Set(rows.map((x) => x.category_id).filter((x): x is string => !!x));
+      cached = {
+        tasks: ids(tasks.filter((t) => !t.project_id)),
+        goals: ids(tasks.filter((t) => !!t.project_id)),
+        recurring: ids((r.data ?? []) as Row[]),
+      };
       if (live) setLoaded(cached);
     });
     return () => {
@@ -43,40 +61,36 @@ function useGroupUsage(): Usage {
 
   return {
     tasks: loaded?.tasks ?? new Set(),
+    goals: loaded?.goals ?? new Set(),
     recurring: loaded?.recurring ?? new Set(),
     habits: new Set(habits.map((h) => h.category_id).filter((x): x is string => !!x)),
   };
 }
 
 /**
- * The group <option>s for a dropdown, split by where each group is used.
- * This page's own groups come first; groups used nowhere yet come last.
- * Each group is listed once.
+ * The group <option>s for a dropdown. Each says where the group is used,
+ * e.g. "Home · To do, Habits", or "Home · Not used yet".
  */
-export function GroupOptions({ categories, place }: { categories: Category[]; place: GroupPlace }) {
+export function GroupOptions({
+  categories,
+  selected,
+}: {
+  categories: Category[];
+  place?: GroupPlace;
+  /** The picked group shows just its name, so the closed dropdown stays short. */
+  selected?: string | null;
+}) {
   const usage = useGroupUsage();
-  const order: GroupPlace[] = [place, ...(["tasks", "habits", "recurring"] as const).filter((p) => p !== place)];
-  const placed = new Set<string>();
-  const sections = order.map((p) => {
-    const items = categories.filter((c) => !placed.has(c.id) && usage[p].has(c.id));
-    items.forEach((c) => placed.add(c.id));
-    return { label: `Used in ${PLACE_LABEL[p]}`, items };
-  });
-  sections.push({ label: "Not used yet", items: categories.filter((c) => !placed.has(c.id)) });
-
   return (
     <>
-      {sections
-        .filter((s) => s.items.length > 0)
-        .map((s) => (
-          <optgroup key={s.label} label={s.label}>
-            {s.items.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </optgroup>
-        ))}
+      {categories.map((c) => {
+        const where = PLACES.filter((p) => usage[p.key].has(c.id)).map((p) => p.label);
+        return (
+          <option key={c.id} value={c.id}>
+            {c.id === selected ? c.name : `${c.name} · ${where.length ? where.join(", ") : "Not used yet"}`}
+          </option>
+        );
+      })}
     </>
   );
 }

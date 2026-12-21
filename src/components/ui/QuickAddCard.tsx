@@ -128,7 +128,7 @@ export function QuickAddCard({
                 className="h-8 max-w-44 truncate rounded-md border border-border bg-bg pr-2 pl-6 text-secondary text-text-secondary hover:border-border-strong focus:border-primary focus:outline-none"
               >
                 <option value="">No group</option>
-                <GroupOptions categories={categories} place={place} />
+                <GroupOptions categories={categories} place={place} selected={categoryId} />
                 <option value={ADD_CATEGORY}>+ Add group</option>
               </select>
             </div>
