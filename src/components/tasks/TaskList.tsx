@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, CalendarCheck, ExternalLink, GripVertical, Info, Tag } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowDown, ArrowUp, CalendarCheck, ExternalLink, GripVertical, Info, ListChecks, Tag } from "lucide-react";
 import {
   closestCenter,
   DndContext,
@@ -17,6 +18,7 @@ import {
   useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import { MoveToListDialog } from "@/components/lists/MoveToListDialog";
 import { cn } from "@/lib/cn";
 import { TaskInput } from "@/components/ui/TaskInput";
 import { TaskItem } from "@/components/ui/TaskItem";
@@ -104,6 +106,7 @@ export function TaskList({
   showDate = false,
   showTimestamps = false,
   keepOrder = false,
+  inList = false,
   emptyText,
 }: {
   tasks: Task[];
@@ -117,12 +120,16 @@ export function TaskList({
   showTimestamps?: boolean;
   /** Keep the given order instead of moving completed tasks to the end. */
   keepOrder?: boolean;
+  /** On a list's own page: new tasks go in it, and rows don't repeat its name. */
+  inList?: boolean;
   emptyText?: string;
 }) {
-  const { today, categories, habits, loadSuggestions } = useApp();
+  const { today, categories, habits, projects, loadSuggestions } = useApp();
+  const router = useRouter();
   const toast = useToast();
   const [rescheduling, setRescheduling] = useState<Task | null>(null);
   const [categorizing, setCategorizing] = useState<Task | null>(null);
+  const [moving, setMoving] = useState<Task | null>(null);
   const [details, setDetails] = useState<Task | null>(null);
   const [info, setInfo] = useState<Task | null>(null);
 
@@ -182,6 +189,8 @@ export function TaskList({
 
   const metaFor = (t: Task) => {
     const parts: string[] = [...eventExtras(t)];
+    const list = !inList && t.project_id ? projects.find((p) => p.id === t.project_id) : null;
+    if (list) parts.push(list.name);
     if (showTimestamps) {
       if (t.scheduled_date) parts.push(shortDateLabel(t.scheduled_date, today));
       // Created and completed times are in "Task info" in the task's menu.
@@ -233,8 +242,7 @@ export function TaskList({
               const openIndex = movable.indexOf(t);
               const canMove =
                 sortable &&
-                openIndex >= 0 &&
-                !t.id.startsWith("temp-");
+                openIndex >= 0;
               const moveItems = canMove
                 ? [
                     ...(openIndex > 0
@@ -328,7 +336,7 @@ export function TaskList({
                             : []),
                         ]
                       : []),
-                    // Put any open task (Inbox, project, another day) on today's list.
+                    // Put any open task (Inbox, a list, another day) on today's list.
                     ...(!t.is_completed && t.scheduled_date !== today
                       ? [
                           {
@@ -341,7 +349,7 @@ export function TaskList({
                           },
                         ]
                       : []),
-                    ...(showTimestamps && !t.id.startsWith("temp-")
+                    ...(showTimestamps
                       ? [
                           {
                             label: "Task info",
@@ -354,6 +362,11 @@ export function TaskList({
                       label: "Change group",
                       icon: <Tag className="size-4" />,
                       onSelect: () => setCategorizing(t),
+                    },
+                    {
+                      label: t.project_id ? "Change list" : "Add to a list",
+                      icon: <ListChecks className="size-4" />,
+                      onSelect: () => setMoving(t),
                     },
                     ...moveItems,
                   ]}
@@ -378,9 +391,17 @@ export function TaskList({
             habits={habits}
             defaultCategoryId={defaultCategoryId}
             loadSuggestions={loadSuggestions}
-            onCreate={(title, categoryId, habitId) =>
-              actions.create(title, addTo, categoryId, null, habitId ?? null)
-            }
+            lists={inList ? undefined : projects}
+            onCreate={async (title, categoryId, habitId, listId) => {
+              await actions.create(title, addTo, categoryId, listId ?? null, habitId ?? null);
+              // From the Inbox it goes straight to the list, so say where it went.
+              const list = addTo === null && projects.find((p) => p.id === listId);
+              if (list)
+                toast({
+                  message: `Added to "${list.name}"`,
+                  action: { label: "View", onClick: () => router.push(`/projects/${list.id}`) },
+                });
+            }}
           />
         </div>
       )}
@@ -404,6 +425,16 @@ export function TaskList({
         onRemove={() => {
           if (details) void actions.remove(details);
           setDetails(null);
+        }}
+      />
+      <MoveToListDialog
+        open={moving !== null}
+        current={moving?.project_id ?? null}
+        lists={projects}
+        onClose={() => setMoving(null)}
+        onSave={(project_id) => {
+          if (moving && project_id !== (moving.project_id ?? null)) void actions.update(moving, { project_id });
+          setMoving(null);
         }}
       />
       <CategoryDialog

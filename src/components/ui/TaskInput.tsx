@@ -2,14 +2,19 @@
 
 import { GroupOptions } from "@/components/categories/GroupOptions";
 import { useId, useRef, useState } from "react";
-import { Plus } from "lucide-react";
+import { ListChecks, Plus } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { dotPaint } from "@/lib/categories";
-import type { Category, Habit } from "@/lib/types";
+import type { Category, Habit, Project } from "@/lib/types";
 import { ADD_CATEGORY, NewCategoryDialog } from "@/components/categories/NewCategoryDialog";
+import { NewListDialog } from "@/components/lists/NewListDialog";
 import { SlashMenu, useSlashMenu, type SlashOption, type TaskSuggestion } from "./SlashMenu";
 
 export type { TaskSuggestion };
+
+/** Values of the list options in the dropdown, next to the group ids. */
+const LIST = "list:";
+const ADD_LIST = "__add_list__";
 
 /**
  * Inline "Add task" row.
@@ -21,14 +26,17 @@ export function TaskInput({
   onCreate,
   categories = [],
   habits = [],
+  lists,
   defaultCategoryId = null,
   loadSuggestions,
   placeholder,
 }: {
-  /** habitId is set when the task was picked from a habit. */
-  onCreate: (title: string, categoryId: string | null, habitId?: string) => void | Promise<void>;
+  /** habitId is set when the task was picked from a habit, listId when a list was chosen. */
+  onCreate: (title: string, categoryId: string | null, habitId?: string, listId?: string) => void | Promise<void>;
   categories?: Category[];
   habits?: Habit[];
+  /** Lists the task can go in. Leave out to offer groups only. */
+  lists?: Project[];
   defaultCategoryId?: string | null;
   loadSuggestions?: () => Promise<TaskSuggestion[]>;
   placeholder?: string;
@@ -36,7 +44,10 @@ export function TaskInput({
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(defaultCategoryId);
+  // A task goes in a group or a list: picking one clears the other.
+  const [listId, setListId] = useState<string | null>(null);
   const [addingCategory, setAddingCategory] = useState(false);
+  const [addingList, setAddingList] = useState(false);
   // True when the category was filled in by a "/" suggestion, so it applies to that task only.
   const [categoryFromSuggestion, setCategoryFromSuggestion] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -46,6 +57,7 @@ export function TaskInput({
   const slash = useSlashMenu({ value, categories, habits, loadSuggestions });
   const slashMode = slash.open;
 
+  const list = lists?.find((l) => l.id === listId) ?? null;
   const findCategory = (id: string | null) => categories.find((c) => c.id === id);
 
   /** "/work buy paper" → the Work category + "buy paper". Longest category name wins. */
@@ -58,8 +70,15 @@ export function TaskInput({
     return c ? { category: c, rest: text.slice(1 + c.name.length + 1) } : null;
   };
 
+  const chooseList = (id: string) => {
+    setListId(id);
+    setCategoryId(null);
+    setCategoryFromSuggestion(false);
+  };
+
   const chooseCategory = (c: Category, rest = "") => {
     setCategoryId(c.id);
+    setListId(null);
     setCategoryFromSuggestion(false);
     setValue(rest);
     inputRef.current?.focus();
@@ -81,14 +100,14 @@ export function TaskInput({
       setCategoryId(defaultCategoryId);
       setCategoryFromSuggestion(false);
     }
-    await onCreate(title, chosenCategory);
+    await onCreate(title, chosenCategory, undefined, prefixed ? undefined : (list?.id ?? undefined));
     inputRef.current?.focus();
   };
 
   /** Picking a habit adds the task straight away. */
   const addHabit = async (h: Habit) => {
     setValue("");
-    await onCreate(h.title, h.category_id && findCategory(h.category_id) ? h.category_id : null, h.id);
+    await onCreate(h.title, h.category_id && findCategory(h.category_id) ? h.category_id : null, h.id, list?.id);
     inputRef.current?.focus();
   };
 
@@ -109,6 +128,7 @@ export function TaskInput({
   const close = () => {
     setValue("");
     setCategoryId(defaultCategoryId);
+    setListId(null);
     setCategoryFromSuggestion(false);
     setOpen(false);
     requestAnimationFrame(() => buttonRef.current?.focus());
@@ -180,32 +200,59 @@ export function TaskInput({
         />
 
         <div className="mt-2 flex items-center justify-between gap-2">
-          {categories.length > 0 ? (
+          {categories.length > 0 || lists ? (
             <div className="relative flex min-w-0 items-center">
               <label htmlFor={selectId} className="sr-only">
-                Group
+                {lists ? "Group or list" : "Group"}
               </label>
-              <span
-                aria-hidden
-                className={cn(
-                  "pointer-events-none absolute left-2.5 size-2 rounded-full",
-                  selected ? dotPaint(selected.color).className : "border border-text-disabled",
-                )}
-                style={selected ? dotPaint(selected.color).style : undefined}
-              />
+              {list ? (
+                <ListChecks aria-hidden className="pointer-events-none absolute left-1.5 size-3.5 text-text-secondary" />
+              ) : (
+                <span
+                  aria-hidden
+                  className={cn(
+                    "pointer-events-none absolute left-2.5 size-2 rounded-full",
+                    selected ? dotPaint(selected.color).className : "border border-text-disabled",
+                  )}
+                  style={selected ? dotPaint(selected.color).style : undefined}
+                />
+              )}
               <select
                 id={selectId}
-                value={categoryId ?? ""}
+                value={list ? LIST + list.id : (categoryId ?? "")}
                 onChange={(e) => {
-                  if (e.target.value === ADD_CATEGORY) return setAddingCategory(true);
-                  setCategoryId(e.target.value || null);
+                  const v = e.target.value;
+                  if (v === ADD_CATEGORY) return setAddingCategory(true);
+                  if (v === ADD_LIST) return setAddingList(true);
+                  if (v.startsWith(LIST)) return chooseList(v.slice(LIST.length));
+                  setCategoryId(v || null);
+                  setListId(null);
                   setCategoryFromSuggestion(false);
                 }}
                 className="h-8 max-w-44 truncate rounded-md border border-border bg-bg pr-2 pl-6 text-secondary text-text-secondary hover:border-border-strong focus:border-primary focus:outline-none"
               >
-                <option value="">No group</option>
-                <GroupOptions categories={categories} place={"tasks"} selected={categoryId} />
-                <option value={ADD_CATEGORY}>+ Add group</option>
+                <option value="">{lists ? "No group or list" : "No group"}</option>
+                {lists ? (
+                  <>
+                    <optgroup label="Groups">
+                      <GroupOptions categories={categories} place={"tasks"} selected={categoryId} />
+                      <option value={ADD_CATEGORY}>+ Add group</option>
+                    </optgroup>
+                    <optgroup label="Lists">
+                      {lists.map((l) => (
+                        <option key={l.id} value={LIST + l.id}>
+                          {l.name}
+                        </option>
+                      ))}
+                      <option value={ADD_LIST}>+ Add list</option>
+                    </optgroup>
+                  </>
+                ) : (
+                  <>
+                    <GroupOptions categories={categories} place={"tasks"} selected={categoryId} />
+                    <option value={ADD_CATEGORY}>+ Add group</option>
+                  </>
+                )}
               </select>
             </div>
           ) : (
@@ -240,9 +287,20 @@ export function TaskInput({
         }}
         onCreated={(c) => {
           setCategoryId(c.id);
+          setListId(null);
           setCategoryFromSuggestion(false);
         }}
       />
+      {lists && (
+        <NewListDialog
+          open={addingList}
+          onClose={() => {
+            setAddingList(false);
+            inputRef.current?.focus();
+          }}
+          onCreated={(l) => chooseList(l.id)}
+        />
+      )}
     </>
   );
 }

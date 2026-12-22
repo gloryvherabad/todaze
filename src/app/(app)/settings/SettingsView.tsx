@@ -3,10 +3,13 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { LogOut } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { useSignOut } from "@/components/layout/useSignOut";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
 import type { Profile } from "@/lib/types";
+import { STORAGE_ERROR } from "@/lib/use-rows";
+import { SyncPanel } from "./SyncPanel";
 
 function Row({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
   return (
@@ -23,9 +26,10 @@ const selectClass =
   "h-10 w-full rounded-md border border-border-strong bg-bg px-3 text-body hover:border-text-disabled focus:border-primary focus:outline-none";
 
 export function SettingsView() {
-  const { supabase, profile, setProfile } = useApp();
+  const { db, profile } = useApp();
   const toast = useToast();
   const [saving, setSaving] = useState(false);
+  const { signOut, dialog: signOutDialog } = useSignOut();
 
   const timezones = useMemo(() => {
     const list = Intl.supportedValuesOf("timeZone");
@@ -34,16 +38,12 @@ export function SettingsView() {
 
   const save = async (patch: Partial<Pick<Profile, "timezone" | "week_starts_on">>) => {
     setSaving(true);
-    const previous = profile;
-    setProfile({ ...profile, ...patch });
-    const { data, error } = await supabase.from("profiles").update(patch).eq("id", profile.id).select().single();
+    const { error } = await db.update("profiles", profile.id, patch);
     setSaving(false);
     if (error) {
-      setProfile(previous);
-      toast({ message: "Couldn't save your settings. Try again.", tone: "error" });
+      toast({ message: STORAGE_ERROR, tone: "error" });
       return;
     }
-    setProfile(data as Profile);
     toast({ message: "Settings saved" });
   };
 
@@ -103,12 +103,13 @@ export function SettingsView() {
         </p>
       </section>
 
-      <form action="/auth/signout" method="post">
-        <Button type="submit">
-          <LogOut className="size-4" aria-hidden />
-          Sign out
-        </Button>
-      </form>
+      <SyncPanel />
+
+      <Button onClick={signOut}>
+        <LogOut className="size-4" aria-hidden />
+        Sign out
+      </Button>
+      {signOutDialog}
     </>
   );
 }

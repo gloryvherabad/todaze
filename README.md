@@ -9,7 +9,7 @@ A minimal, distraction-free daily to-do app. Built with Next.js, Supabase and Ve
 | `src/app/globals.css` | Design tokens: colors, type scale, radius, spacing. The only place styles are defined. |
 | `src/components/ui/` | Shared components (TaskItem, TaskInput, Button, Menu, Dialog, Toast, ...) |
 | `src/components/layout/` | App shell: sidebar (desktop), compact rail (tablet), bottom nav (mobile) |
-| `src/app/(app)/` | Screens: To do (with unplanned tasks and the calendar), Goals, Habits, Search, Settings, Design |
+| `src/app/(app)/` | Screens: To do and its calendar, Inbox, Lists, Habits, Recurring, Search, Wishlist, Settings, Design |
 | `supabase/migrations/` | Database schema, security rules and task locking |
 
 Visit `/design` to see every token and component in one place.
@@ -33,6 +33,35 @@ Set these in Vercel (**Project > Settings > Environment Variables**), and in `.e
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 ```
+
+## Offline and sync
+
+todaze opens and works without a connection. Changes are saved on the device first and sync on their own.
+
+| Path | What it does |
+|---|---|
+| `public/sw.js` | Service worker. Keeps the app's pages, scripts and pictures on the device. |
+| `src/lib/offline/local-db.ts` | The data on this device (IndexedDB): rows as last confirmed by the server, plus the waiting changes. Every screen reads and writes here. |
+| `src/lib/offline/sync.ts` | Sends waiting changes in order, then loads what's new. Retries until the server confirms. |
+| `src/lib/offline/merge.ts` | The conflict rules. Tested with `npm test`. |
+
+**When it syncs:** when the app opens or comes back into view, after every change, when the connection
+returns, and every minute. Failed tries repeat after 1, 2, 4... up to 60 seconds. While the app is fully
+closed nothing syncs; it picks up where it left off the next time it opens.
+
+**No duplicates:** each item gets its id on the device, so sending it twice can't add it twice.
+
+**Changed on two devices:**
+
+- Different fields: both edits are kept.
+- The same field: the newer edit wins. The other value is listed in **Settings > Sync** and can be put back.
+- Edited on one, deleted on the other: whichever happened later wins.
+- The same new group, list or habit name added on both: they become one.
+
+Run `supabase/migrations/0021_offline_sync.sql` so the database remembers when each edit was made on the
+device. Without it, sync works but compares with the time the other edit reached the server.
+
+Offline mode only runs in production builds (`npm run build && npm start`), not with `npm run dev`.
 
 ## Google Calendar import (optional)
 

@@ -66,7 +66,7 @@ function weekLabel(start: ISODate): string {
  * The view and date live in the address (?view=week&date=2026-12-08).
  */
 export function TodayView() {
-  const { today, profile } = useApp();
+  const { today, profile, sync } = useApp();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -97,10 +97,10 @@ export function TodayView() {
     return { from: gridStart, to: addDays(startOfWeek(endOfMonth(monthStart), weekStartsOn), 6) };
   }, [view, date, weekStart, gridStart, monthStart, weekStartsOn]);
 
-  const { tasks: allTasks, loading, create, update, remove, reorder, reload } = useTasks({ kind: "range", ...range });
+  const { tasks: allTasks, loading, create, update, remove, reorder } = useTasks({ kind: "range", ...range });
   const actions: TaskActions = { create, update, remove, reorder };
   // Keeps imported Google events fresh in every view.
-  const google = useGoogleCalendar(() => void reload());
+  const google = useGoogleCalendar(() => void sync.sync());
   const [managing, setManaging] = useState(false);
   const [sources] = useSourceFilter();
   // The source filter is a calendar control, so it only applies to Week and Month.

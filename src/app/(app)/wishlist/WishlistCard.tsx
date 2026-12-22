@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Menu } from "@/components/ui/Menu";
 import { cn } from "@/lib/cn";
 import type { WishlistItem } from "@/lib/types";
+import { useImageUrl } from "@/lib/use-image-url";
 import { activeLabel, formatPrice, purchasedLabel } from "@/lib/wishlist";
 
 /** One wishlist item: image, name, price, dates, time on the wishlist and actions. */
@@ -25,7 +26,9 @@ export function WishlistCard({
   onDelete: () => void;
   onTogglePurchased: () => void;
 }) {
-  const [imageFailed, setImageFailed] = useState(false);
+  const image = useImageUrl(item.image_url);
+  // The link that didn't load, so a new one gets its own try.
+  const [failedImage, setFailedImage] = useState<string | null>(null);
   const purchased = item.status === "purchased";
   const price = formatPrice(item.price, item.currency);
   const date = (iso: string) =>
@@ -35,14 +38,14 @@ export function WishlistCard({
   return (
     <article className="flex flex-col overflow-hidden rounded-lg border border-border bg-bg">
       <div className="relative aspect-[16/9] bg-surface sm:aspect-[4/3]">
-        {item.image_url && !imageFailed ? (
+        {image && failedImage !== image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={item.image_url}
+            src={image}
             alt=""
             loading="lazy"
             referrerPolicy="no-referrer"
-            onError={() => setImageFailed(true)}
+            onError={() => setFailedImage(image)}
             className={cn("size-full object-cover", purchased && "opacity-80")}
           />
         ) : (

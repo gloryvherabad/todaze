@@ -75,7 +75,7 @@ export function Menu({
   };
 
   return (
-    <div className="relative inline-flex">
+    <div className="relative inline-flex max-w-full">
       {trigger({
         ref: triggerRef,
         onClick: () => setOpen((o) => !o),

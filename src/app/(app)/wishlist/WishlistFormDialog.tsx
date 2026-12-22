@@ -6,7 +6,9 @@ import { ImagePlus, Link2, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { cn } from "@/lib/cn";
+import { isLocalImage } from "@/lib/offline/images";
 import type { WishlistItem } from "@/lib/types";
+import { useImageUrl } from "@/lib/use-image-url";
 import { CURRENCIES, isValidUrl, MAX_IMAGE_BYTES, normalizeUrl } from "@/lib/wishlist";
 
 export type WishlistFormValues = {
@@ -103,6 +105,12 @@ export function WishlistFormDialog({
       setErrors((e) => ({ ...e, productUrl: "Enter a full product link, like https://store.com/item." }));
       return;
     }
+    if (!navigator.onLine) {
+      setProductUrl(normalizeUrl(link));
+      setNotice({ text: "You're offline, so the details can't be fetched. Fill them in below, and the item syncs later.", tone: "info" });
+      setStep("details");
+      return;
+    }
     setFetching(true);
     let found: { title?: string | null; image?: string | null; price?: number | null; currency?: string | null; error?: string } = {};
     try {
@@ -146,7 +154,8 @@ export function WishlistFormDialog({
 
   // When editing an item whose image was uploaded, the upload tab keeps showing it.
   const keptUpload = item?.image_url && !isLinkMode(item) && !removedUpload ? item.image_url : null;
-  const uploadPreview = filePreview ?? keptUpload;
+  const keptSrc = useImageUrl(keptUpload);
+  const uploadPreview = filePreview ?? keptSrc;
 
   const check = (field: Field): string | undefined => {
     switch (field) {
@@ -492,7 +501,7 @@ export function WishlistFormDialog({
 
 /** True when the item's image is an outside link rather than an upload. */
 function isLinkMode(item: WishlistItem) {
-  return !!item.image_url && !item.image_url.includes("/storage/v1/object/public/");
+  return !!item.image_url && !isLocalImage(item.image_url) && !item.image_url.includes("/storage/v1/object/public/");
 }
 
 function FieldError({ id, text, className }: { id: string; text?: string; className?: string }) {

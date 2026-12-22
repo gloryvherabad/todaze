@@ -17,14 +17,14 @@ import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
 import { dotPaint } from "@/lib/categories";
 import { cn } from "@/lib/cn";
-import type { Category, CategoryColor, Habit, ListTask } from "@/lib/types";
+import type { Category, CategoryColor, Habit, ListTask, Task } from "@/lib/types";
+import { addHabitDone } from "@/lib/use-habit-history";
+import { STORAGE_ERROR } from "@/lib/use-rows";
 import { RescheduleDialog } from "@/components/tasks/RescheduleDialog";
 import { shortDateLabel, type ISODate } from "@/lib/dates";
 import { HabitFormDialog } from "./HabitFormDialog";
 import { RecurringTasksSection, useRecurringTasks } from "./RecurringTasks";
 
-
-const sortByTitle = (hs: Habit[]) => [...hs].sort((a, b) => a.title.localeCompare(b.title));
 
 /**
  * Two kinds of repeating tasks, each on its own page: daily habits (Habits;
@@ -34,7 +34,7 @@ const sortByTitle = (hs: Habit[]) => [...hs].sort((a, b) => a.title.localeCompar
  */
 export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" }) {
   const isHabits = kind === "habits";
-  const { supabase, categories, setCategories, habits, setHabits, today } = useApp();
+  const { db, categories, habits, today } = useApp();
   const router = useRouter();
   const toast = useToast();
   const [editing, setEditing] = useState<Habit | null | undefined>(undefined); // undefined = closed, null = new
@@ -51,15 +51,10 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
   const [editingTask, setEditingTask] = useState<ListTask | null | undefined>(undefined); // undefined = closed, null = new
 
   const saveCategory = async (name: string, color: CategoryColor): Promise<string | null> => {
-    const req = editingCategory
-      ? supabase.from("categories").update({ name, color }).eq("id", editingCategory.id).select().single()
-      : supabase.from("categories").insert({ name, color }).select().single();
-    const { data, error } = await req;
-    if (error) {
-      return error.code === "23505" ? "You already have a group with that name." : error.code === "23514" ? "Custom colors need a one-time database update (migration 0008). Pick a preset for now." : "Couldn't save the group. Try again.";
-    }
-    const saved = data as Category;
-    setCategories([...categories.filter((c) => c.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name)));
+    const { row: saved, error } = editingCategory
+      ? await db.update<Category>("categories", editingCategory.id, { name, color })
+      : await db.insert<Category>("categories", { name, color });
+    if (error) return error === "duplicate" ? "You already have a group with that name." : STORAGE_ERROR;
     toast({ message: editingCategory ? "Group updated" : `Created "${saved.name}"` });
     setEditingCategory(undefined);
     return null;
@@ -69,15 +64,13 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
     if (!deletingCategory) return;
     const gone = deletingCategory;
     setCategoryDeleteBusy(true);
-    const { error } = await supabase.from("categories").delete().eq("id", gone.id);
+    // Its habits and tasks become ungrouped, here and in the database.
+    const { error } = await db.remove("categories", gone.id);
     setCategoryDeleteBusy(false);
     if (error) {
-      toast({ message: "Couldn't delete the group. Try again.", tone: "error" });
+      toast({ message: STORAGE_ERROR, tone: "error" });
       return;
     }
-    setCategories(categories.filter((c) => c.id !== gone.id));
-    setHabits(habits.map((h) => (h.category_id === gone.id ? { ...h, category_id: null } : h)));
-    recurring.setItems(recurring.items.map((t) => (t.category_id === gone.id ? { ...t, category_id: null } : t)));
     if (habitTab === gone.id) setHabitTab(ALL);
     if (taskTab === gone.id) setTaskTab(ALL);
     toast({ message: `Deleted "${gone.name}". Its habits and tasks are now ungrouped.` });
@@ -90,48 +83,22 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
     category_id: string | null,
     icon: string | null,
   ): Promise<string | null> => {
-    const write = (row: Record<string, unknown>) =>
-      editing
-        ? supabase.from("habits").update(row).eq("id", editing.id).select().single()
-        : supabase.from("habits").insert(row).select().single();
-    let { data, error } = await write({ title, category_id, color, icon });
-    // Before migration 0020 there's no icon column, and before 0015 no color column:
-    // save the habit without them.
-    let iconSkipped = false;
-    let colorSkipped = false;
-    if (error?.code === "PGRST204") {
-      iconSkipped = icon !== null;
-      ({ data, error } = await write({ title, category_id, color }));
-    }
-    if (error?.code === "PGRST204") {
-      colorSkipped = true;
-      ({ data, error } = await write({ title, category_id }));
-    }
-    if (error) {
-      return error.code === "23505"
-        ? "You already have a habit with that name."
-        : "Couldn't save the habit. Try again.";
-    }
-    const saved = data as Habit;
-    setHabits(sortByTitle([...habits.filter((h) => h.id !== saved.id), saved]));
+    const values = { title, category_id, color, icon };
+    const { row: saved, error } = editing
+      ? await db.update<Habit>("habits", editing.id, values)
+      : await db.insert<Habit>("habits", values);
+    if (error) return error === "duplicate" ? "You already have a habit with that name." : STORAGE_ERROR;
     let synced = 0;
     if (editing && (editing.title !== saved.title || editing.category_id !== saved.category_id)) {
       // Keep tasks added from this habit in step: today, upcoming and undated ones.
       // Past days stay as they were.
-      const { data: rows } = await supabase
-        .from("tasks")
-        .update({ title: saved.title, category_id: saved.category_id })
-        .eq("habit_id", saved.id)
-        .is("deleted_at", null)
-        .or(`scheduled_date.is.null,scheduled_date.gte.${today}`)
-        .select("id");
-      synced = rows?.length ?? 0;
+      const linked = db
+        .rows<Task>("tasks")
+        .filter((t) => t.habit_id === saved.id && !t.deleted_at && (!t.scheduled_date || t.scheduled_date >= today));
+      for (const t of linked) await db.update("tasks", t.id, { title: saved.title, category_id: saved.category_id });
+      synced = linked.length;
     }
-    if (colorSkipped) {
-      toast({ message: "Saved without the color. Run migration 0015 in Supabase to turn on habit colors.", tone: "error" });
-    } else if (iconSkipped) {
-      toast({ message: "Saved without the icon. Run migration 0020 in Supabase to turn on habit icons.", tone: "error" });
-    } else toast({
+    toast({
       message: editing
         ? synced > 0
           ? `Habit updated, along with ${synced} ${synced === 1 ? "task" : "tasks"} from it`
@@ -233,28 +200,24 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
 
   /** Quick add from a category's "Add habit" row. Returns false when it couldn't be saved. */
   const createHabit = async (title: string, category_id: string | null) => {
-    const { data, error } = await supabase.from("habits").insert({ title, category_id }).select().single();
+    const { error } = await db.insert("habits", { title, category_id });
     if (error) {
-      toast({
-        message: error.code === "23505" ? `You already have a habit called "${title}".` : "Couldn't save the habit. Try again.",
-        tone: "error",
-      });
+      toast({ message: error === "duplicate" ? `You already have a habit called "${title}".` : STORAGE_ERROR, tone: "error" });
       return false;
     }
-    setHabits(sortByTitle([...habits, data as Habit]));
     return true;
   };
 
-  /** Adds the habit as a task on today's list. */
   /** Adds a task from the habit on a date. Returns false when it couldn't be saved. */
   const addOnDate = async (h: Habit, date: ISODate) => {
-    const categoryId = h.category_id && categories.some((c) => c.id === h.category_id) ? h.category_id : null;
-    const row = { title: h.title, scheduled_date: date, category_id: categoryId };
-    let { error } = await supabase.from("tasks").insert({ ...row, habit_id: h.id });
-    // Before migration 0009 there's no habit_id column: add the task without the link.
-    if (error?.code === "PGRST204") ({ error } = await supabase.from("tasks").insert(row));
+    const { error } = await db.insert("tasks", {
+      title: h.title,
+      scheduled_date: date,
+      category_id: categories.some((c) => c.id === h.category_id) ? h.category_id : null,
+      habit_id: h.id,
+    });
     if (error) {
-      toast({ message: `Couldn't add it to ${date === today ? "today" : "that date"}. Try again.`, tone: "error" });
+      toast({ message: STORAGE_ERROR, tone: "error" });
       return false;
     }
     const href = date === today ? "/today" : `/today?date=${date}`;
@@ -267,30 +230,19 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
 
   /** Adds the habit to today already completed. If today already has a task from it, completes that one. */
   const doneToday = async (h: Habit) => {
-    const { data: existing, error: lookupError } = await supabase
-      .from("tasks")
-      .select("id, is_completed")
-      .eq("habit_id", h.id)
-      .eq("scheduled_date", today)
-      .is("deleted_at", null);
-    // 42703: no habit_id column yet (before migration 0009): nothing to look up.
-    const rows = lookupError ? [] : ((existing ?? []) as Array<{ id: string; is_completed: boolean }>);
+    const rows = db
+      .rows<Task>("tasks")
+      .filter((t) => t.habit_id === h.id && t.scheduled_date === today && !t.deleted_at);
     if (rows.some((r) => r.is_completed)) {
       toast({ message: `"${h.title}" is already done today` });
       return;
     }
-    let error: { code?: string } | null = null;
-    if (rows.length > 0) {
-      ({ error } = await supabase.from("tasks").update({ is_completed: true }).eq("id", rows[0].id));
-    } else {
-      const categoryId = h.category_id && categories.some((c) => c.id === h.category_id) ? h.category_id : null;
-      const row = { title: h.title, scheduled_date: today, category_id: categoryId, is_completed: true };
-      ({ error } = await supabase.from("tasks").insert({ ...row, habit_id: h.id }));
-      // Before migration 0009 there's no habit_id column: add the task without the link.
-      if (error?.code === "PGRST204") ({ error } = await supabase.from("tasks").insert(row));
-    }
-    if (error) {
-      toast({ message: "Couldn't mark it done. Try again.", tone: "error" });
+    const ok =
+      rows.length > 0
+        ? !(await db.update("tasks", rows[0].id, { is_completed: true })).error
+        : await addHabitDone(db, h, today, categories);
+    if (!ok) {
+      toast({ message: STORAGE_ERROR, tone: "error" });
       return;
     }
     toast({ message: `Done today: "${h.title}"`, action: { label: "View", onClick: () => router.push("/today") } });
@@ -299,13 +251,12 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
   const deleteHabit = async () => {
     if (!deleting) return;
     setDeleteBusy(true);
-    const { error } = await supabase.from("habits").delete().eq("id", deleting.id);
+    const { error } = await db.remove("habits", deleting.id);
     setDeleteBusy(false);
     if (error) {
-      toast({ message: "Couldn't delete the habit. Try again.", tone: "error" });
+      toast({ message: STORAGE_ERROR, tone: "error" });
       return;
     }
-    setHabits(habits.filter((h) => h.id !== deleting.id));
     toast({ message: `Deleted "${deleting.title}". Tasks you added from it stay.` });
     setDeleting(null);
   };
@@ -472,7 +423,6 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
                 <RecurringTasksSection
                   items={tasks}
                   shown={taskTabs.shown}
-                  setItems={recurring.setItems}
                   lastDone={recurring.lastDone}
                   setupNeeded={recurring.setupNeeded}
                   editing={editingTask}

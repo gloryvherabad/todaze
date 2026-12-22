@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useMemo } from "react";
 import { useApp } from "@/lib/app-context";
 import { useToast } from "@/components/ui/Toast";
 import type { ISODate } from "@/lib/dates";
 import type { Task } from "@/lib/types";
 import { parseLeadingTime } from "@/lib/time";
+import { STORAGE_ERROR, useRows } from "@/lib/use-rows";
 
 /**
  * Which tasks a screen shows.
@@ -16,7 +17,7 @@ import { parseLeadingTime } from "@/lib/time";
 export type TaskQuery =
   | { kind: "range"; from: ISODate; to: ISODate }
   | { kind: "inbox" }
-  /** Every task in one project, done or not. */
+  /** Every task in one list, done or not. */
   | { kind: "project"; projectId: string }
   /** Every task, done or not, any date (used by Categories). */
   | { kind: "all" }
@@ -30,22 +31,20 @@ export type TaskQuery =
       today: ISODate;
     };
 
-export type TaskPatch = Partial<Pick<Task, "title" | "is_completed" | "scheduled_date" | "category_id" | "sort_order" | "start_time" | "habit_id" | "description" | "end_time" | "location">>;
+export type TaskPatch = Partial<Pick<Task, "title" | "is_completed" | "scheduled_date" | "category_id" | "project_id" | "sort_order" | "start_time" | "habit_id" | "description" | "end_time" | "location">>;
 
 const SEARCH_LIMIT = 200;
 
-/** Escape characters that have a special meaning in ILIKE patterns. */
-const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
-
-/** Same rules as the database query, used to keep the local list correct after edits. */
+/** Whether a task belongs on a screen. */
 function matches(t: Task, q: TaskQuery): boolean {
   if (t.deleted_at) return false;
-  // Project tasks live in their project, not in the Inbox.
+  // Tasks in a list live there, not in the Inbox.
   if (q.kind === "inbox") return t.scheduled_date === null && !t.project_id;
   if (q.kind === "project") return t.project_id === q.projectId;
   if (q.kind === "all") return true;
   if (q.kind === "range") return t.scheduled_date !== null && t.scheduled_date >= q.from && t.scheduled_date <= q.to;
-  if (q.text && !t.title.toLowerCase().includes(q.text.toLowerCase())) return false;
+  const text = q.text.trim().toLowerCase();
+  if (text && !t.title.toLowerCase().includes(text)) return false;
   if (q.category === "none" && t.category_id !== null) return false;
   if (q.category && q.category !== "none" && t.category_id !== q.category) return false;
   if (q.status === "open" && t.is_completed) return false;
@@ -75,93 +74,25 @@ function sortTasks(q: TaskQuery) {
   };
 }
 
-export function friendlyError(err: { code?: string; message?: string } | null): string {
-  // P0001 = our own task rules (locked day, past date); safe to show as-is.
-  if (err?.code === "P0001" && err.message) return err.message;
-  return "Couldn't save your change. Check your connection and try again.";
-}
-
 /**
- * Loads the user's tasks for a query and exposes optimistic
- * create / update / delete actions. Refetches when the tab regains focus
- * so changes from other devices show up.
+ * The user's tasks for a query, with create / update / delete actions. Reads and
+ * writes this device's data, so it's instant and works offline; changes sync by themselves.
  */
 export function useTasks(query: TaskQuery, options: { enabled?: boolean } = {}) {
   const enabled = options.enabled ?? true;
-  const { supabase, today } = useApp();
+  const { db, today } = useApp();
   const toast = useToast();
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(enabled);
-  const queryRef = useRef(query);
-  queryRef.current = query;
-  // Bumped on every local change so a slower in-flight load can't overwrite it.
-  const mutationsRef = useRef(0);
+  const { rows, loading } = useRows("tasks");
   const key = JSON.stringify(query);
 
-  const load = useCallback(async (): Promise<void> => {
-    const q = queryRef.current;
-    const keyAtStart = JSON.stringify(q);
-    const mutationsAtStart = mutationsRef.current;
+  const tasks = useMemo(() => {
+    if (!enabled) return [];
+    const q = JSON.parse(key) as TaskQuery;
+    const found = rows.filter((t) => matches(t, q)).sort(sortTasks(q));
+    return q.kind === "search" ? found.slice(0, SEARCH_LIMIT) : found;
+  }, [rows, key, enabled]);
 
-    let req = supabase.from("tasks").select("*").is("deleted_at", null);
-    if (q.kind === "range") {
-      req = req.gte("scheduled_date", q.from).lte("scheduled_date", q.to).order("sort_order", { ascending: true });
-    } else if (q.kind === "inbox") {
-      // Project tasks are filtered out after loading, so the Inbox keeps working before the projects migration.
-      req = req.is("scheduled_date", null).order("sort_order", { ascending: true });
-    } else if (q.kind === "project") {
-      req = req.eq("project_id", q.projectId).order("sort_order", { ascending: true });
-    } else if (q.kind === "all") {
-      req = req.order("sort_order", { ascending: true });
-    } else {
-      if (q.text.trim()) req = req.ilike("title", `%${escapeLike(q.text.trim())}%`);
-      if (q.category === "none") req = req.is("category_id", null);
-      else if (q.category) req = req.eq("category_id", q.category);
-      if (q.status) req = req.eq("is_completed", q.status === "done");
-      if (q.when === "undated") req = req.is("scheduled_date", null);
-      if (q.when === "past") req = req.lt("scheduled_date", q.today);
-      if (q.when === "today") req = req.eq("scheduled_date", q.today);
-      if (q.when === "upcoming") req = req.gt("scheduled_date", q.today);
-      req = req
-        .order("scheduled_date", { ascending: false, nullsFirst: true })
-        .order("created_at", { ascending: false })
-        .limit(SEARCH_LIMIT);
-    }
-
-    const { data, error } = await req;
-    // Ignore stale responses if the query changed meanwhile.
-    if (keyAtStart !== JSON.stringify(queryRef.current)) return;
-    // A change happened while loading: the result may be stale, so load again.
-    if (mutationsAtStart !== mutationsRef.current) return load();
-    if (error) toast({ message: "Couldn't load your tasks. Try refreshing.", tone: "error" });
-    else setTasks((data as Task[]).filter((t) => matches(t, q)).sort(sortTasks(q)));
-    setLoading(false);
-  }, [supabase, toast]);
-
-  useEffect(() => {
-    if (!enabled) {
-      setTasks([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    void load();
-  }, [key, enabled, load]);
-
-  useEffect(() => {
-    if (!enabled) return;
-    const onVisible = () => document.visibilityState === "visible" && void load();
-    document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [load, enabled]);
-
-  const replace = (id: string, next: Task | null) => {
-    mutationsRef.current++;
-    setTasks((ts) => {
-      const without = ts.filter((t) => t.id !== id);
-      return next && matches(next, queryRef.current) ? [...without, next].sort(sortTasks(queryRef.current)) : without;
-    });
-  };
+  const failed = () => toast({ message: STORAGE_ERROR, tone: "error" });
 
   const create = async (
     rawTitle: string,
@@ -172,54 +103,20 @@ export function useTasks(query: TaskQuery, options: { enabled?: boolean } = {}) 
   ) => {
     // "8am gym" becomes the title "gym" at 08:00.
     const parsed = parseLeadingTime(rawTitle);
-    const title = parsed?.title ?? rawTitle;
-    const start_time = parsed?.time ?? null;
-    const tempId = `temp-${crypto.randomUUID()}`;
-    const now = new Date().toISOString();
-    const temp: Task = {
-      id: tempId,
-      user_id: "",
-      category_id: categoryId,
-      project_id: projectId,
-      habit_id: habitId,
-      title,
-      start_time,
-      scheduled_date: date,
-      is_completed: false,
-      completed_at: null,
-      created_at: now,
-      updated_at: now,
-      deleted_at: null,
-      sort_order: Date.now(),
-    };
-    replace(tempId, temp);
-    const row = {
-      title,
-      start_time,
+    const { error } = await db.insert("tasks", {
+      title: parsed?.title ?? rawTitle,
+      start_time: parsed?.time ?? null,
       scheduled_date: date,
       category_id: categoryId,
       ...(projectId ? { project_id: projectId } : {}),
       ...(habitId ? { habit_id: habitId } : {}),
-    };
-    let { data, error } = await supabase.from("tasks").insert(row).select().single();
-    // Before migration 0009 there's no habit_id column: save the task without the link.
-    if (error?.code === "PGRST204" && habitId) {
-      const { habit_id: _unused, ...withoutHabit } = row as typeof row & { habit_id?: string };
-      void _unused;
-      ({ data, error } = await supabase.from("tasks").insert(withoutHabit).select().single());
-    }
-    if (error) {
-      replace(tempId, null);
-      toast({ message: friendlyError(error), tone: "error" });
-      return;
-    }
-    replace(tempId, data as Task);
+    });
+    if (error) failed();
   };
 
   const update = async (task: Task, patch: TaskPatch) => {
-    if (task.id.startsWith("temp-")) return false;
     // Ticking off an Inbox task files it under the day it was done.
-    // Project tasks stay in their project.
+    // Tasks in a list stay in their list.
     const movedFromInbox =
       patch.is_completed === true && task.scheduled_date === null && !task.project_id && patch.scheduled_date === undefined;
     if (movedFromInbox) patch = { ...patch, scheduled_date: today };
@@ -227,46 +124,25 @@ export function useTasks(query: TaskQuery, options: { enabled?: boolean } = {}) 
     if (patch.scheduled_date !== undefined && patch.scheduled_date !== task.scheduled_date && patch.sort_order === undefined) {
       patch = { ...patch, sort_order: Date.now() };
     }
-    const optimistic: Task = {
-      ...task,
-      ...patch,
-      completed_at:
-        patch.is_completed === undefined ? task.completed_at : patch.is_completed ? new Date().toISOString() : null,
-    };
-    replace(task.id, optimistic);
-    const { data, error } = await supabase.from("tasks").update(patch).eq("id", task.id).select().single();
+    const { error } = await db.update("tasks", task.id, patch);
     if (error) {
-      replace(task.id, task);
-      toast({ message: friendlyError(error), tone: "error" });
+      failed();
       return false;
     }
-    replace(task.id, data as Task);
     if (movedFromInbox) toast({ message: `Done. Moved to today's list.` });
     return true;
   };
 
   const remove = async (task: Task) => {
-    if (task.id.startsWith("temp-")) return;
-    replace(task.id, null);
-    const { error } = await supabase.from("tasks").update({ deleted_at: new Date().toISOString() }).eq("id", task.id);
-    if (error) {
-      replace(task.id, task);
-      toast({ message: friendlyError(error), tone: "error" });
-      return;
-    }
+    const { error } = await db.update("tasks", task.id, { deleted_at: new Date(db.now()).toISOString() });
+    if (error) return failed();
     toast({
       message: "Task deleted",
       action: {
         label: "Undo",
         onClick: async () => {
-          const { data, error: undoError } = await supabase
-            .from("tasks")
-            .update({ deleted_at: null })
-            .eq("id", task.id)
-            .select()
-            .single();
-          if (undoError) toast({ message: friendlyError(undoError), tone: "error" });
-          else replace(task.id, data as Task);
+          const { error: undoError } = await db.update("tasks", task.id, { deleted_at: null });
+          if (undoError) failed();
         },
       },
     });
@@ -283,7 +159,7 @@ export function useTasks(query: TaskQuery, options: { enabled?: boolean } = {}) 
     return update(task, { sort_order });
   };
 
-  return { tasks, loading, create, update, remove, reorder, reload: load };
+  return { tasks, loading: enabled && loading, create, update, remove, reorder };
 }
 
 export type TaskActions = Pick<ReturnType<typeof useTasks>, "create" | "update" | "remove"> &

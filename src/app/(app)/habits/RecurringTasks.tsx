@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { CalendarDays, CalendarPlus, Ellipsis, History, Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { RescheduleDialog } from "@/components/tasks/RescheduleDialog";
@@ -14,10 +14,9 @@ import { useApp } from "@/lib/app-context";
 import { dotPaint } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import { formatDate, shortDateLabel, type ISODate } from "@/lib/dates";
-import type { ListTask } from "@/lib/types";
+import type { ListTask, Task } from "@/lib/types";
+import { STORAGE_ERROR, useRows } from "@/lib/use-rows";
 import { RecurringTaskFormDialog } from "./RecurringTaskFormDialog";
-
-const sortByTitle = (xs: ListTask[]) => [...xs].sort((a, b) => a.title.localeCompare(b.title));
 
 /** "today", "3 days ago", "2 weeks ago", "5 months ago". */
 function agoLabel(date: ISODate, today: ISODate) {
@@ -35,46 +34,18 @@ function agoLabel(date: ISODate, today: ISODate) {
  * list_tasks table), and the date each was last done.
  */
 export function useRecurringTasks() {
-  const { supabase } = useApp();
-  const toast = useToast();
-  const [items, setItems] = useState<ListTask[]>([]);
-  const [lastDone, setLastDone] = useState<Record<string, ISODate>>({});
-  const [loading, setLoading] = useState(true);
-  const [setupNeeded, setSetupNeeded] = useState(false);
-
-  const load = useCallback(async () => {
-    const [{ data, error }, done] = await Promise.all([
-      supabase.from("list_tasks").select("*").order("title"),
-      supabase
-        .from("tasks")
-        .select("list_task_id, scheduled_date")
-        .eq("is_completed", true)
-        .is("deleted_at", null)
-        .not("list_task_id", "is", null)
-        .not("scheduled_date", "is", null)
-        .order("scheduled_date", { ascending: false }),
-    ]);
-    setLoading(false);
-    if (error) {
-      // 42P01 / PGRST205: the list_tasks table doesn't exist yet.
-      if (error.code === "42P01" || error.code === "PGRST205") setSetupNeeded(true);
-      else toast({ message: "Couldn't load your recurring tasks. Try refreshing.", tone: "error" });
-      return;
-    }
-    setItems(data as ListTask[]);
-    // Newest first, so the first row seen for a task is when it was last done.
+  const { rows, loading, setupNeeded } = useRows("list_tasks");
+  const { rows: tasks } = useRows("tasks");
+  const items = useMemo(() => [...rows].sort((a, b) => a.title.localeCompare(b.title)), [rows]);
+  const lastDone = useMemo(() => {
     const latest: Record<string, ISODate> = {};
-    for (const r of (done.data ?? []) as Array<{ list_task_id: string; scheduled_date: ISODate }>) {
-      latest[r.list_task_id] ??= r.scheduled_date;
+    for (const t of tasks) {
+      if (!t.list_task_id || !t.is_completed || t.deleted_at || !t.scheduled_date) continue;
+      if (t.scheduled_date > (latest[t.list_task_id] ?? "")) latest[t.list_task_id] = t.scheduled_date;
     }
-    setLastDone(latest);
-  }, [supabase, toast]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  return { items, setItems, lastDone, loading, setupNeeded };
+    return latest;
+  }, [tasks]);
+  return { items, lastDone, loading, setupNeeded };
 }
 
 /**
@@ -84,7 +55,6 @@ export function useRecurringTasks() {
 export function RecurringTasksSection({
   items,
   shown,
-  setItems,
   lastDone,
   setupNeeded,
   editing,
@@ -92,11 +62,10 @@ export function RecurringTasksSection({
   defaultCategoryId,
   renderRows,
 }: {
-  /** All recurring tasks, for updates. */
+  /** All recurring tasks. */
   items: ListTask[];
   /** The ones the open tab shows. */
   shown: ListTask[];
-  setItems: (xs: ListTask[]) => void;
   lastDone: Record<string, ISODate>;
   setupNeeded: boolean;
   /** undefined = form closed, null = new task */
@@ -105,7 +74,7 @@ export function RecurringTasksSection({
   defaultCategoryId: string | null;
   renderRows: (xs: ListTask[], row: (t: ListTask) => ReactNode) => ReactNode;
 }) {
-  const { supabase, categories, today } = useApp();
+  const { db, categories, today } = useApp();
   const router = useRouter();
   const toast = useToast();
   const [deleting, setDeleting] = useState<ListTask | null>(null);
@@ -114,22 +83,16 @@ export function RecurringTasksSection({
   const [history, setHistory] = useState<ListTask | null>(null);
 
   const save = async (title: string, category_id: string | null): Promise<string | null> => {
-    const { data, error } = editing
-      ? await supabase.from("list_tasks").update({ title, category_id }).eq("id", editing.id).select().single()
-      : await supabase.from("list_tasks").insert({ title, category_id }).select().single();
-    if (error) {
-      return error.code === "23505" ? "You already have a recurring task with that name." : "Couldn't save the task. Try again.";
-    }
-    const saved = data as ListTask;
-    setItems(sortByTitle([...items.filter((x) => x.id !== saved.id), saved]));
+    const { row: saved, error } = editing
+      ? await db.update<ListTask>("list_tasks", editing.id, { title, category_id })
+      : await db.insert<ListTask>("list_tasks", { title, category_id });
+    if (error) return error === "duplicate" ? "You already have a recurring task with that name." : STORAGE_ERROR;
     if (editing && (editing.title !== saved.title || editing.category_id !== saved.category_id)) {
       // Keep tasks added from it in step: today, upcoming and undated ones. Past days stay as they were.
-      await supabase
-        .from("tasks")
-        .update({ title: saved.title, category_id: saved.category_id })
-        .eq("list_task_id", saved.id)
-        .is("deleted_at", null)
-        .or(`scheduled_date.is.null,scheduled_date.gte.${today}`);
+      const linked = db
+        .rows<Task>("tasks")
+        .filter((t) => t.list_task_id === saved.id && !t.deleted_at && (!t.scheduled_date || t.scheduled_date >= today));
+      for (const t of linked) await db.update("tasks", t.id, { title: saved.title, category_id: saved.category_id });
     }
     toast({ message: editing ? "Task updated" : `Added "${saved.title}"` });
     setEditing(undefined);
@@ -138,26 +101,26 @@ export function RecurringTasksSection({
 
   /** Quick add from the "Add recurring task" row. Returns false when it couldn't be saved. */
   const quickAdd = async (title: string, category_id: string | null) => {
-    const { data, error } = await supabase.from("list_tasks").insert({ title, category_id }).select().single();
+    const { error } = await db.insert("list_tasks", { title, category_id });
     if (error) {
       toast({
-        message: error.code === "23505" ? `You already have a recurring task called "${title}".` : "Couldn't save the task. Try again.",
+        message: error === "duplicate" ? `You already have a recurring task called "${title}".` : STORAGE_ERROR,
         tone: "error",
       });
       return false;
     }
-    setItems(sortByTitle([...items, data as ListTask]));
     return true;
   };
 
   const addOnDate = async (t: ListTask, date: ISODate) => {
-    const categoryId = t.category_id && categories.some((c) => c.id === t.category_id) ? t.category_id : null;
-    const row = { title: t.title, scheduled_date: date, category_id: categoryId };
-    let { error } = await supabase.from("tasks").insert({ ...row, list_task_id: t.id });
-    // Before migration 0016 there's no list_task_id column: add the task without the link.
-    if (error?.code === "PGRST204") ({ error } = await supabase.from("tasks").insert(row));
+    const { error } = await db.insert("tasks", {
+      title: t.title,
+      scheduled_date: date,
+      category_id: categories.some((c) => c.id === t.category_id) ? t.category_id : null,
+      list_task_id: t.id,
+    });
     if (error) {
-      toast({ message: `Couldn't add it to ${date === today ? "today" : "that date"}. Try again.`, tone: "error" });
+      toast({ message: STORAGE_ERROR, tone: "error" });
       return false;
     }
     toast({
@@ -170,13 +133,12 @@ export function RecurringTasksSection({
   const remove = async () => {
     if (!deleting) return;
     setDeleteBusy(true);
-    const { error } = await supabase.from("list_tasks").delete().eq("id", deleting.id);
+    const { error } = await db.remove("list_tasks", deleting.id);
     setDeleteBusy(false);
     if (error) {
-      toast({ message: "Couldn't delete the task. Try again.", tone: "error" });
+      toast({ message: STORAGE_ERROR, tone: "error" });
       return;
     }
-    setItems(items.filter((x) => x.id !== deleting.id));
     toast({ message: `Deleted "${deleting.title}". Tasks you already added from it stay.` });
     setDeleting(null);
   };
@@ -304,40 +266,15 @@ export function RecurringTasksSection({
 
 /** The dates a task was done, newest first. */
 function HistoryDialog({ task, today, onClose }: { task: ListTask | null; today: ISODate; onClose: () => void }) {
-  const { supabase } = useApp();
-  const toast = useToast();
-  const [dates, setDates] = useState<ISODate[] | null>(null);
+  const { rows: tasks } = useRows("tasks");
   // Keep the last task shown so the title doesn't blank out while the dialog closes.
   const [shown, setShown] = useState<ListTask | null>(null);
+  if (task && task !== shown) setShown(task);
 
-  useEffect(() => {
-    if (!task) return;
-    setShown(task);
-    setDates(null);
-    let cancelled = false;
-    void (async () => {
-      const { data, error } = await supabase
-        .from("tasks")
-        .select("scheduled_date")
-        .eq("list_task_id", task.id)
-        .eq("is_completed", true)
-        .is("deleted_at", null)
-        .not("scheduled_date", "is", null)
-        .order("scheduled_date", { ascending: false })
-        .limit(200);
-      if (cancelled) return;
-      if (error) {
-        toast({ message: "Couldn't load the history. Try again.", tone: "error" });
-        onClose();
-        return;
-      }
-      setDates([...new Set((data as Array<{ scheduled_date: ISODate }>).map((r) => r.scheduled_date))]);
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [task, supabase]);
+  const dates = useMemo(() => {
+    const done = tasks.filter((t) => t.list_task_id === shown?.id && t.is_completed && !t.deleted_at && t.scheduled_date);
+    return [...new Set(done.map((t) => t.scheduled_date!))].sort().reverse();
+  }, [tasks, shown]);
 
   return (
     <Dialog
@@ -347,9 +284,7 @@ function HistoryDialog({ task, today, onClose }: { task: ListTask | null; today:
       description="When you did this task, most recent first."
       footer={<Button onClick={onClose}>Close</Button>}
     >
-      {dates === null ? (
-        <p className="text-secondary text-text-secondary">Loading…</p>
-      ) : dates.length === 0 ? (
+      {dates.length === 0 ? (
         <p className="text-secondary text-text-secondary">Not done yet. Tick it off on a day to start its history.</p>
       ) : (
         <ul className="max-h-72 overflow-y-auto">

@@ -14,7 +14,9 @@ const config: CapacitorConfig = {
   // The site fills the whole screen and pads around the notch and home bar
   // itself (viewport-fit=cover + env(safe-area-inset-*)), so no native inset.
   backgroundColor: "#ffffff",
-  ios: { contentInset: "never", backgroundColor: "#ffffff" },
+  // limitsNavigationsToAppBoundDomains lets the site's service worker run, so the
+  // app opens offline. It needs WKAppBoundDomains = todaze.vercel.app in Info.plist.
+  ios: { contentInset: "never", backgroundColor: "#ffffff", limitsNavigationsToAppBoundDomains: true },
 };
 
 export default config;
