@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 import { NAV_ITEMS } from "./nav";
 
 /** How the tabs are grouped on the More page. Tabs not listed here go under "Other". */
@@ -18,7 +17,6 @@ const GROUPS: { heading: string; hrefs: string[] }[] = [
  * the menu icon at the top left.
  */
 export function MoreView() {
-  const router = useRouter();
   const [query, setQuery] = useState("");
 
   const listed = new Set(GROUPS.flatMap((g) => g.hrefs));
@@ -30,22 +28,9 @@ export function MoreView() {
     .map((g) => ({ ...g, items: g.items.filter((i) => i.label.toLowerCase().includes(needle)) }))
     .filter((g) => g.items.length > 0);
 
-  // Back to wherever the user came from; straight to To do if this is the first page.
-  const back = () => (window.history.length > 1 ? router.back() : router.push("/today"));
-
   return (
     <>
-      <div className="mb-6 flex items-center gap-1">
-        <button
-          type="button"
-          onClick={back}
-          aria-label="Back"
-          className="-ml-2.5 inline-flex size-touch items-center justify-center rounded-full text-text-secondary hover:bg-hover hover:text-text"
-        >
-          <ChevronLeft className="size-5" aria-hidden />
-        </button>
-        <h1 className="text-title">More</h1>
-      </div>
+      <h1 className="mb-6 text-title">More</h1>
 
       <div className="relative mb-8">
         <label htmlFor="more-search" className="sr-only">

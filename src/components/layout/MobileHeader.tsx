@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
+import { BackButton } from "./BackButton";
 import { MoreLink, SearchLink, ViewPicker } from "./MobileActions";
 import { SyncIndicator } from "./SyncIndicator";
 
@@ -10,9 +11,9 @@ const MAIN_PAGES = ["/today", "/inbox", "/projects", "/habits", "/recurring"];
 
 /**
  * Phone header, the same on every page. The menu (hamburger) is always top left.
- * The main tabs are bare: search on the right, and To do adds the view picker.
- * Other pages show the wordmark next to the menu, with a line underneath.
- * The sync icon appears only when something needs attention.
+ * Pages other than the main tabs add a back button before it, then the wordmark,
+ * with a line underneath. The main tabs are bare: search on the right, and To do
+ * adds the view picker. The sync icon appears only when something needs attention.
  */
 export function MobileHeader() {
   const pathname = usePathname() ?? "";
@@ -25,6 +26,7 @@ export function MobileHeader() {
       )}
     >
       <div className="flex min-w-0 items-center gap-2">
+        {!main && <BackButton />}
         <MoreLink />
         {!main && <span className="text-subheading tracking-tight">todaze</span>}
       </div>

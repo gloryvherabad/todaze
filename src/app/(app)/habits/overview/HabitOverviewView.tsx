@@ -49,7 +49,7 @@ export function HabitOverviewView() {
 
   return (
     <>
-      <Link href="/habits" className="relative tap mb-4 inline-flex items-center gap-1 text-secondary text-text-secondary hover:text-text">
+      <Link href="/habits" className="max-md:hidden relative tap mb-4 inline-flex items-center gap-1 text-secondary text-text-secondary hover:text-text">
         <ChevronLeft className="size-4" aria-hidden />
         Habits
       </Link>
