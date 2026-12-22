@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Ellipsis, ImageOff, Pencil, Plus, Trophy } from "lucide-react";
+import { CalendarDays, Ellipsis, ImageOff, ListChecks, Pencil, Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { TaskListSkeleton } from "@/components/tasks/TaskListSkeleton";
 import { Button } from "@/components/ui/Button";
@@ -11,7 +11,9 @@ import { Menu } from "@/components/ui/Menu";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
 import { cn } from "@/lib/cn";
-import { daysLeftLabel, removeProjectImage, uploadProjectImage, type ProjectFormValues } from "@/lib/projects";
+import { daysLeftLabel, saveProject, type ProjectFormValues } from "@/lib/projects";
+import { useImageUrl } from "@/lib/use-image-url";
+import { STORAGE_ERROR, useRows } from "@/lib/use-rows";
 import { dateIn } from "@/lib/wishlist";
 import type { Project } from "@/lib/types";
 import { ProjectFormDialog } from "./ProjectFormDialog";
@@ -23,102 +25,49 @@ const formatShort = (iso: string) =>
 
 type Counts = Record<string, { open: number; done: number }>;
 
-/** List of projects. Open one to add and tick off its tasks. */
+/** The person's lists. Open one to add and tick off its tasks. */
 export function ProjectsView() {
-  const { supabase, profile, today } = useApp();
+  const { db, projects, profile, today } = useApp();
   const toast = useToast();
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [counts, setCounts] = useState<Counts>({});
-  const [loading, setLoading] = useState(true);
-  const [setupNeeded, setSetupNeeded] = useState(false);
+  const { loading, setupNeeded } = useRows("projects");
+  const { rows: tasks } = useRows("tasks");
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Project | null>(null);
 
-  const load = useCallback(async () => {
-    const [{ data, error }, { data: rows }] = await Promise.all([
-      supabase.from("projects").select("*").order("created_at", { ascending: false }),
-      supabase.from("tasks").select("project_id, is_completed").is("deleted_at", null).not("project_id", "is", null),
-    ]);
-    setLoading(false);
-    if (error) {
-      // 42P01 / PGRST205: the projects table doesn't exist yet.
-      if (error.code === "42P01" || error.code === "PGRST205") setSetupNeeded(true);
-      else toast({ message: "Couldn't load your goals. Try refreshing.", tone: "error" });
-      return;
-    }
-    setProjects(data as Project[]);
+  const counts = useMemo(() => {
     const c: Counts = {};
-    for (const r of (rows ?? []) as Array<{ project_id: string; is_completed: boolean }>) {
-      c[r.project_id] ??= { open: 0, done: 0 };
-      c[r.project_id][r.is_completed ? "done" : "open"]++;
+    for (const t of tasks) {
+      if (!t.project_id || t.deleted_at) continue;
+      c[t.project_id] ??= { open: 0, done: 0 };
+      c[t.project_id][t.is_completed ? "done" : "open"]++;
     }
-    setCounts(c);
-  }, [supabase, toast]);
+    return c;
+  }, [tasks]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const create = async (values: ProjectFormValues): Promise<string | null> => {
-    const { imageFile, ...fields } = values;
-    let image_url = fields.image_url;
-    if (imageFile) {
-      image_url = await uploadProjectImage(supabase, profile.id, imageFile);
-      if (!image_url) return "Couldn't upload the image. Try again, or create the goal without one.";
-    }
-    const { data, error } = await supabase.from("projects").insert({ ...fields, image_url }).select().single();
-    if (error) {
-      if (imageFile) void removeProjectImage(supabase, image_url);
-      return error.code === "23505" ? "You already have a goal with that name." : "Couldn't create the goal. Try again.";
-    }
-    setProjects([data as Project, ...projects]);
-    toast({ message: `Created "${(data as Project).name}"` });
+  /** Returns an error message to show, or null when it's saved. */
+  const save = async (project: Project | null, values: ProjectFormValues): Promise<string | null> => {
+    const { row, error } = await saveProject(db, project, values);
+    if (error) return error === "duplicate" ? "You already have a list with that name." : STORAGE_ERROR;
+    if (!project) toast({ message: `Created "${row.name}"` });
     setCreating(false);
-    return null;
-  };
-
-  const update = async (project: Project, values: ProjectFormValues): Promise<string | null> => {
-    const { imageFile, ...fields } = values;
-    let image_url = fields.image_url;
-    if (imageFile) {
-      image_url = await uploadProjectImage(supabase, profile.id, imageFile);
-      if (!image_url) return "Couldn't upload the image. Try again.";
-    }
-    const { data, error } = await supabase
-      .from("projects")
-      .update({ ...fields, image_url })
-      .eq("id", project.id)
-      .select()
-      .single();
-    if (error) {
-      if (imageFile) void removeProjectImage(supabase, image_url);
-      return error.code === "23505" ? "You already have a goal with that name." : "Couldn't save the goal. Try again.";
-    }
-    if (project.image_url && project.image_url !== image_url) void removeProjectImage(supabase, project.image_url);
-    setProjects((list) => list.map((x) => (x.id === project.id ? (data as Project) : x)));
+    setEditing(null);
     return null;
   };
 
   const removeImage = async (project: Project) => {
-    const { error } = await supabase.from("projects").update({ image_url: null }).eq("id", project.id);
-    if (error) {
-      toast({ message: "Couldn't remove the image. Try again.", tone: "error" });
-      return;
-    }
-    void removeProjectImage(supabase, project.image_url);
-    setProjects((list) => list.map((x) => (x.id === project.id ? { ...x, image_url: null } : x)));
-    toast({ message: "Image removed" });
+    const { error } = await db.update("projects", project.id, { image_url: null }, { removeImages: [project.image_url!] });
+    toast(error ? { message: STORAGE_ERROR, tone: "error" } : { message: "Image removed" });
   };
 
   return (
     <>
       <PageHeader
-        title="My Goals"
+        title="My Lists"
         actions={
           !setupNeeded && (
             <Button variant="primary" size="sm" onClick={() => setCreating(true)}>
               <Plus className="size-4" aria-hidden />
-              New goal
+              New list
             </Button>
           )
         }
@@ -128,17 +77,17 @@ export function ProjectsView() {
         <TaskListSkeleton />
       ) : setupNeeded ? (
         <p role="alert" className="text-body text-text-secondary">
-          Goals need a one-time database update. In Supabase, run{" "}
+          Lists need a one-time database update. In Supabase, run{" "}
           <code className="text-text">supabase/migrations/0007_projects.sql</code> in the SQL Editor, then refresh.
         </p>
       ) : projects.length === 0 ? (
         <EmptyState
-          icon={<Trophy className="size-8" />}
-          title="No goals yet"
-          description="Create a goal, then add its tasks. Each task records when you created it and when you completed it."
+          icon={<ListChecks className="size-8" />}
+          title="No lists yet"
+          description="Create a list, then add its tasks. Each task records when you created it and when you completed it."
           action={
             <Button variant="primary" onClick={() => setCreating(true)}>
-              Create a goal
+              Create a list
             </Button>
           }
         />
@@ -156,12 +105,7 @@ export function ProjectsView() {
                   className="flex h-full flex-col rounded-2xl border border-border bg-bg p-3 hover:bg-hover"
                 >
                   <div className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl bg-hover text-text-secondary">
-                    {p.image_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={p.image_url} alt="" className="size-full object-cover" />
-                    ) : (
-                      <Trophy className="size-8" aria-hidden />
-                    )}
+                    <Cover url={p.image_url} />
                   </div>
                   <h2 className="mt-4 truncate text-subheading">{p.name}</h2>
                   <p className={cn("mt-0.5 flex items-center gap-1 text-secondary text-text-secondary", left?.overdue && "text-error")}>
@@ -206,7 +150,7 @@ export function ProjectsView() {
                 <div className="absolute right-5 top-5">
                   <Menu
                     items={[
-                      { label: "Edit goal", icon: <Pencil className="size-4" />, onSelect: () => setEditing(p) },
+                      { label: "Edit list", icon: <Pencil className="size-4" />, onSelect: () => setEditing(p) },
                       ...(p.image_url
                         ? [{ label: "Remove image", icon: <ImageOff className="size-4" />, onSelect: () => void removeImage(p) }]
                         : []),
@@ -233,14 +177,16 @@ export function ProjectsView() {
         open={!!editing}
         project={editing}
         onClose={() => setEditing(null)}
-        onSave={async (values) => {
-          if (!editing) return null;
-          const err = await update(editing, values);
-          if (!err) setEditing(null);
-          return err;
-        }}
+        onSave={(values) => save(editing, values)}
       />
-      <ProjectFormDialog open={creating} project={null} onClose={() => setCreating(false)} onSave={create} />
+      <ProjectFormDialog open={creating} project={null} onClose={() => setCreating(false)} onSave={(values) => save(null, values)} />
     </>
   );
+}
+
+function Cover({ url }: { url: string | null | undefined }) {
+  const src = useImageUrl(url);
+  if (!src) return <ListChecks className="size-8" aria-hidden />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt="" className="size-full object-cover" />;
 }

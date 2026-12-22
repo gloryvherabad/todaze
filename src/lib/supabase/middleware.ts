@@ -68,14 +68,22 @@ export async function updateSession(request: NextRequest) {
   );
 
   let user = null;
+  let unknown = false;
   try {
-    ({
-      data: { user },
-    } = await supabase.auth.getUser());
+    const { data, error } = await supabase.auth.getUser();
+    user = data.user;
+    unknown = error?.name === "AuthRetryableFetchError";
   } catch {
-    // Supabase unreachable: treat as signed out rather than failing the request.
+    unknown = true;
   }
   const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
+
+  // Supabase didn't answer, but there is a session: open the page. Pages hold no
+  // personal data, the app shows what's on the device, and API routes check for themselves.
+  if (unknown && !isPublic && !path.startsWith("/api/") && request.cookies.getAll().some((c) => c.name.includes("-auth-token"))) {
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
 
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();

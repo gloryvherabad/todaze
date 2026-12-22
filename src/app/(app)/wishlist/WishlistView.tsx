@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import { Gift, Plus, ShoppingBag } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
@@ -10,15 +10,15 @@ import { SearchInput } from "@/components/ui/SearchInput";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
 import { cn } from "@/lib/cn";
+import { imageChange } from "@/lib/offline/images";
 import type { WishlistItem, WishlistStatus } from "@/lib/types";
 import {
   daysOnWishlist,
   SORT_LABELS,
   sortItems,
-  storagePathOf,
-  WISHLIST_BUCKET,
   type WishlistSort,
 } from "@/lib/wishlist";
+import { STORAGE_ERROR, useRows } from "@/lib/use-rows";
 import { WishlistCard, WishlistCardSkeleton } from "./WishlistCard";
 import { WishlistFormDialog, type WishlistFormValues } from "./WishlistFormDialog";
 
@@ -31,12 +31,9 @@ const SORTS: Record<WishlistStatus, WishlistSort[]> = {
 
 /** Things you want to buy, how long they've waited, and what you've bought. */
 export function WishlistView() {
-  const { supabase, profile, today } = useApp();
+  const { db, profile, today } = useApp();
   const toast = useToast();
-  const [items, setItems] = useState<WishlistItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [setupNeeded, setSetupNeeded] = useState(false);
+  const { rows: items, loading, setupNeeded } = useRows("wishlist_items");
   const [tab, setTab] = useState<WishlistStatus>("active");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<WishlistSort>("recent");
@@ -44,24 +41,6 @@ export function WishlistView() {
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [busy, setBusy] = useState(false);
   const sortId = useId();
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setLoadFailed(false);
-    const { data, error } = await supabase.from("wishlist_items").select("*").order("created_at", { ascending: false });
-    setLoading(false);
-    if (error) {
-      // 42P01 / PGRST205: the table doesn't exist yet.
-      if (error.code === "42P01" || error.code === "PGRST205") setSetupNeeded(true);
-      else setLoadFailed(true);
-      return;
-    }
-    setItems(data as WishlistItem[]);
-  }, [supabase]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   // `today` changes at midnight, so the day counts move on by themselves.
   const days = useCallback((i: WishlistItem) => daysOnWishlist(i, today, profile.timezone), [today, profile.timezone]);
@@ -86,55 +65,24 @@ export function WishlistView() {
     if (!SORTS[t].includes(sort)) setSort(SORTS[t][0]);
   };
 
-  const replace = (item: WishlistItem) => setItems((list) => list.map((i) => (i.id === item.id ? item : i)));
-
-  const removeStoredImage = async (url: string | null) => {
-    const path = storagePathOf(url);
-    if (path) await supabase.storage.from(WISHLIST_BUCKET).remove([path]);
-  };
-
-  /** Uploads a picked image to the user's own folder and returns its link. */
-  const upload = async (file: File): Promise<string | null> => {
-    const ext = (file.name.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-    const path = `${profile.id}/${crypto.randomUUID()}.${ext}`;
-    const { error } = await supabase.storage
-      .from(WISHLIST_BUCKET)
-      .upload(path, file, { contentType: file.type, cacheControl: "31536000", upsert: false });
-    if (error) return null;
-    return supabase.storage.from(WISHLIST_BUCKET).getPublicUrl(path).data.publicUrl;
-  };
-
   const save = async (values: WishlistFormValues): Promise<string | null> => {
-    const { imageFile, ...fields } = values;
-    let image_url = fields.image_url;
-    if (imageFile) {
-      image_url = await upload(imageFile);
-      if (!image_url) return "Couldn't upload the image. Try again, or use an image link instead.";
-    }
-    const row = { ...fields, image_url };
-    const current = editing ?? null;
+    // A picked image is stored on this device and uploads when the item syncs.
+    const { imageFile, image_url, ...fields } = values;
+    const current = editing ? db.get<WishlistItem>("wishlist_items", editing.id) : null;
+    const image = await imageChange(current, editing ?? null, image_url, imageFile);
+    const row = { ...fields, ...image.fields };
 
-    if (current) {
-      // created_at is never sent: the database keeps the original.
-      const { data, error } = await supabase.from("wishlist_items").update(row).eq("id", current.id).select().single();
-      if (error) {
-        if (imageFile) await removeStoredImage(image_url);
-        return "Couldn't save your changes. Check your connection and try again.";
-      }
-      if (current.image_url !== image_url) void removeStoredImage(current.image_url);
-      replace(data as WishlistItem);
+    if (editing) {
+      const { error } = await db.update("wishlist_items", editing.id, row, image.opts);
+      if (error) return STORAGE_ERROR;
       toast({ message: "Changes saved" });
     } else {
-      const { data, error } = await supabase.from("wishlist_items").insert(row).select().single();
-      if (error) {
-        if (imageFile) await removeStoredImage(image_url);
-        return "Couldn't add the item. Check your connection and try again.";
-      }
-      setItems((list) => [data as WishlistItem, ...list]);
+      const { error } = await db.insert("wishlist_items", row, image.opts);
+      if (error) return STORAGE_ERROR;
       setTab("active");
       setSort("recent");
       setQuery("");
-      toast({ message: `Added "${(data as WishlistItem).item_name}" to your wishlist` });
+      toast({ message: `Added "${row.item_name}" to your wishlist` });
     }
     setEditing(undefined);
     return null;
@@ -145,25 +93,17 @@ export function WishlistView() {
     const { kind, item } = confirm;
     setBusy(true);
     if (kind === "delete") {
-      const { error } = await supabase.from("wishlist_items").delete().eq("id", item.id);
+      const image = db.get<WishlistItem>("wishlist_items", item.id)?.image_url;
+      const { error } = await db.remove("wishlist_items", item.id, { removeImages: image ? [image] : [] });
       setBusy(false);
-      if (error) return toast({ message: "Couldn't delete the item. Try again.", tone: "error" });
-      setItems((list) => list.filter((i) => i.id !== item.id));
-      void removeStoredImage(item.image_url);
+      if (error) return toast({ message: STORAGE_ERROR, tone: "error" });
       toast({ message: `Deleted "${item.item_name}"` });
     } else {
-      // The database records (or clears) the purchase time.
+      // The purchase time is recorded (or cleared) with it.
       const status: WishlistStatus = kind === "purchase" ? "purchased" : "active";
-      const { data, error } = await supabase
-        .from("wishlist_items")
-        .update({ status })
-        .eq("id", item.id)
-        .select()
-        .single();
+      const { error } = await db.update("wishlist_items", item.id, { status });
       setBusy(false);
-      if (error) return toast({ message: "Couldn't update the item. Try again.", tone: "error" });
-      const updated = data as WishlistItem;
-      replace(updated);
+      if (error) return toast({ message: STORAGE_ERROR, tone: "error" });
       toast(
         kind === "purchase"
           ? { message: `Moved "${item.item_name}" to Purchased`, action: { label: "View", onClick: () => switchTab("purchased") } }
@@ -213,12 +153,6 @@ export function WishlistView() {
           The wishlist needs a one-time database update. In Supabase, run{" "}
           <code className="text-text">supabase/migrations/0012_wishlist.sql</code> in the SQL Editor, then refresh.
         </p>
-      ) : loadFailed ? (
-        <EmptyState
-          title="Couldn't load your wishlist"
-          description="Check your connection, then try again."
-          action={<Button onClick={() => void load()}>Try again</Button>}
-        />
       ) : (
         <>
           <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">

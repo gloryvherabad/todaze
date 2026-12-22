@@ -1,6 +1,9 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { MAX_IMAGE_BYTES, WISHLIST_BUCKET, storagePathOf } from "@/lib/wishlist";
+import { imageChange } from "@/lib/offline/images";
+import type { LocalDb, WriteResult } from "@/lib/offline/local-db";
+import type { Project } from "@/lib/types";
+import { MAX_IMAGE_BYTES } from "@/lib/wishlist";
 
+/** Lists (called "projects" in the database). */
 export { MAX_IMAGE_BYTES };
 
 export type ProjectFormValues = {
@@ -13,20 +16,15 @@ export type ProjectFormValues = {
   imageFile: File | null;
 };
 
-/** Uploads a cover image to the user's own folder and returns its public link. */
-export async function uploadProjectImage(supabase: SupabaseClient, userId: string, file: File): Promise<string | null> {
-  const ext = (file.name.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-  const path = `${userId}/${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage
-    .from(WISHLIST_BUCKET)
-    .upload(path, file, { contentType: file.type, cacheControl: "31536000", upsert: false });
-  if (error) return null;
-  return supabase.storage.from(WISHLIST_BUCKET).getPublicUrl(path).data.publicUrl;
-}
-
-export async function removeProjectImage(supabase: SupabaseClient, url: string | null | undefined) {
-  const path = storagePathOf(url ?? null);
-  if (path) await supabase.storage.from(WISHLIST_BUCKET).remove([path]);
+/** Creates a list, or saves changes to one. A new image is stored here and uploads when it syncs. */
+export async function saveProject(db: LocalDb, project: Project | null, values: ProjectFormValues): Promise<WriteResult<Project>> {
+  const { imageFile, ...fields } = values;
+  const { image_url, ...rest } = fields;
+  const image = await imageChange(project && db.get<Project>("projects", project.id), project, image_url, imageFile);
+  const row = { ...rest, ...image.fields };
+  return project
+    ? db.update<Project>("projects", project.id, row, image.opts)
+    : db.insert<Project>("projects", row, image.opts);
 }
 
 /** Whole days from `from` to `to` (both "YYYY-MM-DD"). Negative when `to` is earlier. */

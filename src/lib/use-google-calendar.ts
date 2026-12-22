@@ -11,6 +11,20 @@ const INTERVAL_MS = 10 * 60_000;
 
 export type SyncState = "idle" | "syncing";
 
+/** The connection as last seen, so the calendar still knows about it offline. */
+const CONNECTION_KEY = "todaze.google";
+function readConnection(): GoogleConnection | null {
+  try {
+    return JSON.parse(localStorage.getItem(CONNECTION_KEY) ?? "null") as GoogleConnection | null;
+  } catch {
+    return null;
+  }
+}
+function saveConnection(c: GoogleConnection | null) {
+  if (c) localStorage.setItem(CONNECTION_KEY, JSON.stringify(c));
+  else localStorage.removeItem(CONNECTION_KEY);
+}
+
 /**
  * The person's Google Calendar connection: status, calendars to import, and
  * sync / disconnect. `onSynced` runs after each sync so the calendar reloads.
@@ -33,6 +47,12 @@ export function useGoogleCalendar(onSynced: () => void) {
       supabase.from("google_calendars").select("*").order("is_primary", { ascending: false }).order("summary"),
     ]);
     setLoading(false);
+    if (error && !error.code) {
+      // Offline or unreachable: keep showing the connection as it was last seen.
+      const last = readConnection();
+      if (last) setConnection((c) => c ?? last);
+      return null;
+    }
     if (error) {
       // PGRST202 / 42883: the function doesn't exist yet.
       if (error.code === "PGRST202" || error.code === "42883") setAvailable(false);
@@ -40,6 +60,7 @@ export function useGoogleCalendar(onSynced: () => void) {
     }
     const conn = ((data as GoogleConnection[] | null) ?? [])[0] ?? null;
     setConnection(conn);
+    saveConnection(conn);
     setCalendars((cals ?? []) as GoogleCalendar[]);
     return conn;
   }, [supabase]);
@@ -47,6 +68,7 @@ export function useGoogleCalendar(onSynced: () => void) {
   /** Returns an error message, or null when it worked. */
   const syncNow = useCallback(async (): Promise<string | null> => {
     if (syncingRef.current) return null;
+    if (!navigator.onLine) return "Google Calendar needs the internet. Events already loaded stay in todaze.";
     syncingRef.current = true;
     setSync("syncing");
     let error: string | null = null;
@@ -88,6 +110,7 @@ export function useGoogleCalendar(onSynced: () => void) {
       return "Couldn't reach todaze. Check your connection and try again.";
     }
     setConnection(null);
+    saveConnection(null);
     setCalendars([]);
     onSyncedRef.current();
     return null;
@@ -97,6 +120,7 @@ export function useGoogleCalendar(onSynced: () => void) {
   useEffect(() => {
     let stopped = false;
     const maybeSync = async () => {
+      if (!navigator.onLine) return void (await load());
       const conn = await load();
       if (stopped || !conn || conn.last_sync_error?.includes("Reconnect")) return;
       const last = conn.last_synced_at ? Date.parse(conn.last_synced_at) : 0;
@@ -106,7 +130,9 @@ export function useGoogleCalendar(onSynced: () => void) {
     const id = setInterval(() => document.visibilityState === "visible" && void maybeSync(), INTERVAL_MS);
     const onVisible = () => document.visibilityState === "visible" && void maybeSync();
     document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", onVisible);
     return () => {
+      window.removeEventListener("online", onVisible);
       stopped = true;
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVisible);

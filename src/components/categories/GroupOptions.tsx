@@ -1,70 +1,37 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import { useApp } from "@/lib/app-context";
 import type { Category } from "@/lib/types";
+import { useRows } from "@/lib/use-rows";
 
 export type GroupPlace = "tasks" | "habits" | "recurring";
 
-type Place = "tasks" | "goals" | "habits" | "recurring";
+type Place = "tasks" | "lists" | "habits" | "recurring";
 
 const PLACES: { key: Place; label: string }[] = [
   { key: "tasks", label: "To do" },
-  { key: "goals", label: "Goals" },
+  { key: "lists", label: "Lists" },
   { key: "habits", label: "Habits" },
   { key: "recurring", label: "Recurring" },
 ];
 
-type Usage = Record<Place, Set<string>>;
-type Loaded = Omit<Usage, "habits">;
-
-// Shared by every group dropdown on the page; refreshed when one mounts.
-let cached: Loaded | null = null;
-
-type Row = { category_id: string | null; project_id?: string | null };
-
-/** Which groups are used where. Groups are one shared list across the app. */
-function useGroupUsage(): Usage {
-  const { supabase, habits } = useApp();
-  const [loaded, setLoaded] = useState(cached);
-
-  useEffect(() => {
-    let live = true;
-    const loadTasks = async (): Promise<Row[]> => {
-      const withGoals = await supabase
-        .from("tasks")
-        .select("category_id, project_id")
-        .not("category_id", "is", null)
-        .is("deleted_at", null);
-      if (!withGoals.error) return (withGoals.data ?? []) as Row[];
-      // Before the goals migration there's no project_id column.
-      const plain = await supabase.from("tasks").select("category_id").not("category_id", "is", null);
-      return (plain.data ?? []) as Row[];
+/** Which groups are used where. Groups are shared across the app. */
+function useGroupUsage(): Record<Place, Set<string>> {
+  const { habits } = useApp();
+  const { rows: tasks } = useRows("tasks");
+  const { rows: recurring } = useRows("list_tasks");
+  return useMemo(() => {
+    const ids = (rows: Array<{ category_id: string | null }>) =>
+      new Set(rows.map((x) => x.category_id).filter((x): x is string => !!x));
+    const open = tasks.filter((t) => !t.deleted_at);
+    return {
+      tasks: ids(open.filter((t) => !t.project_id)),
+      lists: ids(open.filter((t) => !!t.project_id)),
+      habits: ids(habits),
+      recurring: ids(recurring),
     };
-    void Promise.all([
-      loadTasks(),
-      supabase.from("list_tasks").select("category_id").not("category_id", "is", null),
-    ]).then(([tasks, r]) => {
-      const ids = (rows: Row[]) =>
-        new Set(rows.map((x) => x.category_id).filter((x): x is string => !!x));
-      cached = {
-        tasks: ids(tasks.filter((t) => !t.project_id)),
-        goals: ids(tasks.filter((t) => !!t.project_id)),
-        recurring: ids((r.data ?? []) as Row[]),
-      };
-      if (live) setLoaded(cached);
-    });
-    return () => {
-      live = false;
-    };
-  }, [supabase]);
-
-  return {
-    tasks: loaded?.tasks ?? new Set(),
-    goals: loaded?.goals ?? new Set(),
-    recurring: loaded?.recurring ?? new Set(),
-    habits: new Set(habits.map((h) => h.category_id).filter((x): x is string => !!x)),
-  };
+  }, [tasks, habits, recurring]);
 }
 
 /**

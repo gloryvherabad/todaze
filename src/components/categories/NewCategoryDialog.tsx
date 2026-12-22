@@ -3,6 +3,7 @@
 import { useApp } from "@/lib/app-context";
 import { useToast } from "@/components/ui/Toast";
 import type { Category, CategoryColor } from "@/lib/types";
+import { STORAGE_ERROR } from "@/lib/use-rows";
 import { CategoryFormDialog } from "./CategoryFormDialog";
 
 /** Value of the "+ Add group" option in category selects. */
@@ -20,16 +21,12 @@ export function NewCategoryDialog({
   onCreated: (category: Category) => void;
   noun?: string;
 }) {
-  const { supabase, categories, setCategories } = useApp();
+  const { db } = useApp();
   const toast = useToast();
 
   const save = async (name: string, color: CategoryColor): Promise<string | null> => {
-    const { data, error } = await supabase.from("categories").insert({ name, color }).select().single();
-    if (error) {
-      return error.code === "23505" ? `You already have a ${noun} with that name.` : error.code === "23514" ? "Custom colors need a one-time database update (migration 0008). Pick a preset for now." : `Couldn't save the ${noun}. Try again.`;
-    }
-    const saved = data as Category;
-    setCategories([...categories, saved].sort((a, b) => a.name.localeCompare(b.name)));
+    const { row: saved, error } = await db.insert<Category>("categories", { name, color });
+    if (error) return error === "duplicate" ? `You already have a ${noun} with that name.` : STORAGE_ERROR;
     toast({ message: `Created "${saved.name}"` });
     onCreated(saved);
     onClose();

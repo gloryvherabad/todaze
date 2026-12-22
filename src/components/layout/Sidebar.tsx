@@ -7,6 +7,8 @@ import { Menu } from "@/components/ui/Menu";
 import { useApp } from "@/lib/app-context";
 import { cn } from "@/lib/cn";
 import { NAV_ITEMS } from "./nav";
+import { SyncIndicator } from "./SyncIndicator";
+import { useSignOut } from "./useSignOut";
 
 /**
  * Desktop sidebar: the app name, the main links, and your profile at the
@@ -16,6 +18,7 @@ export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { profile } = useApp();
+  const { signOut, dialog } = useSignOut();
   const name = profile.full_name?.trim() || profile.email?.split("@")[0] || "You";
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const linkClass = (active: boolean) =>
@@ -56,8 +59,9 @@ export function Sidebar() {
 
       </div>
 
-      {/* Profile, with Settings and Sign out */}
+      {/* Sync status, then the profile with Settings and Sign out */}
       <div className="border-t border-border p-2">
+        <SyncIndicator place="sidebar" />
         <Menu
           side="top"
           align="start"
@@ -82,6 +86,7 @@ export function Sidebar() {
           )}
         />
       </div>
+      {dialog}
     </nav>
   );
 }
@@ -96,13 +101,4 @@ function Avatar({ name, url }: { name: string; url: string | null }) {
       {name.charAt(0).toUpperCase()}
     </span>
   );
-}
-
-/** Posts to the sign-out route, which clears the session and goes to the sign-in page. */
-function signOut() {
-  const form = document.createElement("form");
-  form.method = "post";
-  form.action = "/auth/signout";
-  document.body.append(form);
-  form.submit();
 }

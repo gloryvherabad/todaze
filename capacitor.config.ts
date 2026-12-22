@@ -11,7 +11,12 @@ const config: CapacitorConfig = {
     url: process.env.CAP_SERVER_URL ?? "https://todaze.vercel.app",
     cleartext: false,
   },
-  ios: { contentInset: "always" },
+  // The site fills the whole screen and pads around the notch and home bar
+  // itself (viewport-fit=cover + env(safe-area-inset-*)), so no native inset.
+  backgroundColor: "#ffffff",
+  // limitsNavigationsToAppBoundDomains lets the site's service worker run, so the
+  // app opens offline. It needs WKAppBoundDomains = todaze.vercel.app in Info.plist.
+  ios: { contentInset: "never", backgroundColor: "#ffffff", limitsNavigationsToAppBoundDomains: true },
 };
 
 export default config;

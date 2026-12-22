@@ -4,10 +4,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ImagePlus, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
+import { useImageUrl } from "@/lib/use-image-url";
 import { MAX_IMAGE_BYTES, type ProjectFormValues } from "@/lib/projects";
 import type { Project } from "@/lib/types";
 
-/** Create a goal, or edit its name, image and target date. */
+/** Create a list, or edit its name, image and target date. */
 export function ProjectFormDialog({
   open,
   project,
@@ -52,7 +53,8 @@ export function ProjectFormDialog({
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  const preview = filePreview ?? keptImage;
+  const keptSrc = useImageUrl(keptImage);
+  const preview = filePreview ?? keptSrc;
 
   const pick = (f: File | undefined) => {
     if (!f) return;
@@ -65,7 +67,7 @@ export function ProjectFormDialog({
   const save = async () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      setError("Give the goal a name.");
+      setError("Give the list a name.");
       return;
     }
     setSaving(true);
@@ -83,12 +85,12 @@ export function ProjectFormDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={project ? "Edit goal" : "New goal"}
+      title={project ? "Edit list" : "New list"}
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" loading={saving} onClick={save}>
-            {project ? "Save changes" : "Create goal"}
+            {project ? "Save changes" : "Create list"}
           </Button>
         </>
       }
@@ -102,7 +104,7 @@ export function ProjectFormDialog({
       >
         <div>
           <label htmlFor={nameId} className="block text-label text-text-secondary">
-            Goal name
+            List name
           </label>
           <input
             id={nameId}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { GoogleMark } from "@/components/ui/GoogleMark";
 import { createClient } from "@/lib/supabase/client";
+import { isNativeApp } from "@/lib/native";
 
 export function LoginButton({ next }: { next?: string }) {
   const [loading, setLoading] = useState(false);
@@ -11,10 +12,34 @@ export function LoginButton({ next }: { next?: string }) {
   const signIn = async () => {
     setLoading(true);
     const supabase = createClient();
+    const query = next ? `?next=${encodeURIComponent(next)}` : "";
+
+    if (isNativeApp()) {
+      // Google doesn't allow sign-in inside an app's web view, so open it in an
+      // in-app browser sheet; /auth/native sends the result back to the app.
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${window.location.origin}/auth/native${query}`, skipBrowserRedirect: true },
+      });
+      if (error || !data.url) {
+        setLoading(false);
+        window.location.href = "/login?error=signin";
+        return;
+      }
+      const { Browser } = await import("@capacitor/browser");
+      await Browser.open({ url: data.url, presentationStyle: "popover" });
+      // The sheet can be closed without signing in.
+      const { remove } = await Browser.addListener("browserFinished", () => {
+        setLoading(false);
+        void remove();
+      });
+      return;
+    }
+
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}`,
+        redirectTo: `${window.location.origin}/auth/callback${query}`,
       },
     });
     if (error) {
