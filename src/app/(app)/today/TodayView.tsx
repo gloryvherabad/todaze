@@ -262,7 +262,7 @@ export function TodayView() {
 }
 
 /** The line under the title (date, week range or month picker): same spot in every view. */
-const subline = "-mt-7 mb-4 flex h-8 w-fit items-center text-subheading font-normal text-text-secondary";
+const subline = "-mt-6 mb-4 sm:-mt-7 flex h-8 w-fit items-center text-subheading font-normal text-text-secondary";
 
 /** The page title: Today / This week / This month on the left, the view switch on the right. */
 function PeriodBar({ title, extra, actions }: { title: ReactNode; extra?: ReactNode; actions: ReactNode }) {
