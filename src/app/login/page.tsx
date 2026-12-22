@@ -11,7 +11,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <main className="flex min-h-dvh items-center justify-center px-4">
       <div className="w-full max-w-sm text-center">
         <h1 className="text-title">todaze</h1>
-        <p className="mt-2 text-body text-text-secondary">A calm place for today&apos;s tasks.</p>
+        <p className="text-body text-text-secondary">A calm place for today&apos;s tasks.</p>
         <div className="mt-8">
           <LoginButton next={next && isSafePath(next) ? next : undefined} />
         </div>
