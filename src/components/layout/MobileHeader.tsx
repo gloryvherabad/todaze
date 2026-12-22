@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { MobileActions, MoreLink, ViewPicker } from "./MobileActions";
+import { MobileActions, MoreLink, SearchLink, ViewPicker } from "./MobileActions";
 import { SyncIndicator } from "./SyncIndicator";
 
 /** The main tabs. Their phone header is bare: the hamburger on the left. */
@@ -26,7 +26,12 @@ export function MobileHeader() {
       {main ? (
         <>
           <MoreLink hamburger />
-          {pathname === "/today" && <ViewPicker />}
+          {pathname === "/today" && (
+            <div className="flex items-center gap-1">
+              <SearchLink />
+              <ViewPicker />
+            </div>
+          )}
         </>
       ) : (
         <>

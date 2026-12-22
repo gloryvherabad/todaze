@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Ellipsis, Menu as HamburgerIcon } from "lucide-react";
+import { Ellipsis, Menu as HamburgerIcon, Search } from "lucide-react";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { cn } from "@/lib/cn";
 import { DayIcon, MonthIcon, WeekIcon } from "./ViewIcons";
@@ -34,6 +34,15 @@ export function MoreLink({ hamburger = false }: { hamburger?: boolean }) {
   return (
     <Link href="/more" aria-label="More" className={iconButton}>
       {hamburger ? <HamburgerIcon className="size-5" aria-hidden /> : <Ellipsis className="size-5" aria-hidden />}
+    </Link>
+  );
+}
+
+/** Opens the Search page. The To do tab shows it beside the view picker. */
+export function SearchLink() {
+  return (
+    <Link href="/search" aria-label="Search" className={iconButton}>
+      <Search className="size-5" aria-hidden />
     </Link>
   );
 }
