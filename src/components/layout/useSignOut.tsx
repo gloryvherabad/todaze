@@ -5,33 +5,43 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { useToast } from "@/components/ui/Toast";
 import { signOut as endSession, useApp } from "@/lib/app-context";
+import { withinLimit } from "@/lib/time-limit";
+
+/** How long to try sending waiting changes before asking. */
+const SYNC_LIMIT_MS = 4000;
 
 /** Signs out, after trying to sync. Asks first when some changes can't be sent yet. */
-export function useSignOut(): { signOut: () => void; dialog: ReactNode } {
+export function useSignOut(): { signOut: () => void; busy: boolean; dialog: ReactNode } {
   const { db, sync } = useApp();
   const toast = useToast();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const leave = async () => {
-    if (!navigator.onLine) {
-      setAsking(false);
-      toast({ message: "Connect to the internet to sign out.", tone: "error" });
-      return;
-    }
     setBusy(true);
-    await endSession({ db, sync });
+    // On success the page goes to the sign-in screen, so it stays busy until then.
+    if (navigator.onLine && (await endSession({ db, sync }))) return;
+    setBusy(false);
+    setAsking(false);
+    toast({
+      message: navigator.onLine ? "Couldn't reach todaze to sign you out. Please try again." : "Connect to the internet to sign out.",
+      tone: "error",
+    });
   };
 
   const signOut = async () => {
-    if (navigator.onLine && db.ops.length > 0) await sync.retry();
-    if (db.ops.length > 0) setAsking(true);
-    else await leave();
+    if (busy) return;
+    setBusy(true);
+    if (navigator.onLine && db.ops.length > 0) await withinLimit(sync.retry(), SYNC_LIMIT_MS);
+    if (db.ops.length === 0) return leave();
+    setBusy(false);
+    setAsking(true);
   };
 
   const n = db.ops.length;
   return {
     signOut: () => void signOut(),
+    busy,
     dialog: (
       <Dialog
         open={asking}

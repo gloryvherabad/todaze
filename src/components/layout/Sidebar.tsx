@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronsUpDown, LogOut, Settings } from "lucide-react";
 import { Menu } from "@/components/ui/Menu";
+import { Spinner } from "@/components/ui/Spinner";
 import { useApp } from "@/lib/app-context";
 import { cn } from "@/lib/cn";
 import { NAV_ITEMS } from "./nav";
@@ -18,7 +19,7 @@ export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { profile } = useApp();
-  const { signOut, dialog } = useSignOut();
+  const { signOut, busy: signingOut, dialog } = useSignOut();
   const name = profile.full_name?.trim() || profile.email?.split("@")[0] || "You";
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const linkClass = (active: boolean) =>
@@ -73,14 +74,22 @@ export function Sidebar() {
             <button
               {...p}
               type="button"
-              aria-label={`Account: ${name}`}
+              aria-label={signingOut ? "Signing out" : `Account: ${name}`}
+              aria-busy={signingOut || undefined}
+              disabled={signingOut}
               className={cn(
                 "flex h-12 w-full items-center gap-3 rounded-md px-2 text-left hover:bg-hover",
                 "max-lg:justify-center",
               )}
             >
-              <Avatar name={name} url={profile.avatar_url} />
-              <span className={cn("min-w-0 flex-1 truncate text-body font-medium", "max-lg:hidden")}>{name}</span>
+              {signingOut ? (
+                <span className="inline-flex size-8 shrink-0 items-center justify-center">
+                  <Spinner />
+                </span>
+              ) : (
+                <Avatar name={name} url={profile.avatar_url} />
+              )}
+              <span className={cn("min-w-0 flex-1 truncate text-body font-medium", "max-lg:hidden")}>{signingOut ? "Signing out" : name}</span>
               <ChevronsUpDown className={cn("size-4 shrink-0 text-text-secondary", "max-lg:hidden")} aria-hidden />
             </button>
           )}

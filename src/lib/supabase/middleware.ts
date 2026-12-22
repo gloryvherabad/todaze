@@ -49,6 +49,9 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(new URL("/setup-needed", request.url));
   }
 
+  // Signing out ends the session itself. Checking or refreshing it first could only get in the way.
+  if (path === "/auth/signout") return NextResponse.next();
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(

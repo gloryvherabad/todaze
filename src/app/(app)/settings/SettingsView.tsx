@@ -29,7 +29,7 @@ export function SettingsView() {
   const { db, profile } = useApp();
   const toast = useToast();
   const [saving, setSaving] = useState(false);
-  const { signOut, dialog: signOutDialog } = useSignOut();
+  const { signOut, busy: signingOut, dialog: signOutDialog } = useSignOut();
 
   const timezones = useMemo(() => {
     const list = Intl.supportedValuesOf("timeZone");
@@ -105,9 +105,9 @@ export function SettingsView() {
 
       <SyncPanel />
 
-      <Button onClick={signOut}>
-        <LogOut className="size-4" aria-hidden />
-        Sign out
+      <Button onClick={signOut} loading={signingOut}>
+        {!signingOut && <LogOut className="size-4" aria-hidden />}
+        {signingOut ? "Signing out" : "Sign out"}
       </Button>
       {signOutDialog}
     </>

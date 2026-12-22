@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { ACCOUNT_KEY, isPendingAccount } from "@/lib/new-account";
 import { isSafePath } from "@/lib/safe-path";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { endSession } from "@/lib/supabase/end-session";
 import { createClient } from "@/lib/supabase/server";
 
 /** The answer to "Create an account?" on /welcome. */
@@ -27,8 +28,7 @@ export async function POST(request: Request) {
     return go(error ? `/welcome?error=create&next=${encodeURIComponent(next)}` : next);
   }
 
-  const { error } = await supabase.auth.signOut();
-  if (error) await supabase.auth.signOut({ scope: "local" });
+  await endSession(supabase);
   // Remove the empty account Google sign-in made. Without the key it stays pending,
   // so the same question comes back if they sign in with it again.
   if (process.env.SUPABASE_SERVICE_ROLE_KEY) {

@@ -22,6 +22,7 @@ import { readLocal } from "@/lib/local-store";
 import { isPendingAccount } from "@/lib/new-account";
 import { LocalDb } from "@/lib/offline/local-db";
 import { SyncEngine, type SyncStatus } from "@/lib/offline/sync";
+import { withinLimit } from "@/lib/time-limit";
 import type { Category, Habit, Profile, Project, Task } from "@/lib/types";
 
 type AppContextValue = {
@@ -289,19 +290,30 @@ function AppData({ session, children }: { session: Session; children: ReactNode 
 }
 
 /**
- * Signs out. Clears what's saved on this device, except changes that haven't
+ * Signs out, then clears what's saved on this device, except changes that haven't
  * synced: those stay and are sent the next time this person signs in here.
+ * Returns false when the server couldn't be reached. Then nothing has changed.
  */
-export async function signOut({ db, sync }: Pick<Session, "db" | "sync">) {
-  sync.stop();
-  await db.clear().catch(() => {});
-  localStorage.removeItem(USER_KEY);
-  localStorage.removeItem("todaze.google");
-  await window.caches?.delete("todaze-images").catch(() => {});
-  // The sign-out route clears the session and goes to the sign-in page.
-  const form = document.createElement("form");
-  form.method = "post";
-  form.action = "/auth/signout";
-  document.body.append(form);
-  form.submit();
+export async function signOut({ db, sync }: Pick<Session, "db" | "sync">): Promise<boolean> {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 10_000);
+  try {
+    const res = await fetch("/auth/signout", { method: "POST", signal: stop.signal });
+    // It ends on the sign-in page. Anywhere else means the session is still there.
+    if (!res.ok || new URL(res.url).pathname !== "/login") return false;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+  const clean = async () => {
+    sync.stop();
+    localStorage.removeItem(USER_KEY);
+    localStorage.removeItem("todaze.google");
+    await Promise.all([db.clear(), window.caches?.delete("todaze-images")]);
+  };
+  // Phones sometimes leave storage stuck. Never let that keep someone signed in.
+  await withinLimit(clean(), 1500);
+  window.location.replace("/login");
+  return true;
 }
