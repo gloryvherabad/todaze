@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Ellipsis, List, Menu as HamburgerIcon } from "lucide-react";
+import { Ellipsis, Menu as HamburgerIcon } from "lucide-react";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { cn } from "@/lib/cn";
 import { DayIcon, MonthIcon, WeekIcon } from "./ViewIcons";
@@ -61,12 +61,14 @@ function ViewMenu({ current }: { current: View }) {
     icon: <o.Icon className={cn("size-5", o.view === current ? "text-text" : "text-text-secondary")} />,
     onSelect: () => router.push(o.href),
   }));
+  // The trigger shows the icon of the view that is open.
+  const CurrentIcon = (VIEW_OPTIONS.find((o) => o.view === current) ?? VIEW_OPTIONS[0]).Icon;
   return (
     <Menu
       items={items}
       trigger={(props) => (
         <button type="button" aria-label="Change view" className={iconButton} {...props}>
-          <List className="size-5" aria-hidden />
+          <CurrentIcon className="size-5" aria-hidden />
         </button>
       )}
     />
