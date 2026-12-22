@@ -11,7 +11,10 @@ const config: CapacitorConfig = {
     url: process.env.CAP_SERVER_URL ?? "https://todaze.vercel.app",
     cleartext: false,
   },
-  ios: { contentInset: "always" },
+  // The site fills the whole screen and pads around the notch and home bar
+  // itself (viewport-fit=cover + env(safe-area-inset-*)), so no native inset.
+  backgroundColor: "#ffffff",
+  ios: { contentInset: "never", backgroundColor: "#ffffff" },
 };
 
 export default config;
