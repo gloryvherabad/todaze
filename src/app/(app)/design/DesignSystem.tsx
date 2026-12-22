@@ -127,7 +127,7 @@ export function DesignSystem() {
       <Section title="Task items">
         <TaskItem title="Matcha" completed={false} category={{ name: "Personal", color: "green" }} onToggle={() => {}} onRename={() => {}} onDelete={() => {}} />
         <TaskItem title="Send invoice" completed category={{ name: "Work", color: "blue" }} meta="Completed 9:41 AM" onToggle={() => {}} onRename={() => {}} />
-        <TaskItem title="Pay rent" completed={false} meta="Mon, 2 Nov" locked category={{ name: "Personal", color: "green" }} />
+        <TaskItem title="Pay rent" completed={false} meta="Mon, 2 Nov" category={{ name: "Personal", color: "green" }} />
         <TaskItem title="Read a chapter" completed={false} meta="Undated" onToggle={() => {}} onRename={() => {}} onDelete={() => {}} />
         <div className="pt-2">
           <TaskInput onCreate={(t) => toast({ message: `Created "${t}"` })} />

@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
 import type { Profile } from "@/lib/types";
 import { STORAGE_ERROR } from "@/lib/use-rows";
+import { GoogleCalendarSettings } from "./GoogleCalendarSettings";
 import { SyncPanel } from "./SyncPanel";
 
 function Row({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
@@ -98,10 +99,9 @@ export function SettingsView() {
             <option value={0}>Sunday</option>
           </select>
         </Row>
-        <p className="mt-3 text-secondary text-text-secondary">
-          Tasks become read-only 48 hours after their day ends, at midnight in your timezone.
-        </p>
       </section>
+
+      <GoogleCalendarSettings />
 
       <SyncPanel />
 

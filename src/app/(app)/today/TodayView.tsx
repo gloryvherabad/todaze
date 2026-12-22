@@ -5,9 +5,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { MonthPicker } from "@/components/calendar/MonthPicker";
 import { ViewSwitch, type CalendarViewName } from "@/components/calendar/CalendarHeader";
-import { useSourceFilter } from "@/components/calendar/CalendarSources";
 import { GoogleCalendarDialog } from "@/components/calendar/GoogleCalendarDialog";
 import { MonthGrid } from "@/components/calendar/MonthGrid";
+import { QuickAddDialog } from "@/components/calendar/QuickAddDialog";
 import { WeekBoard } from "@/components/calendar/WeekBoard";
 import { TaskList } from "@/components/tasks/TaskList";
 import { TaskListSkeleton } from "@/components/tasks/TaskListSkeleton";
@@ -78,13 +78,19 @@ export function TodayView() {
   const date: ISODate = isValidISODate(dateParam) ? dateParam : today;
   const weekStartsOn = profile.week_starts_on;
 
-  const go = (next: { view?: CalendarViewName; date?: ISODate }) => {
+  /**
+   * Changes the view or date in the address. The page isn't loaded again, so it
+   * is instant. Opening a day from the calendar is pushed, so Back returns to it.
+   */
+  const go = (next: { view?: CalendarViewName; date?: ISODate }, { push = false } = {}) => {
     const v = next.view ?? view;
     const d = next.date ?? date;
     const sp = new URLSearchParams();
     if (v !== "day") sp.set("view", v);
     if (d !== today) sp.set("date", d);
-    router.replace(`${pathname}${sp.size ? `?${sp}` : ""}`, { scroll: false });
+    const url = `${pathname}${sp.size ? `?${sp}` : ""}`;
+    if (push) router.push(url, { scroll: false });
+    else router.replace(url, { scroll: false });
   };
 
   const weekStart = startOfWeek(date, weekStartsOn);
@@ -102,9 +108,8 @@ export function TodayView() {
   // Keeps imported Google events fresh in every view.
   const google = useGoogleCalendar(() => void sync.sync());
   const [managing, setManaging] = useState(false);
-  const [sources] = useSourceFilter();
-  // The source filter is a calendar control, so it only applies to Week and Month.
-  const calendarTasks = allTasks.filter((t) => (t.source === "google" ? sources.google : sources.todaze));
+  /** The date the month view's quick add is open for, or null. */
+  const [quickDate, setQuickDate] = useState<ISODate | null>(null);
 
   // Coming back from Google: say how it went, then tidy the address.
   const googleResult = params.get("google");
@@ -231,9 +236,9 @@ export function TodayView() {
           <WeekBoard
             weekStart={weekStart}
             today={today}
-            tasks={calendarTasks}
+            tasks={allTasks}
             actions={actions}
-            onOpenDay={(d) => go({ view: "day", date: d })}
+            onOpenDay={(d) => go({ view: "day", date: d }, { push: true })}
             onPrev={() => step(-1)}
             onNext={() => step(1)}
           />
@@ -250,10 +255,13 @@ export function TodayView() {
             month={monthStart.slice(0, 7)}
             today={today}
             selected={date}
-            tasks={calendarTasks}
+            tasks={allTasks}
             // Tapping a date opens that day.
-            onSelect={(d) => go({ view: "day", date: d })}
+            onSelect={(d) => go({ view: "day", date: d }, { push: true })}
+            onStep={step}
+            onAddDate={setQuickDate}
           />
+          <QuickAddDialog date={quickDate} onClose={() => setQuickDate(null)} onAdd={(title, d) => void create(title, d)} />
           {loading && <TaskListSkeleton rows={2} />}
         </>
       )}

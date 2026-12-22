@@ -4,7 +4,7 @@ import { useId } from "react";
 import { cn } from "@/lib/cn";
 
 /** Icons a habit can have. Each is an emoji with a name for screen readers. */
-export const HABIT_ICONS: Array<{ icon: string; label: string }> = [
+const HABIT_ICONS: Array<{ icon: string; label: string }> = [
   { icon: "💪", label: "Strength" },
   { icon: "🏃", label: "Running" },
   { icon: "📚", label: "Books" },

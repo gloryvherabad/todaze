@@ -8,7 +8,7 @@ const PUBLIC_PATHS = ["/login", "/auth", "/setup-needed", "/api/google/cron"];
 
 
 /** True when the Supabase settings are present and the URL looks valid. */
-export function isSupabaseConfigured() {
+function isSupabaseConfigured() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return false;

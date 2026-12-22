@@ -24,7 +24,13 @@ export function useRows<T extends TableName>(table: T): { rows: RowOf[T][]; load
   const { db } = useApp();
   const get = useCallback(() => db.rows<RowOf[T]>(table), [db, table]);
   const rows = useSyncExternalStore(db.subscribe, get, get);
-  return { rows, loading: !db.isLoaded(table), setupNeeded: !!db.meta.missing[table] };
+  const isLoaded = () => db.isLoaded(table);
+  const isMissing = () => !!db.meta.missing[table];
+  return {
+    rows,
+    loading: !useSyncExternalStore(db.subscribe, isLoaded, isLoaded),
+    setupNeeded: useSyncExternalStore(db.subscribe, isMissing, isMissing),
+  };
 }
 
 /** One saved message for a change that couldn't be stored on this device. */

@@ -1,6 +1,6 @@
 import { applyOp, contentOf, nameOf, pick, queueOp, same, sameName, UNIQUE_FIELD } from "./merge";
 import { openStorage, type Commit, type Storage } from "./storage";
-import { EMPTY_META, type Conflict, type Fields, type Meta, type NewOp, type Op, type Row, type StoredImage, type TableName } from "./types";
+import { EMPTY_META, TABLES, type Conflict, type Fields, type Meta, type NewOp, type Op, type Row, type StoredImage, type TableName } from "./types";
 
 export type WriteError = "duplicate" | "storage" | "gone";
 export type WriteResult<T = Row> = { row: T; error: null } | { row: null; error: WriteError };
@@ -39,6 +39,19 @@ export const PARENTS: Record<string, TableName> = { category_id: "categories", p
 const LINKS: Record<string, TableName> = { ...PARENTS, habit_id: "habits", list_task_id: "list_tasks" };
 
 const NO_ROWS: Row[] = [];
+/** Tables whose rows point to a group or list, so they change with it. */
+const POINTS_TO_PARENTS: TableName[] = ["habits", "list_tasks", "tasks"];
+
+/** The same row with the same values. Only small values are nested, so comparing those as text is cheap. */
+function sameRow(a: Row, b: Row) {
+  const keys = Object.keys(b);
+  return (
+    keys.length === Object.keys(a).length &&
+    keys.every((k) => a[k] === b[k] || (typeof b[k] === "object" && JSON.stringify(a[k]) === JSON.stringify(b[k])))
+  );
+}
+const sameQueue = (a: Op[], b: Op[]) => a.length === b.length && (a.length === 0 || JSON.stringify(a) === JSON.stringify(b));
+const sameTables = (a: Meta, b: Meta) => JSON.stringify([a.loaded, a.missing]) === JSON.stringify([b.loaded, b.missing]);
 
 /**
  * The app's data on this device. Screens read from here and write to here, so
@@ -53,11 +66,16 @@ export class LocalDb {
   ops: Op[] = [];
   meta: Meta = EMPTY_META;
   conflicts: Conflict[] = [];
+  /** First visit: the tasks around today are here, and the rest is still loading. */
+  nearbyLoaded = false;
   /** Set when the connection is down, to mark changes made offline. */
   offline = false;
   /** Called after each local change. */
   onWrite: (() => void) | null = null;
 
+  /** Changes already on screen while they're being written to the device. */
+  private drafts: Op[] = [];
+  private draftSeq = 0;
   private views = new Map<TableName, Row[]>();
   private indexes = new Map<TableName, Map<string, Row>>();
   private listeners = new Set<() => void>();
@@ -136,7 +154,7 @@ export class LocalDb {
 
   private raw(table: TableName): Map<string, Row> {
     const out = new Map(this.base.get(table) ?? []);
-    for (const op of this.ops) {
+    for (const op of [...this.ops, ...this.drafts]) {
       if (op.table !== table) continue;
       // A change to a row that isn't loaded yet shows from its own copy, once we know the table.
       const row = applyOp(out.get(op.rowId), op);
@@ -144,6 +162,15 @@ export class LocalDb {
       else out.delete(op.rowId);
     }
     return out;
+  }
+
+  /** One row as it is right now, with its waiting changes. */
+  private rowNow(table: TableName, id: string): Row | undefined {
+    let row = this.base.get(table)?.get(id);
+    for (const op of [...this.ops, ...this.drafts]) {
+      if (op.table === table && op.rowId === id) row = applyOp(row, op) ?? undefined;
+    }
+    return row;
   }
 
   private compute(table: TableName): Map<string, Row> {
@@ -162,13 +189,13 @@ export class LocalDb {
     return out;
   }
 
-  private changed(table?: TableName) {
-    if (!table || table === "categories" || table === "projects") {
-      this.views.clear();
-      this.indexes.clear();
-    } else {
-      this.views.delete(table);
-      this.indexes.delete(table);
+  /** Works out these tables again. The others keep the same rows, so screens showing them don't redraw. */
+  private changed(tables: Iterable<TableName>) {
+    const stale = new Set(tables);
+    if (stale.has("categories") || stale.has("projects")) POINTS_TO_PARENTS.forEach((t) => stale.add(t));
+    for (const t of stale) {
+      this.views.delete(t);
+      this.indexes.delete(t);
     }
     this.notify();
   }
@@ -184,15 +211,27 @@ export class LocalDb {
       if (this.closed) return;
       const snap = await this.storage.load();
       if (this.closed) return;
-      this.base = new Map();
+      // Rows that didn't change stay the same objects, so nothing redraws without a reason.
+      const base = new Map<TableName, Map<string, Row>>();
+      const stale = new Set<TableName>();
       for (const [t, row] of snap.rows) {
-        if (!this.base.has(t)) this.base.set(t, new Map());
-        this.base.get(t)!.set(row.id, row);
+        if (!base.has(t)) base.set(t, new Map());
+        const have = this.base.get(t)?.get(row.id);
+        if (have && sameRow(have, row)) {
+          base.get(t)!.set(row.id, have);
+        } else {
+          base.get(t)!.set(row.id, row);
+          stale.add(t);
+        }
       }
+      for (const t of TABLES) if ((this.base.get(t)?.size ?? 0) !== (base.get(t)?.size ?? 0)) stale.add(t);
+      if (!sameQueue(this.ops, snap.ops)) [...this.ops, ...snap.ops].forEach((o) => stale.add(o.table));
+      if (!sameTables(this.meta, snap.meta)) TABLES.forEach((t) => stale.add(t));
+      this.base = base;
       this.ops = snap.ops;
       this.meta = snap.meta;
       this.conflicts = snap.conflicts;
-      this.changed();
+      this.changed(stale);
     });
     return this.reloading;
   }
@@ -213,13 +252,29 @@ export class LocalDb {
   }
 
   private async queue(op: NewOp, images?: StoredImage[]): Promise<boolean> {
+    // Show the change right away: writing it to the device takes a moment, longer on phones.
+    // A new picture has to be on the device before it can be shown, so that one waits.
+    const draft: Op | null = images?.length ? null : { ...op, seq: --this.draftSeq };
+    if (draft) {
+      this.drafts.push(draft);
+      this.changed([op.table]);
+    }
+    let onlyMine = false;
     try {
       // Take the queue as saved: another tab may have added to it.
-      this.ops = await this.storage.editOps((ops) => ({ ...queueOp(ops, op), images }));
+      this.ops = await this.storage.editOps((ops) => {
+        onlyMine = sameQueue(ops, this.ops);
+        return { ...queueOp(ops, op), images };
+      });
     } catch {
+      this.drafts = this.drafts.filter((d) => d !== draft);
+      this.changed([op.table]);
       return false;
     }
-    this.changed(op.table);
+    this.drafts = this.drafts.filter((d) => d !== draft);
+    // Already on screen, so nothing has to be drawn again.
+    if (draft && onlyMine) this.notify();
+    else this.changed(new Set([op.table, ...this.ops.map((o) => o.table)]));
     this.channel?.postMessage("changed");
     this.onWrite?.();
     return true;
@@ -243,7 +298,7 @@ export class LocalDb {
 
   async update<T = Row>(table: TableName, rowId: string, patch: Fields, opts: Extras = {}): Promise<WriteResult<T>> {
     const id = this.resolveId(rowId);
-    const row = this.raw(table).get(id);
+    const row = this.rowNow(table, id);
     if (!row) return { row: null, error: "gone" };
     const data: Fields = {};
     for (const [f, v] of Object.entries(patch)) if (!same(row[f], v)) data[f] = v;
@@ -271,7 +326,7 @@ export class LocalDb {
   /** Deletes a row for good. (Tasks use update with deleted_at, so they can be undone.) */
   async remove(table: TableName, rowId: string, opts: Extras = {}): Promise<{ error: WriteError | null }> {
     const id = this.resolveId(rowId);
-    const row = this.raw(table).get(id);
+    const row = this.rowNow(table, id);
     if (!row) return { error: null };
     const op: NewOp = { table, rowId: id, kind: "delete", data: {}, base: contentOf(row), full: row, at: this.now(), attempts: 0 };
     if (this.offline) op.offline = true;
@@ -293,17 +348,25 @@ export class LocalDb {
 
   /** Saves what the server said. Used by the sync engine only. */
   async commit(c: Commit) {
+    const stale = new Set<TableName>();
+    c.putRows?.forEach(([t]) => stale.add(t));
+    c.dropRows?.forEach(([t]) => stale.add(t));
+
+    const before = this.ops;
     this.ops = await this.storage.commit(c);
+    const seqs = (ops: Op[]) => ops.map((o) => o.seq).join();
+    if (c.mapOps || seqs(before) !== seqs(this.ops)) [...before, ...this.ops].forEach((o) => stale.add(o.table));
     c.dropRows?.forEach(([t, id]) => this.base.get(t)?.delete(id));
     c.putRows?.forEach(([t, row]) => {
       if (!this.base.has(t)) this.base.set(t, new Map());
       this.base.get(t)!.set(row.id, row);
     });
-    if (c.meta) this.meta = c.meta;
+    if (c.meta) {
+      if (!sameTables(this.meta, c.meta)) TABLES.forEach((t) => stale.add(t));
+      this.meta = c.meta;
+    }
     if (c.conflicts?.length || c.dropConflicts?.length) this.conflicts = (await this.storage.load()).conflicts;
-    // Nothing on screen depends on the times in meta: keep the same rows then, so views don't redraw.
-    if (c.putRows?.length || c.dropRows?.length || c.dropOps?.length || c.mapOps || c.meta) this.changed();
-    else this.notify();
+    this.changed(stale);
     this.channel?.postMessage("changed");
   }
 

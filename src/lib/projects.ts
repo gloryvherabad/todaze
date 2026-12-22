@@ -28,7 +28,7 @@ export async function saveProject(db: LocalDb, project: Project | null, values: 
 }
 
 /** Whole days from `from` to `to` (both "YYYY-MM-DD"). Negative when `to` is earlier. */
-export function daysBetween(from: string, to: string): number {
+function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 }
 

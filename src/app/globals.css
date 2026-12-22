@@ -225,3 +225,68 @@
     }
   }
 }
+
+/*
+ * Motion for floating layers. Durations are 150 to 200ms, leaving on exit is
+ * faster than arriving, and only opacity and transform animate. Reduced motion
+ * shortens all of these to instant (see the rule above).
+ */
+@keyframes ui-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+@keyframes ui-toast {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.ui-enter {
+  animation: ui-enter 150ms var(--ease-out);
+}
+.ui-toast {
+  animation: ui-toast 200ms var(--ease-out);
+}
+
+@layer components {
+  /* Dialogs grow in over 200ms and shrink out over 150ms. Browsers without these styles just show them. */
+  .ui-dialog {
+    opacity: 0;
+    transform: scale(0.96);
+    transition:
+      opacity 150ms ease-in,
+      transform 150ms ease-in,
+      display 150ms allow-discrete,
+      overlay 150ms allow-discrete;
+  }
+  .ui-dialog[open] {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 200ms var(--ease-out),
+      transform 200ms var(--ease-out),
+      display 200ms allow-discrete,
+      overlay 200ms allow-discrete;
+  }
+  @starting-style {
+    .ui-dialog[open] {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+  .ui-dialog::backdrop {
+    background-color: rgb(0 0 0 / 0);
+    transition: background-color 150ms ease-in;
+  }
+  .ui-dialog[open]::backdrop {
+    background-color: rgb(0 0 0 / 0.3);
+    transition: background-color 200ms var(--ease-out);
+  }
+  @starting-style {
+    .ui-dialog[open]::backdrop {
+      background-color: rgb(0 0 0 / 0);
+    }
+  }
+}

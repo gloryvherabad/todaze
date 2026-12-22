@@ -21,7 +21,7 @@ export const CATEGORY_COLORS: Record<NamedCategoryColor, { fill: string; dot: st
 
 export const PRESET_COLORS = Object.keys(CATEGORY_COLORS) as NamedCategoryColor[];
 
-export const isPresetColor = (c: string): c is NamedCategoryColor => c in CATEGORY_COLORS;
+const isPresetColor = (c: string): c is NamedCategoryColor => c in CATEGORY_COLORS;
 export const isHexColor = (c: string): c is `#${string}` => /^#[0-9a-f]{6}$/i.test(c);
 
 type Paint = { className: string; style?: CSSProperties };
@@ -39,10 +39,10 @@ export function dotPaint(color: CategoryColor): Paint {
 }
 
 /**
- * Chip background behind dark text (calendar). Custom colors are used as-is when
- * light enough; darker ones are softened so the text stays readable.
+ * Solid bar color for the month view, with dark text on it. A custom color that is
+ * too dark is softened so the text still reads.
  */
-export function fillPaint(color: CategoryColor): Paint {
+export function solidPaint(color: CategoryColor): Paint {
   if (isPresetColor(color)) return { className: CATEGORY_COLORS[color].fill };
   if (!isHexColor(color)) return { className: "bg-surface" };
   const backgroundColor = lightness(color) >= 0.6 ? color : `color-mix(in srgb, ${color} 35%, white)`;
@@ -58,6 +58,3 @@ export function tonePaint(color: CategoryColor): CSSProperties {
   const tone = isPresetColor(color) ? `var(--color-cat-${color})` : isHexColor(color) ? color : "#e6e6e6";
   return { "--tone": tone } as CSSProperties;
 }
-
-export const colorLabel = (color: CategoryColor) =>
-  isPresetColor(color) ? CATEGORY_COLORS[color].label : `Custom ${color.toUpperCase()}`;

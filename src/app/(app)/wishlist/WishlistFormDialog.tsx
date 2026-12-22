@@ -64,6 +64,7 @@ export function WishlistFormDialog({
   // Adding: "link" asks for the product link first, "details" is the full form.
   const [step, setStep] = useState<"link" | "details">("details");
   const [fetching, setFetching] = useState(false);
+  const attempt = useRef(0);
   // What happened when reading the link, shown above the form.
   const [notice, setNotice] = useState<{ text: string; tone: "info" | "error" } | null>(null);
   // Guards against a double click or Enter + click saving twice.
@@ -96,6 +97,8 @@ export function WishlistFormDialog({
     setStep(item ? "details" : "link");
     setNotice(null);
     setFetching(false);
+    // Each form opening gets a new number; an answer for an older one is dropped.
+    attempt.current += 1;
   }, [open, item]);
 
   /** Reads the product link and fills the form with what the page says. */
@@ -112,6 +115,7 @@ export function WishlistFormDialog({
       return;
     }
     setFetching(true);
+    const mine = attempt.current;
     let found: { title?: string | null; image?: string | null; price?: number | null; currency?: string | null; error?: string } = {};
     try {
       const res = await fetch("/api/link-preview", {
@@ -124,6 +128,7 @@ export function WishlistFormDialog({
       found = { error: "Couldn't reach the page. Check your connection." };
     }
     setFetching(false);
+    if (mine !== attempt.current) return;
     setProductUrl(normalizeUrl(link));
     if (found.title) setName(found.title);
     if (found.image) {

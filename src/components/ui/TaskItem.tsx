@@ -18,8 +18,6 @@ export type TaskItemProps = {
   category?: Pick<Category, "name" | "color"> | null;
   /** Optional meta shown on the left of the bottom line, e.g. a date. */
   meta?: string;
-  /** Locked tasks are read-only (their day has ended). */
-  locked?: boolean;
   /** Cross out the title when completed. Off for tasks on past days. */
   strike?: boolean;
   onToggle?: (completed: boolean) => void;
@@ -55,7 +53,6 @@ export function TaskItem({
   completed,
   category,
   meta,
-  locked = false,
   strike = true,
   onToggle,
   onRename,
@@ -81,7 +78,7 @@ export function TaskItem({
   }, [editing]);
 
   const startEditing = () => {
-    if (locked || !onRename) return;
+    if (!onRename) return;
     setDraft(title);
     setEditing(true);
   };
@@ -107,9 +104,7 @@ export function TaskItem({
   };
 
   const items: MenuItem[] = [
-    ...(onRename && !locked
-      ? [{ label: "Edit", icon: <Pencil className="size-4" />, onSelect: startEditing }]
-      : []),
+    ...(onRename ? [{ label: "Edit", icon: <Pencil className="size-4" />, onSelect: startEditing }] : []),
     ...(onReschedule
       ? [
           {
@@ -145,7 +140,7 @@ export function TaskItem({
         <TaskCheck
           checked={completed}
           onChange={(c) => onToggle?.(c)}
-          disabled={locked || !onToggle}
+          disabled={!onToggle}
           label={title}
         />
       </div>
@@ -156,7 +151,7 @@ export function TaskItem({
             <span
               className={cn(
                 "shrink-0 text-body font-medium tabular-nums",
-                completed || locked ? "text-text-disabled" : "text-text-secondary",
+                completed ? "text-text-disabled" : "text-text-secondary",
               )}
             >
               {formatTimeOfDay(time)}
@@ -195,11 +190,11 @@ export function TaskItem({
               <p
                 className={cn(
                   "text-body break-words select-none",
-                  locked || !onRename ? "cursor-default" : "cursor-text",
+                  !onRename ? "cursor-default" : "cursor-text",
                   completed && strike && "line-through",
-                  completed || locked ? "text-text-disabled" : "text-text",
+                  completed ? "text-text-disabled" : "text-text",
                 )}
-                title={locked || !onRename ? undefined : "Double-click to edit"}
+                title={!onRename ? undefined : "Double-click to edit"}
               >
                 {title}
               </p>
@@ -217,7 +212,7 @@ export function TaskItem({
             // Beside the title from tablet width up; under it on phones (below).
             <CategoryBadge name={category.name} color={category.color} className="max-w-[40%] shrink-0 pt-0.5 max-md:hidden" />
           )}
-          {!locked && !editing && (onRename || onReschedule) && (
+          {!editing && (onRename || onReschedule) && (
             // Quick actions, like Todoist: shown on hover with a mouse; on touch they stay in the menu.
             <div className="flex shrink-0 gap-0.5 pointer-coarse:hidden">
               {onRename && (
@@ -232,7 +227,7 @@ export function TaskItem({
               )}
             </div>
           )}
-          {!locked && items.length > 0 && (
+          {items.length > 0 && (
             <Menu
               items={items}
               trigger={(p) => (
@@ -259,7 +254,7 @@ export function TaskItem({
           <CategoryBadge name={category.name} color={category.color} className="mt-0.5 max-w-full md:hidden" />
         )}
         {meta && (
-          <p className={cn("mt-0.5 text-secondary", locked ? "text-text-disabled" : "text-text-secondary")}>{meta}</p>
+          <p className="mt-0.5 text-secondary text-text-secondary">{meta}</p>
         )}
       </div>
     </div>

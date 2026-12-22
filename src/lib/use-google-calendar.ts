@@ -9,7 +9,7 @@ const STALE_MS = 5 * 60_000;
 /** While the calendar is open, sync this often. */
 const INTERVAL_MS = 10 * 60_000;
 
-export type SyncState = "idle" | "syncing";
+type SyncState = "idle" | "syncing";
 
 /** The connection as last seen, so the calendar still knows about it offline. */
 const CONNECTION_KEY = "todaze.google";

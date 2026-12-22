@@ -47,7 +47,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={t.id}
             role={t.tone === "error" ? "alert" : "status"}
             className={cn(
-              "pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-lg px-4 py-2.5 text-body shadow-popover",
+              "ui-toast pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-lg px-4 py-2.5 text-body shadow-popover",
               t.tone === "error" ? "bg-error text-white" : "bg-primary text-on-primary",
             )}
           >

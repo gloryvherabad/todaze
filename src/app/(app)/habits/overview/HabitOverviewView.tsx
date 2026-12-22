@@ -25,6 +25,12 @@ export function HabitOverviewView() {
   useEffect(() => {
     if (location.hash.startsWith("#habit-") || readLocal(BY_KEY) === "habit") setBy("habit");
   }, []);
+  // A link to one habit: once the Habit view is showing, scroll to it and drop the hash.
+  useEffect(() => {
+    if (by !== "habit" || !location.hash.startsWith("#habit-")) return;
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: "start" });
+    history.replaceState(history.state, "", location.pathname + location.search);
+  }, [by]);
   const choose = (next: By) => {
     setBy(next);
     localStorage.setItem(BY_KEY, next);

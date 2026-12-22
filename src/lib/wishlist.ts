@@ -26,7 +26,7 @@ export function daysOnWishlist(item: WishlistItem, today: string, timeZone: stri
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** "3 days", "2 weeks", "3 months", "1 year". */
-export function durationText(days: number): string {
+function durationText(days: number): string {
   if (days < 14) return plural(days, "day");
   if (days < 60) return plural(Math.floor(days / 7), "week");
   if (days < 365) return plural(Math.floor(days / 30), "month");

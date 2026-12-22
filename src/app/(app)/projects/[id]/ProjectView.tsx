@@ -33,6 +33,7 @@ export function ProjectView({ id }: { id: string }) {
   const [renaming, setRenaming] = useState<Project | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const { tasks, loading, create, update, remove, reorder } = useTasks({ kind: "project", projectId: project?.id ?? id });
 
   const actions = {
@@ -56,9 +57,12 @@ export function ProjectView({ id }: { id: string }) {
 
   const deleteProject = async () => {
     setDeleteBusy(true);
+    // Render nothing from here on: the list is gone from the device before the page changes.
+    setLeaving(true);
     const { error } = await db.remove("projects", id, { removeImages: project?.image_url ? [project.image_url] : [] });
     setDeleteBusy(false);
     if (error) {
+      setLeaving(false);
       toast({ message: STORAGE_ERROR, tone: "error" });
       return;
     }
@@ -76,6 +80,7 @@ export function ProjectView({ id }: { id: string }) {
     </Link>
   );
 
+  if (leaving) return null;
   if (project === null) {
     return (
       <>

@@ -5,6 +5,7 @@ import { isLocalImage, localImageId, uploadImage } from "./images";
 import { PARENTS, type LocalDb } from "./local-db";
 import { editedAt, keepDespiteDelete, nameOf, resolveUpdate, same, sameName, UNIQUE_FIELD } from "./merge";
 import type { Commit } from "./storage";
+import type { ISODate } from "@/lib/dates";
 import { TABLES, type Fields, type Meta, type NewConflict, type Op, type Row, type TableName } from "./types";
 
 export type SyncStatus = {
@@ -27,6 +28,10 @@ const PAGE = 500;
 const POLL_MS = 60_000;
 /** After a change is sent, load what's new at most this often. */
 const PULL_EVERY_MS = 30_000;
+/** Groups, habits, lists and the rest change far less than tasks: load them at most this often while the app stays open. */
+const REST_EVERY_MS = 5 * 60_000;
+/** First visit: the tasks this many days around today come first, so the app can be used while the rest loads. */
+const NEARBY_DAYS = 45;
 /** Load every task again this often, to catch anything a partial load can't see. */
 const FULL_TASKS_MS = 24 * 3_600_000;
 const MAX_BACKOFF_MS = 60_000;
@@ -42,6 +47,9 @@ class Refused extends Error {}
 
 type DbError = { code?: string; message?: string; details?: string | null };
 type Reply<T> = { data: T | null; error: DbError | null; status: number };
+
+/** Narrows which rows a page-by-page load reads. */
+type Narrow = { live?: boolean; undated?: boolean; dates?: [ISODate, ISODate] };
 
 const MISSING_TABLE = ["42P01", "PGRST205"];
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -71,12 +79,15 @@ export class SyncEngine {
   private running: Promise<boolean> | null = null;
   private again = false;
   private wantPull = false;
+  /** The next load includes every table, not just the tasks that changed. */
+  private wantRest = true;
   private stopped = false;
   private failures = 0;
   private reachable = true;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private poll: ReturnType<typeof setInterval> | null = null;
   private lastPull = 0;
+  private lastRest = 0;
   private offlineSent = 0;
   /** When to try a refused change again. */
   private retryAt = new Map<number, { at: number; tries: number }>();
@@ -107,7 +118,11 @@ export class SyncEngine {
     window.addEventListener("offline", this.onOffline);
     window.addEventListener("pageshow", this.onVisible);
     document.addEventListener("visibilitychange", this.onVisible);
-    this.poll = setInterval(() => document.visibilityState === "visible" && void this.sync(), POLL_MS);
+    this.poll = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      this.wantPull = true;
+      void this.run();
+    }, POLL_MS);
     this.unsubscribe = this.db.subscribe(() => this.refresh());
     this.db.onWrite = () => void this.run();
     void this.sync();
@@ -168,6 +183,8 @@ export class SyncEngine {
   /** Sends waiting changes and loads what's new. True when it all worked. */
   sync(): Promise<boolean> {
     this.wantPull = true;
+    // An explicit sync (focus, back online, Sync now) also loads the small tables.
+    this.wantRest = true;
     return this.run();
   }
 
@@ -175,6 +192,7 @@ export class SyncEngine {
   retry(): Promise<boolean> {
     this.retryAt.clear();
     this.failures = 0;
+    this.wantRest = true;
     return this.sync();
   }
 
@@ -308,7 +326,7 @@ export class SyncEngine {
     return res;
   }
 
-  private from(table: TableName) {
+  from(table: TableName) {
     return this.client.from(table);
   }
 
@@ -583,49 +601,80 @@ export class SyncEngine {
   // --- Loading ---------------------------------------------------------------
 
   private async pull() {
-    const small = TABLES.filter((t) => t !== "tasks");
-    const [tasks, ...rest] = await Promise.all([this.loadTasks(), ...small.map((t) => this.loadAll(t))]);
-
-    const meta: Meta = {
-      ...this.db.meta,
+    if (!this.db.isLoaded("tasks") && !this.db.nearbyLoaded) await this.pullNearby();
+    const rest = this.wantRest || Date.now() - this.lastRest > REST_EVERY_MS;
+    const [tasks, others] = await Promise.all([this.loadTasks(), rest ? this.loadRest() : null]);
+    await this.store(others, tasks.rows, tasks.gone, {
       ...tasks.meta,
-      loaded: { ...this.db.meta.loaded, tasks: true },
-      missing: {},
       lastSyncedAt: Date.now(),
-    };
+      loaded: { ...this.db.meta.loaded, tasks: true },
+    });
+    if (rest) this.restLoaded();
+  }
+
+  /** First visit: everything but the tasks far from today, which are most of the data. */
+  private async pullNearby() {
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const [others, undated, nearby] = await Promise.all([
+      this.loadRest(),
+      this.loadAll("tasks", { live: true, undated: true }),
+      this.loadAll("tasks", { live: true, dates: [day(-NEARBY_DAYS), day(NEARBY_DAYS)] }),
+    ]);
+    this.db.nearbyLoaded = true;
+    await this.store(others, [...(undated ?? []), ...(nearby ?? [])], [], {});
+    this.restLoaded();
+  }
+
+  private restLoaded() {
+    this.wantRest = false;
+    this.lastRest = Date.now();
+  }
+
+  /** Every table but tasks. Null for a table the database doesn't have yet. */
+  private async loadRest() {
+    const tables = TABLES.filter((t) => t !== "tasks");
+    const rows = await Promise.all(tables.map((t) => this.loadAll(t)));
+    return tables.map((table, i) => ({ table, rows: rows[i] }));
+  }
+
+  /** Saves what was loaded, touching only the rows that are different. */
+  private async store(others: Awaited<ReturnType<SyncEngine["loadRest"]>> | null, tasks: Row[], gone: string[], patch: Partial<Meta>) {
+    const before = this.db.meta;
+    const meta: Meta = { ...before, ...patch };
     const putRows: Array<[TableName, Row]> = [];
-    const dropRows: Array<[TableName, string]> = [];
+    const dropRows: Array<[TableName, string]> = gone.map((id) => ["tasks", id]);
     const take = (table: TableName, rows: Row[]) => {
       for (const r of rows) {
         const have = this.db.baseRow(table, r.id);
         if (!have || JSON.stringify(have) !== JSON.stringify(r)) putRows.push([table, r]);
       }
     };
-    take("tasks", tasks.rows);
-    tasks.gone.forEach((id) => dropRows.push(["tasks", id]));
-    small.forEach((table, i) => {
-      const rows = rest[i];
-      meta.loaded[table] = true;
-      if (!rows) {
-        meta.missing[table] = true;
-        return;
+    take("tasks", tasks);
+    if (others) {
+      meta.loaded = { ...meta.loaded };
+      meta.missing = {};
+      for (const { table, rows } of others) {
+        meta.loaded[table] = true;
+        if (!rows) {
+          meta.missing[table] = true;
+          continue;
+        }
+        take(table, rows);
+        const ids = new Set(rows.map((r) => r.id));
+        this.db.baseIds(table).forEach((id) => !ids.has(id) && dropRows.push([table, id]));
       }
-      take(table, rows);
-      const ids = new Set(rows.map((r) => r.id));
-      this.db.baseIds(table).forEach((id) => !ids.has(id) && dropRows.push([table, id]));
-    });
-
-    const before = this.db.meta;
+    }
     const sameTables = JSON.stringify([before.loaded, before.missing]) === JSON.stringify([meta.loaded, meta.missing]);
     if (putRows.length === 0 && dropRows.length === 0 && sameTables) await this.db.saveMeta(meta);
     else await this.db.commit({ putRows, dropRows, meta });
   }
 
   /** Every row of a table, or null when the table doesn't exist yet. */
-  private async loadAll(table: TableName): Promise<Row[] | null> {
+  private async loadAll(table: TableName, narrow: Narrow = {}): Promise<Row[] | null> {
     const out: Row[] = [];
     for (;;) {
-      let req = this.from(table).select("*").order("id").limit(PAGE);
+      // A new query for each page: the query builder changes itself as it's written to.
+      let req = this.rowsQuery(table, narrow).order("id").limit(PAGE);
       if (out.length > 0) req = req.gt("id", out[out.length - 1].id);
       const { data, error } = await this.ask<Row[]>(req);
       if (error && MISSING_TABLE.includes(error.code ?? "")) return null;
@@ -633,6 +682,14 @@ export class SyncEngine {
       out.push(...data);
       if (data.length < PAGE) return out;
     }
+  }
+
+  private rowsQuery(table: TableName, narrow: Narrow) {
+    let query = this.from(table).select("*");
+    if (narrow.live) query = query.is("deleted_at", null);
+    if (narrow.undated) query = query.is("scheduled_date", null);
+    if (narrow.dates) query = query.gte("scheduled_date", narrow.dates[0]).lte("scheduled_date", narrow.dates[1]);
+    return query;
   }
 
   /** Tasks changed since the last load, or every task the first time and once a day. */

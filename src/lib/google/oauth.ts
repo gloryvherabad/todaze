@@ -3,7 +3,7 @@
  * Read-only scope, so todaze can never change or delete Google events.
  */
 
-export const GOOGLE_SCOPES = ["openid", "email", "https://www.googleapis.com/auth/calendar.readonly"];
+const GOOGLE_SCOPES = ["openid", "email", "https://www.googleapis.com/auth/calendar.readonly"];
 export const STATE_COOKIE = "todaze_google_oauth_state";
 
 export class GoogleAuthError extends Error {
@@ -20,7 +20,7 @@ export function isGoogleConfigured() {
 }
 
 /** Must match an "Authorized redirect URI" of the OAuth client in Google Cloud. */
-export function redirectUri(origin: string) {
+function redirectUri(origin: string) {
   return process.env.GOOGLE_REDIRECT_URI || `${origin}/api/google/callback`;
 }
 

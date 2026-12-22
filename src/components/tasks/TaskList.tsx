@@ -96,7 +96,6 @@ function SortableRow({
 /**
  * Flat list of tasks: open tasks first, then completed ones.
  * Open tasks can be dragged into any order when `actions.reorder` is given.
- * A task whose day ended more than 48 hours ago is read-only.
  */
 export function TaskList({
   tasks,

@@ -51,18 +51,17 @@ export function isValidISODate(s: string | null | undefined): s is ISODate {
   return !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(toUTC(s).getTime()) && fromUTC(toUTC(s)) === s;
 }
 
-export function formatDate(iso: ISODate, options: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...options }).format(toUTC(iso));
-}
+// Formatters are reused: building one is slow, and lists format many dates at once.
+const formatters = new Map<string, Intl.DateTimeFormat>();
 
-/** "9 Nov · Today · Monday" style label. */
-export function dayLabel(iso: ISODate, today: ISODate): string {
-  const parts = [formatDate(iso, { day: "numeric", month: "short" })];
-  if (iso === today) parts.push("Today");
-  else if (iso === addDays(today, 1)) parts.push("Tomorrow");
-  else if (iso === addDays(today, -1)) parts.push("Yesterday");
-  parts.push(formatDate(iso, { weekday: "long" }));
-  return parts.join(" · ");
+export function formatDate(iso: ISODate, options: Intl.DateTimeFormatOptions): string {
+  const key = JSON.stringify(options);
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...options });
+    formatters.set(key, formatter);
+  }
+  return formatter.format(toUTC(iso));
 }
 
 /** Short relative label for a task's date, e.g. "Today", "Tomorrow", "Mon, 2 Nov". */
