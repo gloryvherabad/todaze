@@ -2,16 +2,17 @@
 
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { MobileActions, MoreLink, SearchLink, ViewPicker } from "./MobileActions";
+import { MoreLink, SearchLink, ViewPicker } from "./MobileActions";
 import { SyncIndicator } from "./SyncIndicator";
 
-/** The main tabs. Their phone header is bare: the hamburger on the left. */
+/** The five tabs in the bottom bar. */
 const MAIN_PAGES = ["/today", "/inbox", "/projects", "/habits", "/recurring"];
 
 /**
- * Phone header. The main tabs are bare: no wordmark, no line and no sync icon.
- * The hamburger (More) is on the left, and To do also has the view picker on the right.
- * The other pages keep the full header.
+ * Phone header, the same on every page. The menu (hamburger) is always top left.
+ * The main tabs are bare: search on the right, and To do adds the view picker.
+ * Other pages show the wordmark next to the menu, with a line underneath.
+ * The sync icon appears only when something needs attention.
  */
 export function MobileHeader() {
   const pathname = usePathname() ?? "";
@@ -23,25 +24,15 @@ export function MobileHeader() {
         !main && "border-b border-border",
       )}
     >
-      {main ? (
-        <>
-          <MoreLink hamburger />
-          {pathname === "/today" && (
-            <div className="flex items-center gap-1">
-              <SearchLink />
-              <ViewPicker />
-            </div>
-          )}
-        </>
-      ) : (
-        <>
-          <span className="text-subheading tracking-tight">todaze</span>
-          <div className="ml-auto flex items-center gap-2">
-            <SyncIndicator place="header" />
-            <MobileActions />
-          </div>
-        </>
-      )}
+      <div className="flex min-w-0 items-center gap-2">
+        <MoreLink />
+        {!main && <span className="text-subheading tracking-tight">todaze</span>}
+      </div>
+      <div className="flex items-center gap-1">
+        <SyncIndicator place="header" quiet />
+        {main && <SearchLink />}
+        {pathname === "/today" && <ViewPicker />}
+      </div>
     </header>
   );
 }

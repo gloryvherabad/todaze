@@ -15,7 +15,7 @@ const GROUPS: { heading: string; hrefs: string[] }[] = [
 
 /**
  * Phone only: every tab on one full page, with a search to find one. Opened from
- * the "..." at the top right.
+ * the menu icon at the top left.
  */
 export function MoreView() {
   const router = useRouter();

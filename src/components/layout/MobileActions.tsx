@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Ellipsis, Menu as HamburgerIcon, Search } from "lucide-react";
+import { Menu as HamburgerIcon, Search } from "lucide-react";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { cn } from "@/lib/cn";
 import { DayIcon, MonthIcon, WeekIcon } from "./ViewIcons";
@@ -20,25 +20,16 @@ const VIEW_OPTIONS = [
 const iconButton =
   "inline-flex size-touch items-center justify-center rounded-full text-text-secondary hover:bg-hover hover:text-text";
 
-/** Phone header on the tabs other than To do: a pill holding the link to the More page. */
-export function MobileActions() {
-  return (
-    <div className="inline-flex items-center rounded-full border border-border bg-surface">
-      <MoreLink />
-    </div>
-  );
-}
-
-/** Opens the More page, with every tab and Settings. The To do tab shows it as a hamburger. */
-export function MoreLink({ hamburger = false }: { hamburger?: boolean }) {
+/** Opens the More page, with every tab and Settings. The menu is always the hamburger, top left. */
+export function MoreLink() {
   return (
     <Link href="/more" aria-label="More" className={iconButton}>
-      {hamburger ? <HamburgerIcon className="size-5" aria-hidden /> : <Ellipsis className="size-5" aria-hidden />}
+      <HamburgerIcon className="size-5" aria-hidden />
     </Link>
   );
 }
 
-/** Opens the Search page. The To do tab shows it beside the view picker. */
+/** Opens the Search page. Top right on the main tabs. */
 export function SearchLink() {
   return (
     <Link href="/search" aria-label="Search" className={iconButton}>
@@ -47,7 +38,7 @@ export function SearchLink() {
   );
 }
 
-/** To do tab, top right: the list icon that picks Today, This week or This month. */
+/** To do tab, top right: shows the icon of the open view and picks Today, This week or This month. */
 export function ViewPicker() {
   return (
     <Suspense fallback={<ViewMenu current="day" />}>

@@ -33,9 +33,11 @@ export function describeSync(s: SyncStatus): SyncView {
 }
 
 /** Connection and sync status, always in view. Opens the details in Settings. */
-export function SyncIndicator({ place }: { place: "sidebar" | "header" }) {
+export function SyncIndicator({ place, quiet = false }: { place: "sidebar" | "header"; quiet?: boolean }) {
   const status = useSyncStatus();
   const view = describeSync(status);
+  // "quiet" (phone headers) hides the icon while everything is synced, and shows it when something needs attention.
+  if (quiet && view.tone === "ok") return null;
   const Icon = view.icon;
   const count = status.pending > 0 ? ` (${status.pending})` : "";
   const full = `${status.online ? "Online" : "Offline"}. ${view.label}. ${view.detail}`;
