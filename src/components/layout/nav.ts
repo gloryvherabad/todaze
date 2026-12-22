@@ -9,7 +9,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/projects", label: "Lists", icon: ListChecks, mobile: true },
   { href: "/habits", label: "Habits", icon: Repeat, mobile: true },
   { href: "/recurring", label: "Recurring", icon: RotateCw, mobile: true },
-  { href: "/search", label: "Search", icon: Search, mobile: true },
+  { href: "/search", label: "Search", icon: Search, mobile: false },
   // On phones, the top-right menu holds the tabs that are not in the bottom bar.
   { href: "/wishlist", label: "Wishlist", icon: Gift, mobile: false },
   // Settings sits in the profile menu at the bottom of the sidebar, and in the phone menu.

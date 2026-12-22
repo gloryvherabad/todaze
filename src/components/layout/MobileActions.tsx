@@ -2,40 +2,48 @@
 
 import { Suspense } from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Check, Ellipsis, List } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Ellipsis, List, Menu as HamburgerIcon } from "lucide-react";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { cn } from "@/lib/cn";
+import { DayIcon, MonthIcon, WeekIcon } from "./ViewIcons";
 
 type View = "day" | "week" | "month";
 
 /** The To do views, in the order they appear in the menu. */
-const VIEW_OPTIONS: { view: View; label: string; href: string }[] = [
-  { view: "day", label: "Today", href: "/today" },
-  { view: "week", label: "This week", href: "/today?view=week" },
-  { view: "month", label: "This month", href: "/today?view=month" },
-];
+const VIEW_OPTIONS = [
+  { view: "day", label: "Today", href: "/today", Icon: DayIcon },
+  { view: "week", label: "This week", href: "/today?view=week", Icon: WeekIcon },
+  { view: "month", label: "This month", href: "/today?view=month", Icon: MonthIcon },
+] as const;
 
 const iconButton =
   "inline-flex size-touch items-center justify-center rounded-full text-text-secondary hover:bg-hover hover:text-text";
 
-/**
- * Phone header, top right: a list icon (To do only, to pick Today, This week or
- * This month) and a link to the More page, which lists every tab. Both sit in a
- * pill on other tabs and bare on the To do tab.
- */
+/** Phone header on the tabs other than To do: a pill holding the link to the More page. */
 export function MobileActions() {
-  const pathname = usePathname();
-  const bare = pathname === "/today";
   return (
-    <div className={cn("inline-flex items-center rounded-full", !bare && "border border-border bg-surface")}>
-      {bare && (
-        <Suspense fallback={<ViewMenu current="day" />}>
-          <CurrentView />
-        </Suspense>
-      )}
+    <div className="inline-flex items-center rounded-full border border-border bg-surface">
       <MoreLink />
     </div>
+  );
+}
+
+/** Opens the More page, with every tab and Settings. The To do tab shows it as a hamburger. */
+export function MoreLink({ hamburger = false }: { hamburger?: boolean }) {
+  return (
+    <Link href="/more" aria-label="More" className={iconButton}>
+      {hamburger ? <HamburgerIcon className="size-5" aria-hidden /> : <Ellipsis className="size-5" aria-hidden />}
+    </Link>
+  );
+}
+
+/** To do tab, top right: the list icon that picks Today, This week or This month. */
+export function ViewPicker() {
+  return (
+    <Suspense fallback={<ViewMenu current="day" />}>
+      <CurrentView />
+    </Suspense>
   );
 }
 
@@ -49,8 +57,8 @@ function ViewMenu({ current }: { current: View }) {
   const router = useRouter();
   const items: MenuItem[] = VIEW_OPTIONS.map((o) => ({
     label: o.label,
-    // A check marks the open view; the same icon space is kept for the others.
-    icon: <Check className={cn("size-4", o.view !== current && "invisible")} aria-hidden />,
+    // The open view's icon is dark; the others are grey.
+    icon: <o.Icon className={cn("size-5", o.view === current ? "text-text" : "text-text-secondary")} />,
     onSelect: () => router.push(o.href),
   }));
   return (
@@ -62,14 +70,5 @@ function ViewMenu({ current }: { current: View }) {
         </button>
       )}
     />
-  );
-}
-
-/** Opens the More page, with every tab and Settings. */
-function MoreLink() {
-  return (
-    <Link href="/more" aria-label="More" className={iconButton}>
-      <Ellipsis className="size-5" aria-hidden />
-    </Link>
   );
 }
