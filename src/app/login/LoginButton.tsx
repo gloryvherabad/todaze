@@ -6,6 +6,9 @@ import { GoogleMark } from "@/components/ui/GoogleMark";
 import { createClient } from "@/lib/supabase/client";
 import { isNativeApp } from "@/lib/native";
 
+/** Always show Google's account list, even when only one account is signed in. */
+const CHOOSE_ACCOUNT = { prompt: "select_account" };
+
 export function LoginButton({ next }: { next?: string }) {
   const [loading, setLoading] = useState(false);
 
@@ -19,7 +22,11 @@ export function LoginButton({ next }: { next?: string }) {
       // in-app browser sheet; /auth/native sends the result back to the app.
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: `${window.location.origin}/auth/native${query}`, skipBrowserRedirect: true },
+        options: {
+          redirectTo: `${window.location.origin}/auth/native${query}`,
+          skipBrowserRedirect: true,
+          queryParams: CHOOSE_ACCOUNT,
+        },
       });
       if (error || !data.url) {
         setLoading(false);
@@ -40,6 +47,7 @@ export function LoginButton({ next }: { next?: string }) {
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/auth/callback${query}`,
+        queryParams: CHOOSE_ACCOUNT,
       },
     });
     if (error) {

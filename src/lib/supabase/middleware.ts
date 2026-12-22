@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isPendingAccount } from "@/lib/new-account";
 import { isSafePath } from "@/lib/safe-path";
 
 // /api/google/cron checks its own secret (Vercel Cron has no session).
@@ -90,6 +91,15 @@ export async function updateSession(request: NextRequest) {
     url.pathname = "/login";
     url.search = "";
     // Come back to the same page after signing in again.
+    if (path !== "/") url.searchParams.set("next", path + request.nextUrl.search);
+    return redirectWithCookies(url, response);
+  }
+
+  // Signed in with Google but hasn't said they want a todaze account: ask first.
+  if (isPendingAccount(user) && !isPublic && path !== "/welcome" && !path.startsWith("/api/")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/welcome";
+    url.search = "";
     if (path !== "/") url.searchParams.set("next", path + request.nextUrl.search);
     return redirectWithCookies(url, response);
   }

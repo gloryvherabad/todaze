@@ -19,6 +19,7 @@ import { StartScreen, type StartState } from "@/components/layout/StartScreen";
 import { createClient } from "@/lib/supabase/client";
 import { todayIn, type ISODate } from "@/lib/dates";
 import { readLocal } from "@/lib/local-store";
+import { isPendingAccount } from "@/lib/new-account";
 import { LocalDb } from "@/lib/offline/local-db";
 import { SyncEngine, type SyncStatus } from "@/lib/offline/sync";
 import type { Category, Habit, Profile, Project, Task } from "@/lib/types";
@@ -65,12 +66,13 @@ type Session = { supabase: SupabaseClient; db: LocalDb; sync: SyncEngine };
  * checked (its token may have expired), so the last person on this device is used.
  * Their changes are only ever sent with their own valid session.
  */
-async function whoIsSignedIn(supabase: SupabaseClient): Promise<{ id: string | null; signedOut: boolean }> {
+async function whoIsSignedIn(supabase: SupabaseClient): Promise<{ id: string | null; signedOut: boolean; pending?: boolean }> {
   const last = readLocal(USER_KEY);
   if (!navigator.onLine && last) return { id: last, signedOut: false };
   const slow = new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000));
   const res = await Promise.race([supabase.auth.getSession(), slow]);
-  if (res?.data.session) return { id: res.data.session.user.id, signedOut: false };
+  const user = res?.data.session?.user;
+  if (user) return { id: user.id, signedOut: false, pending: isPendingAccount(user) };
   // No session and no error: they're signed out. An error or no answer: we can't tell.
   if (res && !res.error) return { id: null, signedOut: true };
   return { id: last, signedOut: false };
@@ -94,8 +96,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
 
     void (async () => {
-      const { id, signedOut } = await whoIsSignedIn(supabase);
+      const { id, signedOut, pending } = await whoIsSignedIn(supabase);
       if (closed) return;
+      // Opened from a saved page before saying whether they want an account. The session
+      // on this device can be behind (answered on another one), so ask the server first.
+      if (pending && navigator.onLine) {
+        const { data: fresh } = await supabase.auth.getUser();
+        if (closed) return;
+        if (isPendingAccount(fresh.user)) return router.replace("/welcome");
+      }
       if (!id) {
         if (signedOut && navigator.onLine) toLogin();
         else setStart("offline");
