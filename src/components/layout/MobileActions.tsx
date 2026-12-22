@@ -20,14 +20,16 @@ const iconButton =
   "inline-flex size-touch items-center justify-center rounded-full text-text-secondary hover:bg-hover hover:text-text";
 
 /**
- * Phone header, top right: a pill with a list icon (To do only, to pick Today,
- * This week or This month) and a link to the More page, which lists every tab.
+ * Phone header, top right: a list icon (To do only, to pick Today, This week or
+ * This month) and a link to the More page, which lists every tab. Both sit in a
+ * pill on other tabs and bare on the To do tab.
  */
 export function MobileActions() {
   const pathname = usePathname();
+  const bare = pathname === "/today";
   return (
-    <div className="inline-flex items-center rounded-full border border-border bg-surface">
-      {pathname === "/today" && (
+    <div className={cn("inline-flex items-center rounded-full", !bare && "border border-border bg-surface")}>
+      {bare && (
         <Suspense fallback={<ViewMenu current="day" />}>
           <CurrentView />
         </Suspense>

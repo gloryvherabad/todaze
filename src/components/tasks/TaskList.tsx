@@ -391,6 +391,7 @@ export function TaskList({
             defaultCategoryId={defaultCategoryId}
             loadSuggestions={loadSuggestions}
             lists={inList ? undefined : projects}
+            dated={!!addTo}
             onCreate={async (title, categoryId, habitId, listId, date) => {
               await actions.create(title, date ?? addTo, categoryId, listId ?? null, habitId ?? null);
               // From the Inbox it goes straight to the list, so say where it went.

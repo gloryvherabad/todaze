@@ -1,8 +1,8 @@
 "use client";
 
 import { GroupOptions } from "@/components/categories/GroupOptions";
-import { useId, useRef, useState } from "react";
-import { ArrowUp, CalendarDays, ListChecks, Plus, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { CalendarDays, ListChecks, Plus } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { formatDate, isValidISODate, type ISODate } from "@/lib/dates";
 import { dotPaint } from "@/lib/categories";
@@ -31,6 +31,7 @@ export function TaskInput({
   defaultCategoryId = null,
   loadSuggestions,
   placeholder,
+  dated = false,
 }: {
   /** habitId is set when the task was picked from a habit, listId when a list was chosen. */
   /** date is the day picked with the Date chip (phones), when one was picked. */
@@ -48,6 +49,8 @@ export function TaskInput({
   defaultCategoryId?: string | null;
   loadSuggestions?: () => Promise<TaskSuggestion[]>;
   placeholder?: string;
+  /** The day is already set (the To do tab), so the Date chip is left out. */
+  dated?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
@@ -62,6 +65,7 @@ export function TaskInput({
   const [pickedDate, setPickedDate] = useState<ISODate | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const selectId = useId();
 
   const slash = useSlashMenu({ value, categories, habits, loadSuggestions });
@@ -144,6 +148,28 @@ export function TaskInput({
     requestAnimationFrame(() => buttonRef.current?.focus());
   };
 
+  // Clicking outside the card closes it, the same as Cancel. Clicks inside its
+  // dialogs don't count, since those open over the page.
+  const closeRef = useRef(close);
+  useEffect(() => {
+    closeRef.current = close;
+  });
+  useEffect(() => {
+    if (!open || addingCategory || addingList) return;
+    const onClick = (e: MouseEvent) => {
+      // A click on something already gone (such as the button that opened the card) doesn't count.
+      const target = e.target as Node;
+      if (!target.isConnected || !formRef.current) return;
+      if (!formRef.current.contains(target)) closeRef.current();
+    };
+    // Start listening after the click that opened the card has finished, so it can't close the card again.
+    const timer = window.setTimeout(() => document.addEventListener("click", onClick));
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("click", onClick);
+    };
+  }, [open, addingCategory, addingList]);
+
   if (!open) {
     return (
       <button
@@ -165,11 +191,12 @@ export function TaskInput({
   return (
     <>
       <form
+        ref={formRef}
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
         }}
-        className="relative rounded-lg border border-border-strong p-2 focus-within:border-primary max-md:rounded-2xl max-md:border-0 max-md:bg-surface max-md:p-4 max-md:shadow-popover"
+        className="relative rounded-lg border border-border-strong p-2 focus-within:border-primary max-md:rounded-lg max-md:border-0 max-md:bg-surface max-md:p-4 max-md:shadow-popover"
       >
         <input
           ref={inputRef}
@@ -178,7 +205,7 @@ export function TaskInput({
           aria-label="New task"
           value={value}
           maxLength={500}
-          placeholder={placeholder ?? (loadSuggestions ? "Task name, or / for a habit, group or saved task" : "Task name")}
+          placeholder={placeholder ?? "Type your task"}
           onChange={(e) => {
             // Typing "/work " picks the Work category and keeps only the task name.
             const prefixed = splitCategoryPrefix(e.target.value);
@@ -259,6 +286,7 @@ export function TaskInput({
           ) : (
             <span />
           )}
+          {!dated && (
           <label className="relative hidden h-9 shrink-0 items-center gap-1.5 rounded-full border border-border px-3 text-secondary text-text-secondary focus-within:border-primary hover:border-border-strong max-md:inline-flex">
             <CalendarDays className="size-4" aria-hidden />
             {pickedDate ? formatDate(pickedDate, { day: "numeric", month: "short" }) : "Date"}
@@ -270,26 +298,20 @@ export function TaskInput({
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
             />
           </label>
+          )}
           <div className="flex shrink-0 gap-2 max-md:ml-auto">
-            <button
-              type="button"
-              onClick={close}
-              aria-label="Cancel"
-              className="h-8 max-md:size-touch max-md:rounded-full max-md:border max-md:border-border-strong max-md:p-0 rounded-md px-3 text-secondary font-medium text-text hover:bg-hover"
-            >
-              <X className="size-4 md:hidden" aria-hidden />
-              <span className="max-md:sr-only">Cancel</span>
+            <button type="button" onClick={close} className="h-8 max-md:h-touch rounded-md px-3 text-secondary font-medium text-text hover:bg-hover">
+              Cancel
             </button>
             <button
               type="submit"
               disabled={!value.replace(/^\//, "").trim()}
               className={cn(
-                "h-8 max-md:size-touch max-md:rounded-full max-md:p-0 rounded-md bg-primary px-3 text-secondary font-medium text-on-primary hover:bg-primary-hover",
+                "h-8 max-md:h-touch rounded-md bg-primary px-3 text-secondary font-medium text-on-primary hover:bg-primary-hover",
                 "disabled:cursor-not-allowed disabled:opacity-40",
               )}
             >
-              <ArrowUp className="size-5 md:hidden" aria-hidden />
-              <span className="max-md:sr-only">Add task</span>
+              Add task
             </button>
           </div>
         </div>
