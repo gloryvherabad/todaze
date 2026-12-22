@@ -7,14 +7,13 @@ import { useRows } from "@/lib/use-rows";
 
 export type GroupPlace = "tasks" | "habits" | "recurring";
 
-type Place = "tasks" | "lists" | "habits" | "recurring";
+type Place = "lists" | "habits" | "recurring";
 
 /** The dropdown sections, in order. A group appears under each place it is used. */
 const SECTIONS: { key: Place; label: string }[] = [
-  { key: "tasks", label: "To do" },
-  { key: "lists", label: "List tasks" },
   { key: "habits", label: "Habits" },
   { key: "recurring", label: "Recurring tasks" },
+  { key: "lists", label: "Lists" },
 ];
 
 /** Which groups are used where. Groups are shared across the app. */
@@ -25,10 +24,8 @@ function useGroupUsage(): Record<Place, Set<string>> {
   return useMemo(() => {
     const ids = (rows: Array<{ category_id: string | null }>) =>
       new Set(rows.map((x) => x.category_id).filter((x): x is string => !!x));
-    const open = tasks.filter((t) => !t.deleted_at);
     return {
-      tasks: ids(open.filter((t) => !t.project_id)),
-      lists: ids(open.filter((t) => !!t.project_id)),
+      lists: ids(tasks.filter((t) => !t.deleted_at && !!t.project_id)),
       habits: ids(habits),
       recurring: ids(recurring),
     };
