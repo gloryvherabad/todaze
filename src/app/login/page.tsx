@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { isSafePath } from "@/lib/safe-path";
 import { LoginButton } from "./LoginButton";
+import { NativeAuthListener } from "./NativeAuthListener";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -9,6 +10,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
   return (
     <main className="flex min-h-dvh items-center justify-center px-4">
+      <NativeAuthListener />
       <div className="w-full max-w-sm text-center">
         <h1 className="text-title">todaze</h1>
         <p className="mt-2 text-body text-text-secondary">A calm place for today&apos;s tasks.</p>
