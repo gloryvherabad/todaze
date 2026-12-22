@@ -9,11 +9,12 @@ export type GroupPlace = "tasks" | "habits" | "recurring";
 
 type Place = "tasks" | "lists" | "habits" | "recurring";
 
-const PLACES: { key: Place; label: string }[] = [
+/** The dropdown sections, in order. A group appears under each place it is used. */
+const SECTIONS: { key: Place; label: string }[] = [
   { key: "tasks", label: "To do" },
-  { key: "lists", label: "Lists" },
+  { key: "lists", label: "List tasks" },
   { key: "habits", label: "Habits" },
-  { key: "recurring", label: "Recurring" },
+  { key: "recurring", label: "Recurring tasks" },
 ];
 
 /** Which groups are used where. Groups are shared across the app. */
@@ -35,29 +36,29 @@ function useGroupUsage(): Record<Place, Set<string>> {
 }
 
 /**
- * The group <option>s for a dropdown. Each says where the group is used,
- * e.g. "Home · To do, Habits", or "Home · Not used yet".
+ * The groups for a dropdown, under the places they are used (a group used in To do
+ * and Habits appears in both). Groups that are not used yet go under "Not used yet".
  */
-export function GroupOptions({
-  categories,
-  selected,
-}: {
-  categories: Category[];
-  place?: GroupPlace;
-  /** The picked group shows just its name, so the closed dropdown stays short. */
-  selected?: string | null;
-}) {
+export function GroupOptions({ categories }: { categories: Category[]; place?: GroupPlace }) {
   const usage = useGroupUsage();
+  const sections = SECTIONS.map(({ key, label }) => ({
+    label,
+    items: categories.filter((c) => usage[key].has(c.id)),
+  }));
+  const unused = categories.filter((c) => !SECTIONS.some(({ key }) => usage[key].has(c.id)));
   return (
     <>
-      {categories.map((c) => {
-        const where = PLACES.filter((p) => usage[p.key].has(c.id)).map((p) => p.label);
-        return (
-          <option key={c.id} value={c.id}>
-            {c.id === selected ? c.name : `${c.name} · ${where.length ? where.join(", ") : "Not used yet"}`}
-          </option>
-        );
-      })}
+      {[...sections, { label: "Not used yet", items: unused }]
+        .filter((section) => section.items.length > 0)
+        .map(({ label, items }) => (
+          <optgroup key={label} label={label}>
+            {items.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </optgroup>
+        ))}
     </>
   );
 }

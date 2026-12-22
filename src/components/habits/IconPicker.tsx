@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { cn } from "@/lib/cn";
+import { lastCharacter } from "@/lib/emoji";
 
 /** Icons a habit can have. Each is an emoji with a name for screen readers. */
 const HABIT_ICONS: Array<{ icon: string; label: string }> = [
@@ -37,7 +38,9 @@ const HABIT_ICONS: Array<{ icon: string; label: string }> = [
   { icon: "🎬", label: "Film" },
 ];
 
-/** A grid of icons. Click the selected one again to clear it. */
+const PRESETS = new Set(HABIT_ICONS.map(({ icon }) => icon));
+
+/** A grid of icons, plus a field for any emoji of the user's own. Click the selected one again to clear it. */
 export function IconPicker({
   value,
   onChange,
@@ -48,6 +51,9 @@ export function IconPicker({
   className?: string;
 }) {
   const labelId = useId();
+  const customId = useId();
+  // Shows the user's own icon in the field, unless it is one of the presets.
+  const custom = value !== null && !PRESETS.has(value) ? value : "";
   return (
     <div className={className}>
       <p className="text-label text-text-secondary" id={labelId}>
@@ -74,6 +80,20 @@ export function IconPicker({
             </button>
           );
         })}
+      </div>
+      <div className="mt-3 flex items-center gap-3">
+        <label htmlFor={customId} className="text-label text-text-secondary">
+          Your own
+        </label>
+        <input
+          id={customId}
+          type="text"
+          autoComplete="off"
+          value={custom}
+          onChange={(e) => onChange(lastCharacter(e.target.value))}
+          placeholder="Any emoji"
+          className="h-10 max-md:h-touch w-24 rounded-md border border-border-strong bg-bg px-2 text-center text-2xl placeholder:text-base placeholder:text-text-disabled focus:border-primary focus:outline-none"
+        />
       </div>
     </div>
   );

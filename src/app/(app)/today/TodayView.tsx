@@ -280,7 +280,7 @@ function PeriodBar({ title, extra, actions }: { title: ReactNode; extra?: ReactN
         <h1 className="text-title">{title}</h1>
         {extra}
       </div>
-      <div className="relative sm:shrink-0">{actions}</div>
+      <div className="relative max-md:hidden sm:shrink-0">{actions}</div>
     </div>
   );
 }

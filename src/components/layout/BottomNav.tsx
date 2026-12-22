@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { NAV_ITEMS } from "./nav";
 
-/** Mobile navigation. Settings lives in the mobile header instead. */
+/** Mobile navigation. Settings and Wishlist are in the menu at the top right. */
 export function BottomNav() {
   const pathname = usePathname();
 

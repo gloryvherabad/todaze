@@ -2,8 +2,9 @@
 
 import { GroupOptions } from "@/components/categories/GroupOptions";
 import { useId, useRef, useState } from "react";
-import { ListChecks, Plus } from "lucide-react";
+import { ArrowUp, CalendarDays, ListChecks, Plus, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { formatDate, isValidISODate, type ISODate } from "@/lib/dates";
 import { dotPaint } from "@/lib/categories";
 import type { Category, Habit, Project } from "@/lib/types";
 import { ADD_CATEGORY, NewCategoryDialog } from "@/components/categories/NewCategoryDialog";
@@ -32,7 +33,14 @@ export function TaskInput({
   placeholder,
 }: {
   /** habitId is set when the task was picked from a habit, listId when a list was chosen. */
-  onCreate: (title: string, categoryId: string | null, habitId?: string, listId?: string) => void | Promise<void>;
+  /** date is the day picked with the Date chip (phones), when one was picked. */
+  onCreate: (
+    title: string,
+    categoryId: string | null,
+    habitId?: string,
+    listId?: string,
+    date?: ISODate | null,
+  ) => void | Promise<void>;
   categories?: Category[];
   habits?: Habit[];
   /** Lists the task can go in. Leave out to offer groups only. */
@@ -50,6 +58,8 @@ export function TaskInput({
   const [addingList, setAddingList] = useState(false);
   // True when the category was filled in by a "/" suggestion, so it applies to that task only.
   const [categoryFromSuggestion, setCategoryFromSuggestion] = useState(false);
+  // The Date chip (phones): a day for the new tasks, or null for the list's own day.
+  const [pickedDate, setPickedDate] = useState<ISODate | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const selectId = useId();
@@ -100,7 +110,7 @@ export function TaskInput({
       setCategoryId(defaultCategoryId);
       setCategoryFromSuggestion(false);
     }
-    await onCreate(title, chosenCategory, undefined, prefixed ? undefined : (list?.id ?? undefined));
+    await onCreate(title, chosenCategory, undefined, prefixed ? undefined : (list?.id ?? undefined), pickedDate);
     inputRef.current?.focus();
   };
 
@@ -159,7 +169,7 @@ export function TaskInput({
           e.preventDefault();
           void submit();
         }}
-        className="relative rounded-lg border border-border-strong p-2 focus-within:border-primary"
+        className="relative rounded-lg border border-border-strong p-2 focus-within:border-primary max-md:rounded-2xl max-md:border-0 max-md:bg-surface max-md:p-4 max-md:shadow-popover"
       >
         <input
           ref={inputRef}
@@ -199,7 +209,7 @@ export function TaskInput({
           emptyHint={(text) => `Nothing matches. Press Enter to add “${text}”.`}
         />
 
-        <div className="mt-2 flex items-center justify-between gap-2">
+        <div className="mt-2 flex items-center justify-between gap-2 max-md:justify-start">
           {categories.length > 0 || lists ? (
             <div className="relative flex min-w-0 items-center">
               <label htmlFor={selectId} className="sr-only">
@@ -229,52 +239,57 @@ export function TaskInput({
                   setListId(null);
                   setCategoryFromSuggestion(false);
                 }}
-                className="h-8 max-w-44 min-w-0 truncate rounded-md border border-border bg-bg pr-2 pl-6 text-secondary text-text-secondary hover:border-border-strong focus:border-primary focus:outline-none"
+                className="h-8 max-w-44 min-w-0 truncate rounded-md border border-border bg-bg pr-2 pl-6 text-secondary text-text-secondary hover:border-border-strong focus:border-primary focus:outline-none max-md:h-9 max-md:rounded-full"
               >
                 <option value="">{lists ? "No group or list" : "No group"}</option>
-                {lists ? (
-                  <>
-                    <optgroup label="Groups">
-                      <GroupOptions categories={categories} place={"tasks"} selected={categoryId} />
-                      <option value={ADD_CATEGORY}>+ Add group</option>
-                    </optgroup>
-                    <optgroup label="Lists">
-                      {lists.map((l) => (
-                        <option key={l.id} value={LIST + l.id}>
-                          {l.name}
-                        </option>
-                      ))}
-                      <option value={ADD_LIST}>+ Add list</option>
-                    </optgroup>
-                  </>
-                ) : (
-                  <>
-                    <GroupOptions categories={categories} place={"tasks"} selected={categoryId} />
-                    <option value={ADD_CATEGORY}>+ Add group</option>
-                  </>
+                <GroupOptions categories={categories} place={"tasks"} />
+                <option value={ADD_CATEGORY}>+ Add group</option>
+                {lists && (
+                  <optgroup label="Lists">
+                    {lists.map((l) => (
+                      <option key={l.id} value={LIST + l.id}>
+                        {l.name}
+                      </option>
+                    ))}
+                    <option value={ADD_LIST}>+ Add list</option>
+                  </optgroup>
                 )}
               </select>
             </div>
           ) : (
             <span />
           )}
-          <div className="flex shrink-0 gap-2">
+          <label className="relative hidden h-9 shrink-0 items-center gap-1.5 rounded-full border border-border px-3 text-secondary text-text-secondary focus-within:border-primary hover:border-border-strong max-md:inline-flex">
+            <CalendarDays className="size-4" aria-hidden />
+            {pickedDate ? formatDate(pickedDate, { day: "numeric", month: "short" }) : "Date"}
+            <input
+              type="date"
+              aria-label="Date"
+              value={pickedDate ?? ""}
+              onChange={(e) => setPickedDate(isValidISODate(e.target.value) ? e.target.value : null)}
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            />
+          </label>
+          <div className="flex shrink-0 gap-2 max-md:ml-auto">
             <button
               type="button"
               onClick={close}
-              className="h-8 max-md:h-touch rounded-md px-3 text-secondary font-medium text-text hover:bg-hover"
+              aria-label="Cancel"
+              className="h-8 max-md:size-touch max-md:rounded-full max-md:border max-md:border-border-strong max-md:p-0 rounded-md px-3 text-secondary font-medium text-text hover:bg-hover"
             >
-              Cancel
+              <X className="size-4 md:hidden" aria-hidden />
+              <span className="max-md:sr-only">Cancel</span>
             </button>
             <button
               type="submit"
               disabled={!value.replace(/^\//, "").trim()}
               className={cn(
-                "h-8 max-md:h-touch rounded-md bg-primary px-3 text-secondary font-medium text-on-primary hover:bg-primary-hover",
+                "h-8 max-md:size-touch max-md:rounded-full max-md:p-0 rounded-md bg-primary px-3 text-secondary font-medium text-on-primary hover:bg-primary-hover",
                 "disabled:cursor-not-allowed disabled:opacity-40",
               )}
             >
-              Add task
+              <ArrowUp className="size-5 md:hidden" aria-hidden />
+              <span className="max-md:sr-only">Add task</span>
             </button>
           </div>
         </div>

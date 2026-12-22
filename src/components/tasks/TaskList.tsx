@@ -391,8 +391,8 @@ export function TaskList({
             defaultCategoryId={defaultCategoryId}
             loadSuggestions={loadSuggestions}
             lists={inList ? undefined : projects}
-            onCreate={async (title, categoryId, habitId, listId) => {
-              await actions.create(title, addTo, categoryId, listId ?? null, habitId ?? null);
+            onCreate={async (title, categoryId, habitId, listId, date) => {
+              await actions.create(title, date ?? addTo, categoryId, listId ?? null, habitId ?? null);
               // From the Inbox it goes straight to the list, so say where it went.
               const list = addTo === null && projects.find((p) => p.id === listId);
               if (list)
