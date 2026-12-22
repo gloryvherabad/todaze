@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Ellipsis, ImageOff, ListChecks, Pencil, Plus } from "lucide-react";
+import { Ellipsis, ImageOff, ListChecks, Pencil, Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { TaskListSkeleton } from "@/components/tasks/TaskListSkeleton";
 import { Button } from "@/components/ui/Button";
@@ -22,6 +22,15 @@ const formatShort = (iso: string) =>
   new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(
     new Date(`${iso}T00:00:00Z`),
   );
+
+/** A due date, without the year when it is this year, so the row stays short. */
+const formatDue = (iso: string, today: string) =>
+  new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    ...(iso.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }),
+    timeZone: "UTC",
+  }).format(new Date(`${iso}T00:00:00Z`));
 
 type Counts = Record<string, { open: number; done: number }>;
 
@@ -92,7 +101,7 @@ export function ProjectsView() {
           }
         />
       ) : (
-        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {projects.map((p) => {
             const c = counts[p.id] ?? { open: 0, done: 0 };
             const total = c.open + c.done;
@@ -102,52 +111,34 @@ export function ProjectsView() {
               <li key={p.id} className="relative">
                 <Link
                   href={`/projects/${p.id}`}
-                  className="flex h-full flex-col rounded-2xl border border-border bg-bg p-3 hover:bg-hover"
+                  className="flex items-center gap-3 rounded-2xl border border-border bg-bg p-2.5 pr-12 hover:bg-hover"
                 >
-                  <div className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl bg-hover text-text-secondary">
+                  <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-hover text-text-secondary">
                     <Cover url={p.image_url} />
                   </div>
-                  <h2 className="mt-4 line-clamp-2 text-subheading break-words">{p.name}</h2>
-                  <p className={cn("mt-0.5 flex items-center gap-1 text-secondary text-text-secondary", left?.overdue && "text-error")}>
-                    {p.target_date && left ? (
-                      <>
-                        <CalendarDays className="size-3.5 shrink-0" aria-hidden />
-                        <span className="truncate">
-                          Target {formatShort(p.target_date)}
-                        </span>
-                      </>
-                    ) : (
-                      <span className="truncate">Created {formatShort(dateIn(p.created_at, profile.timezone))}</span>
-                    )}
-                  </p>
-                  <div className="mt-3 flex items-center gap-2">
-                    <div
-                      role="progressbar"
-                      aria-label={`${p.name} progress`}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={pct}
-                      className="h-2 flex-1 overflow-hidden rounded-full bg-hover"
-                    >
-                      <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate text-subheading">{p.name}</h2>
+                    <p className={cn("mt-0.5 truncate text-secondary text-text-secondary", left?.overdue && "text-error")}>
+                      {p.target_date && left
+                        ? `Due ${formatDue(p.target_date, today)} · ${left.text}`
+                        : `Created ${formatShort(dateIn(p.created_at, profile.timezone))}`}
+                    </p>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div
+                        role="progressbar"
+                        aria-label={`${p.name} progress`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={pct}
+                        className="h-1.5 flex-1 overflow-hidden rounded-full bg-hover"
+                      >
+                        <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+                      </div>
+                      <span className="w-9 shrink-0 text-right text-secondary text-text-secondary">{pct}%</span>
                     </div>
-                    <span className="w-9 shrink-0 text-right text-secondary text-text-secondary">{pct}%</span>
                   </div>
-                  <p className="mt-2 text-secondary text-text-secondary">
-                    {total} {total === 1 ? "task" : "tasks"} · {c.done} done
-                  </p>
                 </Link>
-                {left && (
-                  <span
-                    className={cn(
-                      "pointer-events-none absolute left-5 top-5 rounded-full bg-white px-3 py-1 text-secondary font-medium shadow-sm",
-                      left.overdue ? "text-error" : "text-text",
-                    )}
-                  >
-                    {left.text}
-                  </span>
-                )}
-                <div className="absolute right-5 top-5">
+                <div className="absolute right-2 top-1/2 -translate-y-1/2">
                   <Menu
                     items={[
                       { label: "Edit list", icon: <Pencil className="size-4" />, onSelect: () => setEditing(p) },
@@ -160,10 +151,7 @@ export function ProjectsView() {
                         {...t}
                         type="button"
                         aria-label={`Actions for ${p.name}`}
-                        className={cn(
-                          "relative tap inline-flex size-9 items-center justify-center rounded-full",
-                          p.image_url ? "text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)] hover:bg-black/25" : "text-text-secondary hover:bg-active",
-                        )}
+                        className="relative tap inline-flex size-9 items-center justify-center rounded-full text-text-secondary hover:bg-active"
                       >
                         <Ellipsis className="size-4" aria-hidden />
                       </button>
@@ -189,7 +177,7 @@ export function ProjectsView() {
 
 function Cover({ url }: { url: string | null | undefined }) {
   const src = useImageUrl(url);
-  if (!src) return <ListChecks className="size-8" aria-hidden />;
+  if (!src) return <ListChecks className="size-6" aria-hidden />;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt="" className="size-full object-cover" />;
 }
