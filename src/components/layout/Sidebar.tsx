@@ -23,7 +23,7 @@ export function Sidebar() {
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const linkClass = (active: boolean) =>
     cn(
-      "flex h-10 items-center gap-3 rounded-md px-2.5 text-body transition-colors duration-150 ease-out",
+      "flex h-10 pointer-coarse:h-touch items-center gap-3 rounded-md px-2.5 text-body transition-colors duration-150 ease-out",
       "max-lg:justify-center",
       active ? "bg-active font-medium text-text" : "text-text-secondary hover:bg-hover hover:text-text",
     );

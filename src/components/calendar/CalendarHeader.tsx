@@ -14,7 +14,7 @@ const VIEWS: Array<[CalendarViewName, string]> = [
 /** Day / Week / Month switcher. */
 export function ViewSwitch({ view, onChange }: { view: CalendarViewName; onChange: (v: CalendarViewName) => void }) {
   return (
-    <div role="group" aria-label="View" className="flex rounded-md border border-border p-0.5">
+    <div role="group" aria-label="View" className="flex rounded-md border border-border p-0.5 max-sm:w-full">
       {VIEWS.map(([v, text]) => (
         <button
           key={v}
@@ -22,7 +22,7 @@ export function ViewSwitch({ view, onChange }: { view: CalendarViewName; onChang
           aria-pressed={view === v}
           onClick={() => onChange(v)}
           className={cn(
-            "h-9 rounded-sm px-3 text-secondary font-medium sm:h-8",
+            "relative tap h-9 flex-1 rounded-sm px-3 text-secondary font-medium sm:h-8",
             view === v ? "bg-primary text-on-primary" : "text-text-secondary hover:bg-hover hover:text-text",
           )}
         >
@@ -33,7 +33,7 @@ export function ViewSwitch({ view, onChange }: { view: CalendarViewName; onChang
   );
 }
 
-const navButton = "inline-flex size-9 items-center justify-center text-text-secondary hover:bg-hover hover:text-text";
+const navButton = "relative tap inline-flex size-9 items-center justify-center text-text-secondary hover:bg-hover hover:text-text";
 
 /** Previous / Today / Next for the week and month views, with optional year jumps. */
 export function CalendarNav({

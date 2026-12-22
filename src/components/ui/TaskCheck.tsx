@@ -34,7 +34,7 @@ export function TaskCheck({
         "group/check relative inline-flex shrink-0 items-center justify-center rounded-full border",
         size === "sm" ? "size-[17px]" : "size-5",
         "transition-colors duration-150 ease-out",
-        "after:absolute after:-inset-3 after:content-['']", // 44px hit area
+        "after:absolute after:top-1/2 after:left-1/2 after:size-touch after:-translate-1/2 after:content-['']", // 44px hit area
         tinted
           ? checked
             ? "border-[var(--ink)] bg-[var(--ink)] text-white"

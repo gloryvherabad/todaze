@@ -22,7 +22,7 @@ export const SearchInput = forwardRef<
         value={value}
         onChange={(e) => onValueChange(e.target.value)}
         className={cn(
-          "h-10 w-full rounded-md border border-border bg-bg pr-9 pl-9 text-body",
+          "h-10 w-full rounded-md border border-border bg-bg pr-9 pl-9 text-body max-md:h-touch",
           "placeholder:text-text-disabled hover:border-border-strong focus:border-primary focus:outline-none",
           "[&::-webkit-search-cancel-button]:hidden",
         )}
@@ -33,7 +33,7 @@ export const SearchInput = forwardRef<
           type="button"
           aria-label="Clear search"
           onClick={() => onValueChange("")}
-          className="absolute right-2 inline-flex size-6 items-center justify-center rounded-sm text-text-secondary hover:bg-hover hover:text-text"
+          className="absolute tap right-2 inline-flex size-6 items-center justify-center rounded-sm text-text-secondary hover:bg-hover hover:text-text"
         >
           <X className="size-4" aria-hidden />
         </button>

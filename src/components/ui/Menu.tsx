@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export type MenuItem = {
@@ -34,6 +34,8 @@ export function Menu({
   side?: "top" | "bottom";
 }) {
   const [open, setOpen] = useState(false);
+  // Opens upwards when there's no room below, e.g. for the last task on a phone.
+  const [above, setAbove] = useState(side === "top");
   const id = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -42,6 +44,16 @@ export function Menu({
     setOpen(false);
     if (restoreFocus) triggerRef.current?.focus();
   };
+
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    const button = triggerRef.current?.getBoundingClientRect();
+    if (!open || side === "top" || !menu || !button) return;
+    const nav = document.querySelector("[data-bottom-nav]")?.getBoundingClientRect();
+    const floor = nav && nav.height > 0 ? nav.top : window.innerHeight;
+    const height = menu.offsetHeight + 4;
+    setAbove(button.bottom + height > floor && button.top - height > 0);
+  }, [open, side]);
 
   useEffect(() => {
     if (!open) return;
@@ -91,7 +103,7 @@ export function Menu({
           onKeyDown={onKeyDown}
           className={cn(
             "absolute z-40 min-w-44 rounded-lg bg-bg p-1 shadow-popover",
-            side === "top" ? "bottom-full mb-1" : "top-full mt-1",
+            above ? "bottom-full mb-1" : "top-full mt-1",
             align === "end" ? "right-0" : "left-0",
           )}
         >
@@ -106,7 +118,7 @@ export function Menu({
                 item.onSelect();
               }}
               className={cn(
-                "flex min-h-9 w-full items-center gap-2 rounded-sm px-2 text-left text-body",
+                "flex min-h-9 pointer-coarse:min-h-touch w-full items-center gap-2 rounded-sm px-2 text-left text-body",
                 "hover:bg-hover focus-visible:bg-hover focus-visible:outline-none",
                 "disabled:cursor-not-allowed disabled:text-text-disabled",
                 item.destructive ? "text-error" : "text-text",

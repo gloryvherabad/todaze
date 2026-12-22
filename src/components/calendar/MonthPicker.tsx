@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import { addDays, addMonths, dayOfWeek, endOfMonth, formatDate, startOfMonth, type ISODate } from "@/lib/dates";
 
 const navButton =
-  "inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text";
+  "relative tap inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text";
 
 /**
  * "December 2026" under the month view's title, which opens a drop-down month calendar. Step through months with the
@@ -64,7 +64,7 @@ export function MonthPicker({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="-ml-2 inline-flex h-8 items-center gap-2 rounded-md px-2 text-left hover:bg-hover hover:text-text"
+        className="relative tap -ml-2 inline-flex h-8 items-center gap-2 rounded-md px-2 text-left hover:bg-hover hover:text-text"
       >
         {formatDate(date, { month: "long", year: "numeric" })}
         <ChevronDown className={cn("size-4 text-text-secondary transition-transform", open && "rotate-180")} aria-hidden />
@@ -122,7 +122,7 @@ export function MonthPicker({
                     setOpen(false);
                   }}
                   className={cn(
-                    "mx-auto inline-flex size-9 items-center justify-center rounded-full text-body",
+                    "relative tap mx-auto inline-flex size-9 items-center justify-center rounded-full text-body",
                     isToday
                       ? "bg-primary font-semibold text-on-primary"
                       : cn("hover:bg-hover", d < today ? "text-text-disabled" : "text-text"),

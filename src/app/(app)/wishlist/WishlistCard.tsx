@@ -120,7 +120,7 @@ export function WishlistCard({
               href={item.product_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-w-0 items-center gap-1 text-secondary font-medium text-text underline-offset-2 hover:underline"
+              className="relative tap inline-flex min-w-0 items-center gap-1 text-secondary font-medium text-text underline-offset-2 hover:underline"
             >
               <ExternalLink className="size-3.5 shrink-0" aria-hidden />
               <span className="truncate">{host ? `View on ${host}` : "View product"}</span>

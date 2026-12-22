@@ -40,7 +40,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-bottom-nav)+1rem)] z-50 flex flex-col items-center gap-2 px-4 md:bottom-6"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-bottom-nav)+env(safe-area-inset-bottom)+1rem)] z-50 flex flex-col items-center gap-2 px-4 md:bottom-6"
       >
         {toasts.map((t) => (
           <div
@@ -59,7 +59,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   t.action!.onClick();
                   dismiss(t.id);
                 }}
-                className="rounded-sm px-2 py-1 font-semibold underline-offset-2 hover:underline"
+                className="relative tap rounded-sm px-2 py-1 font-semibold underline-offset-2 hover:underline"
               >
                 {t.action.label}
               </button>
@@ -68,7 +68,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               type="button"
               aria-label="Dismiss"
               onClick={() => dismiss(t.id)}
-              className="inline-flex size-6 items-center justify-center rounded-sm opacity-70 hover:opacity-100"
+              className="relative tap inline-flex size-6 items-center justify-center rounded-sm opacity-70 hover:opacity-100"
             >
               <X className="size-4" aria-hidden />
             </button>

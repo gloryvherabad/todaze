@@ -48,7 +48,7 @@ export function Dialog({
         </div>
         {description && <p className="mt-1 text-secondary text-text-secondary">{description}</p>}
         {children && <div className="mt-4">{children}</div>}
-        {footer && <div className="mt-5 flex justify-end gap-2">{footer}</div>}
+        {footer && <div className="mt-5 flex flex-wrap justify-end gap-2">{footer}</div>}
       </div>
     </dialog>
   );

@@ -98,6 +98,8 @@
   html {
     color-scheme: light;
     -webkit-text-size-adjust: 100%;
+    /* No zoom on a double tap. Pinching to zoom still works. */
+    touch-action: manipulation;
   }
 
   body {
@@ -116,6 +118,39 @@
 
   ::selection {
     background: var(--color-active);
+  }
+}
+
+/*
+ * iPhones zoom the page in when a field with text under 16px is tapped, and stay
+ * zoomed. Outside any layer, so it also wins over text size classes on a field.
+ */
+@media (max-width: 767.98px), (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+  select {
+    min-height: var(--spacing-touch);
+  }
+}
+
+/*
+ * Gives a control that looks smaller a 44px tap area on touch screens, without
+ * changing its size. The element has to be positioned (relative or absolute).
+ */
+@utility tap {
+  @media (pointer: coarse) {
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, var(--spacing-touch));
+      height: max(100%, var(--spacing-touch));
+      translate: -50% -50%;
+    }
   }
 }
 

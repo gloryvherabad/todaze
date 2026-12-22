@@ -69,7 +69,7 @@ export function ProjectView({ id }: { id: string }) {
   const back = (
     <Link
       href="/projects"
-      className="mb-4 inline-flex items-center gap-1 text-secondary text-text-secondary hover:text-text"
+      className="relative tap mb-4 inline-flex items-center gap-1 text-secondary text-text-secondary hover:text-text"
     >
       <ChevronLeft className="size-4" aria-hidden />
       My Lists
@@ -103,7 +103,7 @@ export function ProjectView({ id }: { id: string }) {
                   {...p}
                   type="button"
                   aria-label="List actions"
-                  className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
+                  className="relative tap inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
                 >
                   <Ellipsis className="size-4" aria-hidden />
                 </button>

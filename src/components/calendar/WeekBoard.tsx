@@ -93,18 +93,21 @@ export function WeekBoard({
                         className={cn("flex items-start gap-1.5 rounded-md p-1.5", c ? "tone-chip" : "bg-surface")}
                         style={c ? tonePaint(c.color) : undefined}
                       >
-                        <TaskCheck
-                          checked={t.is_completed}
-                          onChange={(v) => void actions.update(t, { is_completed: v })}
-                          label={t.title}
-                          size="sm"
-                          tinted={!!c}
-                        />
+                        {/* Taller rows where the days are stacked, so tasks are easy to tap. */}
+                        <span className="inline-flex max-lg:pt-1.5">
+                          <TaskCheck
+                            checked={t.is_completed}
+                            onChange={(v) => void actions.update(t, { is_completed: v })}
+                            label={t.title}
+                            size="sm"
+                            tinted={!!c}
+                          />
+                        </span>
                         <button
                           type="button"
                           onClick={() => onOpenDay(d)}
                           className={cn(
-                            "min-w-0 flex-1 text-left text-secondary break-words",
+                            "relative tap min-w-0 flex-1 text-left text-secondary break-words max-lg:py-1.5",
                             t.is_completed
                               ? cn(c ? "opacity-60" : "text-text-disabled", d >= today && "line-through")
                               : !c && "text-text",
@@ -183,7 +186,7 @@ function AddTask({
         type="button"
         onClick={() => setOpen(true)}
         className={cn(
-          "mt-1 flex w-full items-center gap-1.5 rounded-md p-1.5 text-secondary text-text-secondary hover:bg-hover hover:text-text",
+          "mt-1 flex w-full items-center gap-1.5 rounded-md p-1.5 max-lg:min-h-touch text-secondary text-text-secondary hover:bg-hover hover:text-text",
           "pointer-fine:opacity-0 pointer-fine:group-hover/day:opacity-100 pointer-fine:focus-visible:opacity-100",
         )}
       >

@@ -186,7 +186,7 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
               {...p}
               type="button"
               aria-label={`Actions for group "${group.name}"`}
-              className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
+              className="relative tap inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
             >
               <Ellipsis className="size-4" aria-hidden />
             </button>
@@ -284,9 +284,10 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
             <Link
               href={overviewHref(h)}
               title="View its history"
-              className="min-w-0 flex-1 truncate text-body underline-offset-2 hover:underline"
+              className="flex min-h-touch min-w-0 flex-1 items-center py-1.5 text-body underline-offset-2 hover:underline"
             >
-              {h.title}
+              {/* Long names wrap on phones, where there's less room beside the buttons. */}
+              <span className="min-w-0 break-words md:truncate">{h.title}</span>
             </Link>
             <IconButton
               label="Done today"
@@ -314,7 +315,7 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
                   {...p}
                   type="button"
                   aria-label={`Actions for habit "${h.title}"`}
-                  className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
+                  className="relative tap inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
                 >
                   <Ellipsis className="size-4" aria-hidden />
                 </button>
@@ -338,7 +339,7 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
           <>
             <Link
               href="/habits/overview"
-              className="inline-flex h-8 items-center gap-2 rounded-md border border-border-strong bg-bg px-3 text-secondary font-medium whitespace-nowrap hover:bg-hover"
+              className="relative tap inline-flex h-8 items-center gap-2 rounded-md border border-border-strong bg-bg px-3 text-secondary font-medium whitespace-nowrap hover:bg-hover"
             >
               <ChartNoAxesColumn className="size-4" aria-hidden />
               <span className="max-sm:sr-only">View overview</span>

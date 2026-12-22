@@ -90,7 +90,7 @@ export function RecurringTaskFormDialog({
               setTitle(e.target.value);
               if (error) setError(null);
             }}
-            className="mt-1 h-10 w-full rounded-md border border-border-strong bg-bg px-3 text-body focus:border-primary focus:outline-none aria-invalid:border-error"
+            className="mt-1 h-10 max-md:h-touch w-full rounded-md border border-border-strong bg-bg px-3 text-body focus:border-primary focus:outline-none aria-invalid:border-error"
           />
           {error && (
             <p id={errorId} role="alert" className="mt-1 text-secondary text-error">
@@ -108,7 +108,7 @@ export function RecurringTaskFormDialog({
               if (e.target.value === ADD_CATEGORY) setAddingCategory(true);
               else setCategoryId(e.target.value || null);
             }}
-            className="mt-1 h-10 w-full rounded-md border border-border-strong bg-bg px-3 text-body focus:border-primary focus:outline-none"
+            className="mt-1 h-10 max-md:h-touch w-full rounded-md border border-border-strong bg-bg px-3 text-body focus:border-primary focus:outline-none"
           >
             <option value="">No group</option>
             <GroupOptions categories={categories} place={"recurring"} selected={categoryId} />

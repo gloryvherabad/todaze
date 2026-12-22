@@ -10,7 +10,7 @@ import type { Task } from "@/lib/types";
 import type { TaskPatch } from "@/lib/use-tasks";
 
 const inputClass =
-  "mt-1 h-10 w-full rounded-md border border-border-strong bg-bg px-3 text-body focus:border-primary focus:outline-none aria-invalid:border-error";
+  "mt-1 h-10 max-md:h-touch w-full rounded-md border border-border-strong bg-bg px-3 text-body focus:border-primary focus:outline-none aria-invalid:border-error";
 const hhmm = (t: string | null | undefined) => (t ? t.slice(0, 5) : "");
 
 /**

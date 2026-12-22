@@ -74,7 +74,7 @@ export function RescheduleDialog({
         type="date"
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        className="mt-1 h-10 w-full rounded-md border border-border-strong bg-bg px-3 text-body focus:border-primary focus:outline-none"
+        className="mt-1 h-10 max-md:h-touch w-full rounded-md border border-border-strong bg-bg px-3 text-body focus:border-primary focus:outline-none"
       />
     </Dialog>
   );

@@ -85,16 +85,17 @@ export function MonthHeatmap({ month, today, weekStartsOn, levelOf, onToggle, de
         type="button"
         onClick={onOpen}
         aria-label={`Open ${formatDate(month, { month: "long" })}`}
-        className="w-8 shrink-0 rounded-sm text-left text-label text-text-secondary hover:text-text"
+        className="relative tap w-8 shrink-0 rounded-sm text-left text-label text-text-secondary hover:text-text"
       >
         {formatDate(month, { month: "short" }).slice(0, 3)}
       </button>
-      <div role="group" aria-label={formatDate(month, { month: "long", year: "numeric" })} className="grid grid-cols-7 gap-1">
+      <div role="group" aria-label={formatDate(month, { month: "long", year: "numeric" })} // Squares are 14px, and shrink when the column is narrower than that.
+        className="grid min-w-0 max-w-[7.625rem] flex-1 grid-cols-7 gap-1">
         {cells(month, weekStartsOn).map((d, i) =>
           d ? (
-            <Day key={d} date={d} today={today} level={levelOf(d)} onToggle={onToggle} detail={describe?.(d)} className="size-3.5 rounded-[4px]" />
+            <Day key={d} date={d} today={today} level={levelOf(d)} onToggle={onToggle} detail={describe?.(d)} className="aspect-square w-full rounded-[4px]" />
           ) : (
-            <span key={`pad-${i}`} className="size-3.5" aria-hidden />
+            <span key={`pad-${i}`} aria-hidden />
           ),
         )}
       </div>
@@ -109,7 +110,7 @@ export function MonthHeatmapLarge({ month, today, weekStartsOn, levelOf, onToggl
     formatDate(addDays("1970-01-04", (i + weekStartsOn) % 7), { weekday: "narrow" }),
   );
   return (
-    <div className="grid w-fit grid-cols-7 gap-1.5 sm:gap-2">
+    <div className="grid w-full max-w-[22.25rem] grid-cols-7 gap-1.5 sm:gap-2">
       {weekdays.map((w, i) => (
         <span key={i} aria-hidden className="text-center text-label text-text-secondary">
           {w}
@@ -125,7 +126,7 @@ export function MonthHeatmapLarge({ month, today, weekStartsOn, levelOf, onToggl
             onToggle={onToggle}
             detail={describe?.(d)}
             className={cn(
-              "size-10 rounded-lg text-secondary tabular-nums sm:size-11",
+              "aspect-square w-full rounded-lg text-secondary tabular-nums",
               levelOf(d) === "none" && "text-text-secondary",
               d > today && "text-text-disabled",
             )}
@@ -133,7 +134,7 @@ export function MonthHeatmapLarge({ month, today, weekStartsOn, levelOf, onToggl
             {Number(d.slice(8))}
           </Day>
         ) : (
-          <span key={`pad-${i}`} className="size-10 sm:size-11" aria-hidden />
+          <span key={`pad-${i}`} aria-hidden />
         ),
       )}
     </div>

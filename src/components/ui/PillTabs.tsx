@@ -49,7 +49,8 @@ export function PillTabs({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      // The space above and below leaves room for the 44px tap area.
+      className="-mt-1 flex gap-2 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {tabs.map((t) => {
         const selected = t.id === active;
@@ -68,7 +69,7 @@ export function PillTabs({
             tabIndex={selected ? 0 : -1}
             onClick={() => onSelect(t.id)}
             className={cn(
-              "inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-secondary font-medium",
+              "relative tap inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-secondary font-medium",
               selected
                 ? "border-primary bg-primary text-on-primary"
                 : "border-border bg-bg text-text-secondary hover:bg-hover hover:text-text",

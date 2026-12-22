@@ -180,7 +180,7 @@ export function WishlistView() {
                   aria-selected={tab === t}
                   onClick={() => switchTab(t)}
                   className={cn(
-                    "h-9 rounded-sm px-3 text-secondary font-medium",
+                    "relative tap h-9 rounded-sm px-3 text-secondary font-medium",
                     tab === t ? "bg-bg text-text shadow-popover" : "text-text-secondary hover:text-text",
                   )}
                 >
@@ -188,13 +188,13 @@ export function WishlistView() {
                 </button>
               ))}
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <SearchInput
                 value={query}
                 onValueChange={setQuery}
                 label="Search wishlist"
                 placeholder="Search items"
-                className="min-w-0 flex-1 md:w-64"
+                className="min-w-52 flex-1 md:w-64"
               />
               <label htmlFor={sortId} className="sr-only">
                 Sort by
@@ -203,7 +203,7 @@ export function WishlistView() {
                 id={sortId}
                 value={SORTS[tab].includes(sort) ? sort : SORTS[tab][0]}
                 onChange={(e) => setSort(e.target.value as WishlistSort)}
-                className="h-10 shrink-0 rounded-md border border-border bg-bg px-2 text-secondary hover:border-border-strong focus:border-primary focus:outline-none"
+                className="h-10 shrink-0 max-sm:flex-1 rounded-md border border-border bg-bg px-2 text-secondary hover:border-border-strong focus:border-primary focus:outline-none"
               >
                 {SORTS[tab].map((s) => (
                   <option key={s} value={s}>

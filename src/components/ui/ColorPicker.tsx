@@ -37,7 +37,7 @@ export function ColorPicker({
             aria-label={CATEGORY_COLORS[c].label}
             onClick={() => onChange(c)}
             className={cn(
-              "inline-flex size-9 items-center justify-center rounded-full border",
+              "relative tap inline-flex size-9 items-center justify-center rounded-full border",
               value === c ? "border-primary" : "border-transparent hover:border-border-strong",
             )}
           >

@@ -139,7 +139,7 @@ export function GoogleCalendarDialog({ open, onClose, google }: { open: boolean;
           {needsReconnect ? (
             <a
               href="/api/google/connect"
-              className="inline-flex h-8 items-center gap-2 rounded-md bg-primary px-3 text-secondary font-medium text-on-primary hover:bg-primary-hover"
+              className="relative tap inline-flex h-8 items-center gap-2 rounded-md bg-primary px-3 text-secondary font-medium text-on-primary hover:bg-primary-hover"
             >
               Reconnect Google Calendar
             </a>

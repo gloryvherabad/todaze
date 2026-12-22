@@ -112,7 +112,7 @@ export function MonthGrid({
                       />
                     );
                   })}
-                  {list.length > MAX_DOTS && <span className="text-[10px] leading-none text-text-secondary">+</span>}
+                  {list.length > MAX_DOTS && <span className="text-label leading-none text-text-secondary">+</span>}
                 </span>
               )}
               {list.length > 0 && (

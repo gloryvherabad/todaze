@@ -23,7 +23,7 @@ function Row({ label, htmlFor, children }: { label: string; htmlFor?: string; ch
 }
 
 const selectClass =
-  "h-10 w-full rounded-md border border-border-strong bg-bg px-3 text-body hover:border-text-disabled focus:border-primary focus:outline-none";
+  "h-10 max-md:h-touch w-full rounded-md border border-border-strong bg-bg px-3 text-body hover:border-text-disabled focus:border-primary focus:outline-none";
 
 export function SettingsView() {
   const { db, profile } = useApp();

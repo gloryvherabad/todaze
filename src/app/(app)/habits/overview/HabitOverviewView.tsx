@@ -43,7 +43,7 @@ export function HabitOverviewView() {
 
   return (
     <>
-      <Link href="/habits" className="mb-4 inline-flex items-center gap-1 text-secondary text-text-secondary hover:text-text">
+      <Link href="/habits" className="relative tap mb-4 inline-flex items-center gap-1 text-secondary text-text-secondary hover:text-text">
         <ChevronLeft className="size-4" aria-hidden />
         Habits
       </Link>
@@ -78,7 +78,7 @@ export function HabitOverviewView() {
             aria-label={h.title}
             className="scroll-mt-6 border-b border-border py-6 first:pt-0 last:border-b-0"
           >
-            <HabitOverview habit={h} heading={<h2 className="min-w-0 truncate text-subheading">{h.title}</h2>} />
+            <HabitOverview habit={h} heading={<h2 className="min-w-0 text-subheading break-words">{h.title}</h2>} />
           </section>
         ))
       ) : (
@@ -89,8 +89,8 @@ export function HabitOverviewView() {
               habits={g.habits}
               heading={
                 <div className="min-w-0">
-                  <h2 className="truncate text-subheading">{g.name}</h2>
-                  <p className="truncate text-secondary text-text-secondary">{g.habits.map((h) => h.title).join(", ")}</p>
+                  <h2 className="text-subheading break-words">{g.name}</h2>
+                  <p className="line-clamp-2 text-secondary text-text-secondary">{g.habits.map((h) => h.title).join(", ")}</p>
                 </div>
               }
             />

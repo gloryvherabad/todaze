@@ -166,7 +166,7 @@ export function SlashMenu({
               onClick: () => onPick(o),
               onMouseEnter: () => setActive(i),
               className: cn(
-                "flex min-h-9 cursor-pointer items-center justify-between gap-3 rounded-sm px-2 text-body",
+                "flex min-h-9 pointer-coarse:min-h-touch cursor-pointer items-center justify-between gap-3 rounded-sm px-2 text-body",
                 i === active && "bg-hover",
               ),
             };

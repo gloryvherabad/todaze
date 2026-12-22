@@ -12,12 +12,12 @@ export function HabitHistoryView({ id }: { id: string }) {
 
   return (
     <>
-      <Link href="/habits" className="mb-4 inline-flex items-center gap-1 text-secondary text-text-secondary hover:text-text">
+      <Link href="/habits" className="relative tap mb-4 inline-flex items-center gap-1 text-secondary text-text-secondary hover:text-text">
         <ChevronLeft className="size-4" aria-hidden />
         Habits
       </Link>
       {habit ? (
-        <HabitOverview habit={habit} heading={<h1 className="min-w-0 truncate text-heading">{habit.title}</h1>} />
+        <HabitOverview habit={habit} heading={<h1 className="min-w-0 text-heading break-words">{habit.title}</h1>} />
       ) : (
         <p className="text-body text-text-secondary">This habit doesn&apos;t exist or was deleted.</p>
       )}

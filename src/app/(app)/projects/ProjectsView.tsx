@@ -107,7 +107,7 @@ export function ProjectsView() {
                   <div className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl bg-hover text-text-secondary">
                     <Cover url={p.image_url} />
                   </div>
-                  <h2 className="mt-4 truncate text-subheading">{p.name}</h2>
+                  <h2 className="mt-4 line-clamp-2 text-subheading break-words">{p.name}</h2>
                   <p className={cn("mt-0.5 flex items-center gap-1 text-secondary text-text-secondary", left?.overdue && "text-error")}>
                     {p.target_date && left ? (
                       <>
@@ -160,7 +160,10 @@ export function ProjectsView() {
                         {...t}
                         type="button"
                         aria-label={`Actions for ${p.name}`}
-                        className="inline-flex size-9 items-center justify-center rounded-full text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)] hover:bg-black/25"
+                        className={cn(
+                          "relative tap inline-flex size-9 items-center justify-center rounded-full",
+                          p.image_url ? "text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)] hover:bg-black/25" : "text-text-secondary hover:bg-active",
+                        )}
                       >
                         <Ellipsis className="size-4" aria-hidden />
                       </button>

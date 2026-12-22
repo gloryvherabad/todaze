@@ -71,7 +71,7 @@ function OverviewBody({
               aria-pressed={view === v}
               onClick={() => setView(v)}
               className={cn(
-                "h-8 rounded-sm px-3 text-secondary font-medium",
+                "relative tap h-8 rounded-sm px-3 text-secondary font-medium",
                 view === v ? "bg-primary text-on-primary" : "text-text-secondary hover:bg-hover hover:text-text",
               )}
             >

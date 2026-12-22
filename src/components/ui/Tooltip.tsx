@@ -25,6 +25,8 @@ export function Tooltip({
           "pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 whitespace-nowrap",
           "rounded-sm bg-primary px-2 py-1 text-label text-on-primary opacity-0",
           "transition-opacity duration-100 ease-out",
+          // Touch has no hover, and hidden tooltips near the edge would make the page scroll sideways.
+          "pointer-coarse:hidden",
           "pointer-fine:group-hover/tooltip:opacity-100 group-has-[:focus-visible]/tooltip:opacity-100",
           side === "top" ? "bottom-full mb-1.5" : "top-full mt-1.5",
         )}

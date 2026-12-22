@@ -51,7 +51,7 @@ export function SyncIndicator({ place }: { place: "sidebar" | "header" }) {
         className={cn(
           "flex items-center gap-2 rounded-md text-secondary hover:bg-hover",
           color,
-          place === "sidebar" ? "mb-1 h-9 px-2.5 max-lg:justify-center" : "h-9 px-2",
+          place === "sidebar" ? "mb-1 h-9 pointer-coarse:h-touch px-2.5 max-lg:justify-center" : "h-touch min-w-touch justify-center px-2",
         )}
       >
         {icon}

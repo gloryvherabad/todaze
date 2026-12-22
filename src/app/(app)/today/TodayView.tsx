@@ -142,7 +142,7 @@ export function TodayView() {
               <button
                 type="button"
                 onClick={() => go({ date: today })}
-                className="whitespace-nowrap text-secondary text-text-secondary underline-offset-2 hover:text-text hover:underline"
+                className="relative tap whitespace-nowrap text-secondary text-text-secondary underline-offset-2 hover:text-text hover:underline"
               >
                 Back to today
               </button>
@@ -199,19 +199,19 @@ export function TodayView() {
             relativeMonth ?? formatDate(date, { month: "long", year: "numeric" })
           ) : (
             <span className="inline-flex items-center gap-1">
-              <button type="button" onClick={() => step(-1)} aria-label="Previous week" className="inline-flex size-9 lg:hidden items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text">
+              <button type="button" onClick={() => step(-1)} aria-label="Previous week" className="max-sm:-ml-2.5 relative tap inline-flex size-9 lg:hidden items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text">
                 <ChevronLeft className="size-5" aria-hidden />
               </button>
               <span>
                 {relativeWeek ?? (
                   <>
-                    {/* A shorter title on phones so it stays on one line next to the switcher. */}
+                    {/* A shorter title on phones so it stays on one line. */}
                     <span className="sm:hidden">{shortWeekLabel(weekStart)}</span>
                     <span className="max-sm:hidden">{weekLabel(weekStart)}</span>
                   </>
                 )}
               </span>
-              <button type="button" onClick={() => step(1)} aria-label="Next week" className="inline-flex size-9 lg:hidden items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text">
+              <button type="button" onClick={() => step(1)} aria-label="Next week" className="relative tap inline-flex size-9 lg:hidden items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text">
                 <ChevronRight className="size-5" aria-hidden />
               </button>
             </span>
@@ -264,15 +264,15 @@ export function TodayView() {
 /** The line under the title (date, week range or month picker): same spot in every view. */
 const subline = "-mt-6 mb-4 sm:-mt-7 flex h-8 w-fit items-center text-subheading font-normal text-text-secondary";
 
-/** The page title: Today / This week / This month on the left, the view switch on the right. */
+/** The page title: Today / This week / This month on the left, the view switch on the right (above it on phones). */
 function PeriodBar({ title, extra, actions }: { title: ReactNode; extra?: ReactNode; actions: ReactNode }) {
   return (
-    <div className="mb-6 flex items-center justify-between gap-4">
+    <div className="mb-6 flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-baseline gap-3">
         <h1 className="text-title">{title}</h1>
         {extra}
       </div>
-      <div className="relative shrink-0">{actions}</div>
+      <div className="relative sm:shrink-0">{actions}</div>
     </div>
   );
 }

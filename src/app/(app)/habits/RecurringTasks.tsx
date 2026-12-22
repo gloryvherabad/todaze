@@ -158,9 +158,12 @@ export function RecurringTasksSection({
           type="button"
           onClick={() => setHistory(t)}
           title="View its history"
-          className="min-w-0 flex-1 truncate text-left text-body underline-offset-2 hover:underline"
+          className="group/name flex min-h-touch min-w-0 flex-1 flex-col justify-center py-1.5 text-left text-body"
         >
-          {t.title}
+          <span className="max-w-full break-words underline-offset-2 group-hover/name:underline md:truncate">{t.title}</span>
+          {lastDone[t.id] && (
+            <span className="text-secondary text-text-secondary sm:hidden">Last done {agoLabel(lastDone[t.id], today)}</span>
+          )}
         </button>
         {lastDone[t.id] && (
           <span className="hidden shrink-0 text-secondary text-text-secondary sm:inline">
@@ -186,7 +189,7 @@ export function RecurringTasksSection({
               {...p}
               type="button"
               aria-label={`Actions for "${t.title}"`}
-              className="inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
+              className="relative tap inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
             >
               <Ellipsis className="size-4" aria-hidden />
             </button>

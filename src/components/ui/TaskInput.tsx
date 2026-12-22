@@ -190,7 +190,7 @@ export function TaskInput({
               else close();
             }
           }}
-          className="h-9 w-full bg-transparent px-1 text-body outline-none placeholder:text-text-disabled"
+          className="h-9 w-full bg-transparent px-1 text-body outline-none placeholder:text-text-disabled placeholder-shown:text-ellipsis"
         />
 
         <SlashMenu
@@ -229,7 +229,7 @@ export function TaskInput({
                   setListId(null);
                   setCategoryFromSuggestion(false);
                 }}
-                className="h-8 max-w-44 truncate rounded-md border border-border bg-bg pr-2 pl-6 text-secondary text-text-secondary hover:border-border-strong focus:border-primary focus:outline-none"
+                className="h-8 max-w-44 min-w-0 truncate rounded-md border border-border bg-bg pr-2 pl-6 text-secondary text-text-secondary hover:border-border-strong focus:border-primary focus:outline-none"
               >
                 <option value="">{lists ? "No group or list" : "No group"}</option>
                 {lists ? (
@@ -262,7 +262,7 @@ export function TaskInput({
             <button
               type="button"
               onClick={close}
-              className="h-8 rounded-md px-3 text-secondary font-medium text-text hover:bg-hover"
+              className="h-8 max-md:h-touch rounded-md px-3 text-secondary font-medium text-text hover:bg-hover"
             >
               Cancel
             </button>
@@ -270,7 +270,7 @@ export function TaskInput({
               type="submit"
               disabled={!value.replace(/^\//, "").trim()}
               className={cn(
-                "h-8 rounded-md bg-primary px-3 text-secondary font-medium text-on-primary hover:bg-primary-hover",
+                "h-8 max-md:h-touch rounded-md bg-primary px-3 text-secondary font-medium text-on-primary hover:bg-primary-hover",
                 "disabled:cursor-not-allowed disabled:opacity-40",
               )}
             >

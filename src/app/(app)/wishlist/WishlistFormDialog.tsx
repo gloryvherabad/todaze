@@ -25,7 +25,7 @@ export type WishlistFormValues = {
 
 const CURRENCY_KEY = "todaze.wishlist.currency";
 const inputClass =
-  "mt-1 h-10 w-full rounded-md border border-border-strong bg-bg px-3 text-body focus:border-primary focus:outline-none aria-invalid:border-error";
+  "mt-1 h-10 max-md:h-touch w-full rounded-md border border-border-strong bg-bg px-3 text-body focus:border-primary focus:outline-none aria-invalid:border-error";
 
 type Field = "name" | "imageUrl" | "productUrl" | "price" | "file";
 
@@ -339,7 +339,7 @@ export function WishlistFormDialog({
                 aria-selected={imageMode === m}
                 onClick={() => setImageMode(m)}
                 className={cn(
-                  "h-8 rounded-sm px-3 text-secondary font-medium",
+                  "relative tap h-8 rounded-sm px-3 text-secondary font-medium",
                   imageMode === m ? "bg-bg text-text shadow-popover" : "text-text-secondary hover:text-text",
                 )}
               >
@@ -362,7 +362,7 @@ export function WishlistFormDialog({
                       setRemovedUpload(true);
                       if (fileInputRef.current) fileInputRef.current.value = "";
                     }}
-                    className="absolute -top-2 -right-2 inline-flex size-6 items-center justify-center rounded-full bg-primary text-on-primary"
+                    className="absolute tap -top-2 -right-2 inline-flex size-6 items-center justify-center rounded-full bg-primary text-on-primary"
                   >
                     <X className="size-3.5" aria-hidden />
                   </button>

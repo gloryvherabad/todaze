@@ -146,7 +146,7 @@ export function CalendarSources({
           ) : (
             <a
               href="/api/google/connect"
-              className="flex min-h-9 items-center gap-2 rounded-sm px-2 text-body hover:bg-hover"
+              className="flex min-h-9 pointer-coarse:min-h-touch items-center gap-2 rounded-sm px-2 text-body hover:bg-hover"
             >
               <GoogleMark className="size-4" />
               Connect Google Calendar
@@ -176,7 +176,7 @@ function Toggle({
   return (
     <label
       className={cn(
-        "flex min-h-9 items-center gap-2 rounded-sm px-2 text-body",
+        "flex min-h-9 pointer-coarse:min-h-touch items-center gap-2 rounded-sm px-2 text-body",
         disabled ? "cursor-not-allowed text-text-disabled" : "cursor-pointer hover:bg-hover",
       )}
     >
@@ -210,7 +210,7 @@ function MenuButton({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="flex min-h-9 w-full items-center gap-2 rounded-sm px-2 text-left text-body hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
+      className="flex min-h-9 pointer-coarse:min-h-touch w-full items-center gap-2 rounded-sm px-2 text-left text-body hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
     >
       <span className="text-text-secondary" aria-hidden>
         {icon}
