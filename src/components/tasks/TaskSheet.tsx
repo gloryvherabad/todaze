@@ -177,7 +177,8 @@ export function TaskSheet({
           <IconButton label="Close" size="sm" icon={<X className="size-5" />} onClick={onClose} />
         </div>
 
-        <div className="rounded-lg bg-surface px-4 pb-1">
+        {/* Looks like the chat-style add bar: a large rounded card, title in regular weight. */}
+        <div className="rounded-3xl border border-border bg-surface px-4 pb-1 shadow-popover">
           <div className="flex min-h-touch items-center gap-3">
             <TaskCheck
               checked={task.is_completed}
@@ -193,7 +194,7 @@ export function TaskSheet({
               onKeyDown={(e) => {
                 if (e.key === "Enter") e.currentTarget.blur();
               }}
-              className="min-w-0 flex-1 bg-transparent text-subheading font-semibold text-text outline-none"
+              className="min-w-0 flex-1 bg-transparent text-subheading font-normal text-text outline-none"
             />
           </div>
 
