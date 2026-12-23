@@ -34,6 +34,7 @@ export function TaskInput({
   placeholder,
   dated = false,
   docked = false,
+  defaultOpen = false,
 }: {
   /** habitId is set when the task was picked from a habit, listId when a list was chosen. */
   /** date is the day picked with the Date chip (phones), when one was picked. */
@@ -55,8 +56,10 @@ export function TaskInput({
   dated?: boolean;
   /** Phones: the add bar is pinned above the bottom nav. */
   docked?: boolean;
+  /** Start open (the week view opens it when a day is tapped). */
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [value, setValue] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(defaultCategoryId);
   // A task goes in a group or a list: picking one clears the other.

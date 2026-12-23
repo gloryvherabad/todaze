@@ -10,7 +10,7 @@ import { formatTimeOfDay } from "@/lib/time";
 import { useApp } from "@/lib/app-context";
 import { TaskCheck } from "@/components/ui/TaskCheck";
 import { CategoryBadge } from "@/components/ui/CategoryBadge";
-import { AddPillPlus, PILL_PHONE } from "@/components/ui/AddTaskPill";
+import { TaskInput } from "@/components/ui/TaskInput";
 import { GoogleIndicator } from "@/components/ui/GoogleMark";
 import { SlashMenu, useSlashMenu, type SlashOption } from "@/components/ui/SlashMenu";
 import type { Task } from "@/lib/types";
@@ -19,6 +19,7 @@ import type { TaskActions } from "@/lib/use-tasks";
 /**
  * The week's tasks, day by day. Tick tasks off right here; click a day's
  * heading to open that day and add or edit tasks.
+ * Phones: one add bar sits above the bottom nav. Tapping a day's row adds to that day.
  * Wide screens show the days side by side, one column each. Phones and
  * tablets show them as a list, one day under the next, with the date on the left.
  * On wide screens the previous / next week arrows sit at both ends of the day headings.
@@ -40,8 +41,17 @@ export function WeekBoard({
   onPrev: () => void;
   onNext: () => void;
 }) {
-  const { categories } = useApp();
+  const { categories, habits, loadSuggestions } = useApp();
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  // Phones: the day chosen for the add bar, and a counter that opens it when a day is tapped.
+  const [addDay, setAddDay] = useState<ISODate | null>(null);
+  const [addRound, setAddRound] = useState(0);
+  const openAdd = (d: ISODate) => {
+    setAddDay(d);
+    setAddRound((n) => n + 1);
+  };
+  // The day the add bar adds to: the chosen one, else today, else the first day of the week.
+  const target = addDay && days.includes(addDay) ? addDay : days.includes(today) ? today : weekStart;
 
   return (
     <div className="mb-6 lg:flex lg:items-start lg:gap-1">
@@ -57,6 +67,12 @@ export function WeekBoard({
             <section
               key={d}
               aria-label={formatDate(d, { weekday: "long", day: "numeric", month: "long" })}
+              onClick={(e) => {
+                // Phones: a tap on the day's row (not its date, a task or a button) adds a task to that day.
+                if (!window.matchMedia("(max-width: 767px)").matches) return;
+                if ((e.target as HTMLElement).closest("button, input, label, a")) return;
+                openAdd(d);
+              }}
               className={cn(
                 "group/day grid min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] items-start gap-3 border-b border-border py-3 last:border-b-0",
                 "lg:block lg:min-h-48 lg:border-b-0 lg:py-0",
@@ -122,10 +138,13 @@ export function WeekBoard({
                     );
                   })}
                 </ul>
-                <AddTask
-                  alignRight={i >= 4}
-                  onAdd={(title, categoryId, habitId) => actions.create(title, d, categoryId, null, habitId ?? null)}
-                />
+                {/* Phones use the add bar above the bottom nav instead. */}
+                <div className="max-md:hidden">
+                  <AddTask
+                    alignRight={i >= 4}
+                    onAdd={(title, categoryId, habitId) => actions.create(title, d, categoryId, null, habitId ?? null)}
+                  />
+                </div>
               </div>
             </section>
           );
@@ -134,6 +153,21 @@ export function WeekBoard({
       <button type="button" onClick={onNext} aria-label="Next week" className={weekArrow}>
         <ChevronRight className="size-5" aria-hidden />
       </button>
+      {/* Phones: one add bar above the bottom nav, for the chosen day. */}
+      <div className="md:hidden">
+        <TaskInput
+          key={addRound}
+          defaultOpen={addRound > 0}
+          docked
+          dated
+          categories={categories}
+          habits={habits}
+          loadSuggestions={loadSuggestions}
+          placeholder={`Task for ${formatDate(target, { weekday: "short", day: "numeric", month: "short" })}`}
+          onCreate={(title, categoryId, habitId) => actions.create(title, target, categoryId, null, habitId ?? null)}
+        />
+      </div>
+      <div aria-hidden className="h-20 md:hidden" />
     </div>
   );
 }
@@ -188,14 +222,11 @@ function AddTask({
         onClick={() => setOpen(true)}
         className={cn(
           "mt-1 flex w-full items-center gap-1.5 rounded-md p-1.5 max-lg:min-h-touch text-secondary text-text-secondary hover:bg-hover hover:text-text",
-          // Phones: the same pill as the add bar.
-          PILL_PHONE,
           "pointer-fine:opacity-0 pointer-fine:group-hover/day:opacity-100 pointer-fine:focus-visible:opacity-100",
         )}
       >
-        <Plus className="size-4 shrink-0 max-md:hidden" aria-hidden />
+        <Plus className="size-4 shrink-0" aria-hidden />
         Add task
-        <AddPillPlus />
       </button>
     );
   }
