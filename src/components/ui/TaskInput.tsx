@@ -2,7 +2,7 @@
 
 import { GroupOptions, NOT_USED_YET, useGroupSections } from "@/components/categories/GroupOptions";
 import { useEffect, useId, useRef, useState } from "react";
-import { CalendarDays, ListChecks, Plus, Tag } from "lucide-react";
+import { ArrowUp, CalendarDays, ListChecks, Plus, Tag, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { formatDate, isValidISODate, type ISODate } from "@/lib/dates";
 import { dotPaint } from "@/lib/categories";
@@ -229,7 +229,7 @@ export function TaskInput({
           void submit();
         }}
         className={cn(
-          "relative rounded-lg border border-border-strong p-2 focus-within:border-primary max-md:rounded-lg max-md:border-0 max-md:bg-surface max-md:p-4 max-md:shadow-popover",
+          "relative rounded-lg border border-border-strong p-2 focus-within:border-primary max-md:rounded-3xl max-md:border max-md:border-border max-md:bg-surface max-md:p-4 max-md:shadow-popover",
           docked && DOCKED,
         )}
       >
@@ -271,7 +271,16 @@ export function TaskInput({
           emptyHint={(text) => `Nothing matches. Press Enter to add “${text}”.`}
         />
 
-        <div className="mt-2 flex items-center justify-between gap-2 max-md:justify-start">
+        <div className="mt-2 flex items-center justify-between gap-2 max-md:mt-3">
+          {/* Phones: a round Cancel on the left, like the chat box's round buttons. */}
+          <button
+            type="button"
+            onClick={close}
+            aria-label="Cancel"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-hover text-text-secondary hover:text-text md:hidden"
+          >
+            <X className="size-5" aria-hidden />
+          </button>
           {categories.length > 0 || lists ? (
             <div className="relative flex min-w-0 items-center max-md:hidden">
               <label htmlFor={selectId} className="sr-only">
@@ -322,7 +331,7 @@ export function TaskInput({
             <span className="max-md:hidden" />
           )}
           {/* Phones: a pill for the group, which opens the group menu. */}
-          <div className="md:hidden">
+          <div className="min-w-0 flex-1 md:hidden">
             <Menu
               side="top"
               align="start"
@@ -333,7 +342,7 @@ export function TaskInput({
                   ref={ref}
                   {...props}
                   type="button"
-                  className="inline-flex h-9 max-w-52 min-w-0 items-center gap-1.5 rounded-full border border-border bg-bg px-3 text-secondary text-text-secondary hover:border-border-strong focus:border-primary focus:outline-none"
+                  className="inline-flex h-9 max-w-52 min-w-0 items-center gap-1.5 rounded-full border border-border bg-bg px-3 text-secondary text-text-secondary hover:border-border-strong focus:border-primary focus:outline-none max-md:h-11 max-md:w-full max-md:max-w-none max-md:bg-hover max-md:border-0 max-md:px-4"
                 >
                   {list ? (
                     <ListChecks aria-hidden className="size-4 shrink-0" />
@@ -348,9 +357,14 @@ export function TaskInput({
             />
           </div>
           {!dated && (
-          <label className="relative hidden h-9 shrink-0 items-center gap-1.5 rounded-full border border-border px-3 text-secondary text-text-secondary focus-within:border-primary hover:border-border-strong max-md:inline-flex">
+          <label
+            className={cn(
+              "relative hidden h-9 shrink-0 items-center gap-1.5 rounded-full border border-border px-3 text-secondary text-text-secondary focus-within:border-primary hover:border-border-strong max-md:inline-flex max-md:h-11 max-md:border-0 max-md:bg-hover",
+              !pickedDate && "max-md:w-11 max-md:justify-center max-md:px-0",
+            )}
+          >
             <CalendarDays className="size-4" aria-hidden />
-            {pickedDate ? formatDate(pickedDate, { day: "numeric", month: "short" }) : "Date"}
+            {pickedDate ? formatDate(pickedDate, { day: "numeric", month: "short" }) : <span className="sr-only md:not-sr-only">Date</span>}
             <input
               type="date"
               aria-label="Date"
@@ -361,18 +375,21 @@ export function TaskInput({
           </label>
           )}
           <div className="flex shrink-0 gap-2 max-md:ml-auto">
-            <button type="button" onClick={close} className="h-8 max-md:h-touch rounded-md px-3 text-secondary font-medium text-text hover:bg-hover">
+            <button type="button" onClick={close} className="h-8 rounded-md px-3 text-secondary font-medium text-text hover:bg-hover max-md:hidden">
               Cancel
             </button>
             <button
               type="submit"
+              aria-label="Add task"
               disabled={!value.replace(/^\//, "").trim()}
               className={cn(
-                "h-8 max-md:h-touch rounded-md bg-primary px-3 text-secondary font-medium text-on-primary hover:bg-primary-hover",
+                "h-8 rounded-md bg-primary px-3 text-secondary font-medium text-on-primary hover:bg-primary-hover",
                 "disabled:cursor-not-allowed disabled:opacity-40",
+                "max-md:size-11 max-md:rounded-full max-md:p-0",
               )}
             >
-              Add task
+              <span className="max-md:hidden">Add task</span>
+              <ArrowUp className="hidden size-5 max-md:mx-auto max-md:block" strokeWidth={2.5} aria-hidden />
             </button>
           </div>
         </div>
