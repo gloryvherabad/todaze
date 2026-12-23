@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { CalendarDays, CalendarPlus, ChartNoAxesColumn, CircleCheck, Ellipsis, Hash, Pencil, Repeat, Trash2 } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChartNoAxesColumn, CircleCheck, Ellipsis, ChevronRight, Pencil, Repeat, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CategoryFormDialog } from "@/components/categories/CategoryFormDialog";
@@ -15,7 +15,7 @@ import { PillTabs, panelId, tabId } from "@/components/ui/PillTabs";
 import { TaskInput } from "@/components/ui/TaskInput";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
-import { dotPaint, isHexColor } from "@/lib/categories";
+import { dotPaint } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import type { Category, CategoryColor, Habit, ListTask, Task } from "@/lib/types";
 import { addHabitDone } from "@/lib/use-habit-history";
@@ -181,8 +181,6 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
       return (
         <ul className="border-t border-border">
           {sections.map((g) => {
-            const color = g.color;
-            const ink = color ? (isHexColor(color) ? color : `var(--color-cat-${color})`) : undefined;
             return (
               <li key={g.id} className="border-b border-border">
                 <button
@@ -190,9 +188,9 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
                   onClick={() => router.push(`/recurring/${g.id}`)}
                   className="flex min-h-touch w-full items-center gap-3 text-left text-body hover:bg-hover"
                 >
-                  <Hash className="size-5 shrink-0" strokeWidth={2.25} aria-hidden style={{ color: ink }} />
                   <span className="min-w-0 flex-1 truncate">{g.name}</span>
                   <span className="shrink-0 text-secondary text-text-secondary">{g.items.length}</span>
+                  <ChevronRight className="size-5 shrink-0 text-text-secondary" aria-hidden />
                 </button>
               </li>
             );
