@@ -56,7 +56,7 @@ export function ProjectsView() {
   /** Returns an error message to show, or null when it's saved. */
   const save = async (project: Project | null, values: ProjectFormValues): Promise<string | null> => {
     const { row, error } = await saveProject(db, project, values);
-    if (error) return error === "duplicate" ? "You already have a list with that name." : STORAGE_ERROR;
+    if (error) return error === "duplicate" ? "You already have a goal with that name." : STORAGE_ERROR;
     if (!project) toast({ message: `Created "${row.name}"` });
     setCreating(false);
     setEditing(null);
@@ -71,7 +71,7 @@ export function ProjectsView() {
   return (
     <>
       <PageHeader
-        title="My Lists"
+        title="My Goals"
         actions={
           !setupNeeded && (
             <Button variant="primary" size="sm" onClick={() => setCreating(true)}>
@@ -92,8 +92,8 @@ export function ProjectsView() {
       ) : projects.length === 0 ? (
         <EmptyState
           icon={<ListChecks className="size-8" />}
-          title="No lists yet"
-          description="Create a list, then add its tasks. Each task records when you created it and when you completed it."
+          title="No goals yet"
+          description="Create a goal, then add its tasks. Each task records when you created it and when you completed it."
           action={
             <Button variant="primary" onClick={() => setCreating(true)}>
               Create a list

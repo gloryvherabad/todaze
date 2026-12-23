@@ -284,7 +284,7 @@ export function TaskInput({
           {categories.length > 0 || lists ? (
             <div className="relative flex min-w-0 items-center max-md:hidden">
               <label htmlFor={selectId} className="sr-only">
-                {lists ? "Group or list" : "Group"}
+                {lists ? "Group or goal" : "Group"}
               </label>
               {list ? (
                 <ListChecks aria-hidden className="pointer-events-none absolute left-1.5 size-3.5 text-text-secondary" />
@@ -312,17 +312,17 @@ export function TaskInput({
                 }}
                 className="h-8 max-w-44 min-w-0 truncate rounded-md border border-border bg-bg pr-2 pl-6 text-secondary text-text-secondary hover:border-border-strong focus:border-primary focus:outline-none"
               >
-                <option value="">{lists ? "No group or list" : "No group"}</option>
+                <option value="">{lists ? "No group or goal" : "No group"}</option>
                 <GroupOptions categories={categories} place={"tasks"} />
                 <option value={ADD_CATEGORY}>+ Add group</option>
                 {lists && (
-                  <optgroup label="Lists">
+                  <optgroup label="Goals">
                     {lists.map((l) => (
                       <option key={l.id} value={LIST + l.id}>
                         {l.name}
                       </option>
                     ))}
-                    <option value={ADD_LIST}>+ Add list</option>
+                    <option value={ADD_LIST}>+ Add goal</option>
                   </optgroup>
                 )}
               </select>

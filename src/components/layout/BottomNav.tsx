@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { NAV_ITEMS } from "./nav";
+import { NAV_ITEMS, PROFILE_TAB } from "./nav";
 
-/** Mobile navigation. Settings and Wishlist are in the menu at the top left. */
+/** Mobile navigation. Goals, Search, Wishlist and Settings are in the menu at the top left. */
 export function BottomNav() {
   const pathname = usePathname();
 
@@ -16,7 +16,7 @@ export function BottomNav() {
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul className="grid h-bottom-nav auto-cols-fr grid-flow-col">
-        {NAV_ITEMS.filter((i) => i.mobile).map(({ href, label, icon: Icon }) => {
+        {[...NAV_ITEMS.filter((i) => i.mobile), PROFILE_TAB].map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <li key={href}>

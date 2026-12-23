@@ -25,9 +25,9 @@ export function MoveToListDialog({
   const row = "flex min-h-touch items-center gap-3 rounded-md px-2 text-left text-body hover:bg-hover";
   return (
     <>
-      <Dialog open={open && !adding} onClose={() => !adding && onClose()} title="Move to a list">
+      <Dialog open={open && !adding} onClose={() => !adding && onClose()} title="Move to a goal">
         <div role="radiogroup" aria-label="List" className="-mx-1 flex max-h-[60dvh] flex-col overflow-y-auto">
-          {[{ id: null, name: "No list" }, ...lists].map((l) => {
+          {[{ id: null, name: "No goal" }, ...lists].map((l) => {
             const selected = l.id === current;
             return (
               <button

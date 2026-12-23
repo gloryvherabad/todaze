@@ -294,7 +294,7 @@ export function TaskList({
         onSelect: () => setCategorizing(t),
       },
       {
-        label: t.project_id ? "Change list" : "Add to a list",
+        label: t.project_id ? "Change goal" : "Add to a goal",
         icon: <ListChecks className="size-4" />,
         onSelect: () => setMoving(t),
       },

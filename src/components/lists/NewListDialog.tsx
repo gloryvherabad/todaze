@@ -18,7 +18,7 @@ export function NewListDialog({ open, onClose, onCreated }: { open: boolean; onC
       onClose={onClose}
       onSave={async (values) => {
         const { row, error } = await saveProject(db, null, values);
-        if (error) return error === "duplicate" ? "You already have a list with that name." : STORAGE_ERROR;
+        if (error) return error === "duplicate" ? "You already have a goal with that name." : STORAGE_ERROR;
         toast({ message: `Created "${row.name}"` });
         onCreated(row);
         onClose();

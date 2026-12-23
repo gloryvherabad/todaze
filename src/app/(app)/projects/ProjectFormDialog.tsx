@@ -67,7 +67,7 @@ export function ProjectFormDialog({
   const save = async () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      setError("Give the list a name.");
+      setError("Give the goal a name.");
       return;
     }
     setSaving(true);
@@ -85,12 +85,12 @@ export function ProjectFormDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={project ? "Edit list" : "New list"}
+      title={project ? "Edit goal" : "New goal"}
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" loading={saving} onClick={save}>
-            {project ? "Save changes" : "Create list"}
+            {project ? "Save changes" : "Create goal"}
           </Button>
         </>
       }

@@ -18,7 +18,7 @@ const THING: Record<TableName, string> = {
   categories: "Group",
   habits: "Habit",
   list_tasks: "Recurring task",
-  projects: "List",
+  projects: "Goal",
   wishlist_items: "Wishlist item",
   profiles: "Settings",
 };
@@ -30,7 +30,7 @@ const FIELD: Record<string, string> = {
   start_time: "time",
   end_time: "end time",
   category_id: "group",
-  project_id: "list",
+  project_id: "goal",
   is_completed: "done or not",
   target_date: "target date",
   image_url: "image",
@@ -44,7 +44,7 @@ const ACTION: Record<Op["kind"], string> = { insert: "Add", update: "Edit", dele
 function show(db: LocalDb, field: string | undefined, v: unknown): string {
   if (v === null || v === undefined || v === "") return "none";
   if (field === "category_id") return db.get<Category>("categories", String(v))?.name ?? "a deleted group";
-  if (field === "project_id") return db.get<Project>("projects", String(v))?.name ?? "a deleted list";
+  if (field === "project_id") return db.get<Project>("projects", String(v))?.name ?? "a deleted goal";
   if (field === "is_completed") return v ? "done" : "not done";
   if (field === "image_url") return "an image";
   if (field === "start_time" || field === "end_time") return formatTimeOfDay(String(v));

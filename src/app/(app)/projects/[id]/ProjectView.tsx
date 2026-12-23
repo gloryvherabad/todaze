@@ -50,7 +50,7 @@ export function ProjectView({ id }: { id: string }) {
   const rename = async (values: ProjectFormValues): Promise<string | null> => {
     if (!renaming) return null;
     const { error } = await saveProject(db, renaming, values);
-    if (error) return error === "duplicate" ? "You already have a list with that name." : STORAGE_ERROR;
+    if (error) return error === "duplicate" ? "You already have a goal with that name." : STORAGE_ERROR;
     setRenaming(null);
     return null;
   };
@@ -66,7 +66,7 @@ export function ProjectView({ id }: { id: string }) {
       toast({ message: STORAGE_ERROR, tone: "error" });
       return;
     }
-    toast({ message: `Deleted "${project?.name ?? "list"}". Its tasks moved to the Inbox.` });
+    toast({ message: `Deleted "${project?.name ?? "goal"}". Its tasks moved to the Inbox.` });
     // Replace, so Back does not return to the deleted list.
     router.replace("/projects");
   };
@@ -77,7 +77,7 @@ export function ProjectView({ id }: { id: string }) {
       className="max-md:hidden relative tap mb-4 inline-flex items-center gap-1 text-secondary text-text-secondary hover:text-text"
     >
       <ChevronLeft className="size-4" aria-hidden />
-      My Lists
+      My Goals
     </Link>
   );
 
@@ -86,7 +86,7 @@ export function ProjectView({ id }: { id: string }) {
     return (
       <>
         {back}
-        <p className="text-body text-text-secondary">This list doesn&apos;t exist or was deleted.</p>
+        <p className="text-body text-text-secondary">This goal doesn&apos;t exist or was deleted.</p>
       </>
     );
   }
@@ -95,7 +95,7 @@ export function ProjectView({ id }: { id: string }) {
     <>
       {back}
       <PageHeader
-        title={project?.name ?? "List"}
+        title={project?.name ?? "Goal"}
         subtitle={!loading && `${open} open · ${done} done`}
         actions={
           project && (
@@ -108,7 +108,7 @@ export function ProjectView({ id }: { id: string }) {
                 <button
                   {...p}
                   type="button"
-                  aria-label="List actions"
+                  aria-label="Goal actions"
                   className="relative tap inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
                 >
                   <Ellipsis className="size-4" aria-hidden />
@@ -134,7 +134,7 @@ export function ProjectView({ id }: { id: string }) {
         description={
           tasks.length > 0
             ? `Its ${tasks.length} ${tasks.length === 1 ? "task moves" : "tasks move"} to the Inbox. No tasks are deleted.`
-            : "This list has no tasks."
+            : "This goal has no tasks."
         }
         footer={
           <>

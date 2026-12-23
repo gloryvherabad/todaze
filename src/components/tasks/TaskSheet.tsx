@@ -21,7 +21,7 @@ const clearClass =
   "inline-flex size-touch shrink-0 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text";
 
 /** Row actions that already have a row in the sheet (the group row), so they aren't listed again. */
-const ROW_ACTIONS = new Set(["Change group", "Change list"]);
+const ROW_ACTIONS = new Set(["Change group", "Change goal"]);
 
 /** One action in the sheet, listed under the task's details. */
 function ActionRow({
@@ -143,7 +143,7 @@ export function TaskSheet({
       ]),
   ];
   const listEntries: MenuItem[] = [
-    ...(task.project_id ? [{ label: "No list", onSelect: () => patch({ project_id: null }) }] : []),
+    ...(task.project_id ? [{ label: "No goal", onSelect: () => patch({ project_id: null }) }] : []),
     ...projects.map((p) => ({
       label: p.name,
       icon: <ListBullet />,

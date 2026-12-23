@@ -13,7 +13,7 @@ type Place = "lists" | "habits" | "recurring";
 const SECTIONS: { key: Place; label: string }[] = [
   { key: "habits", label: "Habits" },
   { key: "recurring", label: "Recurring tasks" },
-  { key: "lists", label: "Lists" },
+  { key: "lists", label: "Goals" },
 ];
 
 /** Which groups are used where. Groups are shared across the app. */
