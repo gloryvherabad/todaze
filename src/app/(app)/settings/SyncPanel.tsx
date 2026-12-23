@@ -17,7 +17,7 @@ const THING: Record<TableName, string> = {
   tasks: "Task",
   categories: "Group",
   habits: "Habit",
-  list_tasks: "Recurring task",
+  list_tasks: "Checklist item",
   projects: "Goal",
   wishlist_items: "Wishlist item",
   profiles: "Settings",

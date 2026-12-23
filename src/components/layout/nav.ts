@@ -8,7 +8,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/inbox", label: "Inbox", icon: Inbox, mobile: true },
   { href: "/projects", label: "Goals", icon: ListChecks, mobile: false },
   { href: "/habits", label: "Habits", icon: Repeat, mobile: true },
-  { href: "/recurring", label: "Recurring", icon: RotateCw, mobile: true },
+  { href: "/recurring", label: "Checklists", icon: RotateCw, mobile: true },
   { href: "/search", label: "Search", icon: Search, mobile: false },
   // On phones, the top-left menu holds the tabs that are not in the bottom bar.
   { href: "/wishlist", label: "Wishlist", icon: Gift, mobile: false },

@@ -327,7 +327,7 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
   return (
     <div>
       <PageHeader
-        title={isHabits ? "Habits" : "Recurring"}
+        title={isHabits ? "Habits" : "Checklists"}
         subtitle={
           isHabits
             ? "Things you do every day. Type / when adding a task to add one in a step."
@@ -402,13 +402,13 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
 
           {!isHabits && (
           <KindSection
-            title="Recurring tasks"
+            title="Checklists"
             description="Things you do now and then. See when you last did each one."
             count={recurring.loading ? null : tasks.length}
             pills={
               !recurring.loading &&
               !recurring.setupNeeded && (
-                <PillTabs label="Recurring task groups" prefix="recurring" active={taskTabs.tab} onSelect={setTaskTab} tabs={taskTabs.tabs} />
+                <PillTabs label="Checklist groups" prefix="recurring" active={taskTabs.tab} onSelect={setTaskTab} tabs={taskTabs.tabs} />
               )
             }
             panel={{ id: panelId("recurring", taskTabs.tab), labelledBy: tabId("recurring", taskTabs.tab) }}

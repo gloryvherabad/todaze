@@ -60,7 +60,7 @@ export function RecurringTaskFormDialog({
       <Dialog
         open={open}
         onClose={onClose}
-        title={task ? "Edit recurring task" : "New recurring task"}
+        title={task ? "Edit checklist item" : "New checklist item"}
         footer={
           <>
             <Button onClick={onClose}>Cancel</Button>

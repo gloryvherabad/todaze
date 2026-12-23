@@ -12,7 +12,7 @@ type Place = "lists" | "habits" | "recurring";
 /** The dropdown sections, in order. A group appears under each place it is used. */
 const SECTIONS: { key: Place; label: string }[] = [
   { key: "habits", label: "Habits" },
-  { key: "recurring", label: "Recurring tasks" },
+  { key: "recurring", label: "Checklists" },
   { key: "lists", label: "Goals" },
 ];
 

@@ -27,7 +27,7 @@ const MAX_PER_PLACE = 5;
 function sectionOf(o: SlashOption): string {
   if (o.kind === "habit") return "Habits";
   if (o.kind === "category") return "Groups";
-  if (o.task.place === "recurring") return "Recurring tasks";
+  if (o.task.place === "recurring") return "Checklists";
   if (o.task.place === "lists") return "Goals";
   return "Saved tasks";
 }
@@ -197,7 +197,7 @@ export function SlashMenu({
           {filter ? emptyHint(value.slice(1).trim()) : "Nothing saved yet. Type a name and press Enter."}
         </p>
       ) : (
-        <ul id={listId} role="listbox" aria-label="Habits, recurring tasks, goals, groups and saved tasks">
+        <ul id={listId} role="listbox" aria-label="Habits, checklists, goals, groups and saved tasks">
           {matches.map((o, i) => {
             const section = sectionOf(o);
             const common = {

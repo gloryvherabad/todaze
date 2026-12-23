@@ -43,7 +43,7 @@ export type Habit = {
   created_at: string;
 };
 
-/** A task you repeat now and then ("Recurring tasks" on the Habits page). */
+/** A task you repeat now and then ("Checklists" on the Habits page). */
 export type ListTask = {
   id: string;
   user_id: string;

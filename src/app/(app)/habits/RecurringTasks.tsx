@@ -47,7 +47,7 @@ export function useRecurringTasks() {
 }
 
 /**
- * The "Recurring tasks" block of the Habits page: its rows (laid out by
+ * The "Checklists" block of the Habits page: its rows (laid out by
  * `renderRows`), a quick add row, and the edit, delete, schedule and history dialogs.
  */
 export function RecurringTasksSection({
@@ -84,7 +84,7 @@ export function RecurringTasksSection({
     const { row: saved, error } = editing
       ? await db.update<ListTask>("list_tasks", editing.id, { title, category_id })
       : await db.insert<ListTask>("list_tasks", { title, category_id });
-    if (error) return error === "duplicate" ? "You already have a recurring task with that name." : STORAGE_ERROR;
+    if (error) return error === "duplicate" ? "You already have a checklist with that name." : STORAGE_ERROR;
     if (editing && (editing.title !== saved.title || editing.category_id !== saved.category_id)) {
       // Keep tasks added from it in step: today, upcoming and undated ones. Past days stay as they were.
       const linked = db
@@ -97,12 +97,12 @@ export function RecurringTasksSection({
     return null;
   };
 
-  /** Quick add from the "Add recurring task" row. Returns false when it couldn't be saved. */
+  /** Quick add from the "Add checklist" row. Returns false when it couldn't be saved. */
   const quickAdd = async (title: string, category_id: string | null) => {
     const { error } = await db.insert("list_tasks", { title, category_id });
     if (error) {
       toast({
-        message: error === "duplicate" ? `You already have a recurring task called "${title}".` : STORAGE_ERROR,
+        message: error === "duplicate" ? `You already have a checklist called "${title}".` : STORAGE_ERROR,
         tone: "error",
       });
       return false;
@@ -207,7 +207,7 @@ export function RecurringTasksSection({
             renderRows(shown, renderTask)
           )}
           <QuickAddCard
-            label="Add recurring task"
+            label="Add checklist"
             place="recurring"
             placeholder="Task name"
             defaultCategoryId={defaultCategoryId}
