@@ -1,12 +1,19 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Repeat } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Category, Habit } from "@/lib/types";
 import { CategoryBadge } from "./CategoryBadge";
 
-export type TaskSuggestion = { title: string; category_id: string | null };
+/** A saved task, with the place it lives: a recurring task, a list task, or any other saved task. */
+export type TaskSuggestion = {
+  title: string;
+  category_id: string | null;
+  place: "recurring" | "lists" | "tasks";
+  /** The list the task is in, for list tasks. */
+  list?: string;
+};
 
 export type SlashOption =
   | { kind: "habit"; habit: Habit }
@@ -14,10 +21,20 @@ export type SlashOption =
   | { kind: "task"; task: TaskSuggestion };
 
 const MAX_SUGGESTIONS = 8;
+const MAX_PER_PLACE = 5;
+
+/** The heading an option sits under in the "/" menu. */
+function sectionOf(o: SlashOption): string {
+  if (o.kind === "habit") return "Habits";
+  if (o.kind === "category") return "Groups";
+  if (o.task.place === "recurring") return "Recurring tasks";
+  if (o.task.place === "lists") return "Lists";
+  return "Saved tasks";
+}
 
 /**
- * The "/" menu shared by the add and edit fields: habits, categories and saved tasks
- * that match what's typed after the "/".
+ * The "/" menu shared by the add and edit fields: habits, recurring tasks, list tasks,
+ * groups and saved tasks that match what's typed after the "/", under a heading per place.
  */
 export function useSlashMenu({
   value,
@@ -42,9 +59,14 @@ export function useSlashMenu({
     open && !filter.includes(" ")
       ? categories.filter((c) => c.name.toLowerCase().startsWith(filter)).slice(0, 4)
       : [];
-  const taskMatches = open
-    ? (suggestions ?? []).filter((s) => s.title.toLowerCase().includes(filter)).slice(0, MAX_SUGGESTIONS)
-    : [];
+  // Saved tasks, split by where they live. Each place matches what is typed after the "/".
+  const placeMatches = (place: TaskSuggestion["place"], max: number) =>
+    open
+      ? (suggestions ?? []).filter((s) => s.place === place && s.title.toLowerCase().includes(filter)).slice(0, max)
+      : [];
+  const recurringMatches = placeMatches("recurring", MAX_PER_PLACE);
+  const listMatches = placeMatches("lists", MAX_PER_PLACE);
+  const taskMatches = placeMatches("tasks", MAX_SUGGESTIONS);
   // "/d" lists habits whose name (or any word in it) starts with "d".
   const habitMatches = open
     ? habits
@@ -56,6 +78,8 @@ export function useSlashMenu({
     : [];
   const matches: SlashOption[] = [
     ...habitMatches.map((habit) => ({ kind: "habit" as const, habit })),
+    ...recurringMatches.map((task) => ({ kind: "task" as const, task })),
+    ...listMatches.map((task) => ({ kind: "task" as const, task })),
     ...categoryMatches.map((category) => ({ kind: "category" as const, category })),
     ...taskMatches.map((task) => ({ kind: "task" as const, task })),
   ];
@@ -141,23 +165,41 @@ export function SlashMenu({
   /** Horizontal placement and width. Defaults to the width of the container. */
   position?: string;
 }) {
+  // On phones, opens above the field when there's no room below it, clear of the bottom nav.
+  const [above, setAbove] = useState(false);
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    // The field the menu hangs off is the element just before it.
+    const field = menu?.previousElementSibling ?? menu?.parentElement;
+    if (!open || !menu || !field) return;
+    const rect = field.getBoundingClientRect();
+    const nav = document.querySelector("[data-bottom-nav]")?.getBoundingClientRect();
+    const floor = nav && nav.height > 0 ? nav.top : window.innerHeight;
+    const height = menu.offsetHeight + 4;
+    setAbove(rect.bottom + height > floor && rect.top - height > 0);
+  }, [open, menuRef, matches.length, suggestions]);
+
   if (!open) return null;
   const findCategory = (id: string | null) => categories.find((c) => c.id === id);
 
   return (
     <div
       ref={menuRef}
-      className={`absolute ${position} top-full z-30 mt-1 max-h-72 scroll-mb-[calc(var(--spacing-bottom-nav)+1rem)] overflow-y-auto rounded-lg bg-bg p-1 shadow-popover md:scroll-mb-4`}
+      className={cn(
+        `absolute ${position} z-30 max-h-72 scroll-mb-[calc(var(--spacing-bottom-nav)+1rem)] overflow-y-auto rounded-lg bg-bg p-1 shadow-popover md:scroll-mb-4 md:top-full md:mt-1`,
+        above ? "max-md:bottom-full max-md:mb-1 max-md:top-auto" : "top-full mt-1",
+      )}
     >
       {suggestions === null && matches.length === 0 ? (
         <p className="px-2 py-2 text-secondary text-text-secondary">Loading saved tasks…</p>
       ) : matches.length === 0 ? (
         <p className="px-2 py-2 text-secondary text-text-secondary">
-          {filter ? emptyHint(value.slice(1).trim()) : "No groups or saved tasks yet. Type a name and press Enter."}
+          {filter ? emptyHint(value.slice(1).trim()) : "Nothing saved yet. Type a name and press Enter."}
         </p>
       ) : (
-        <ul id={listId} role="listbox" aria-label="Habits, groups and saved tasks">
+        <ul id={listId} role="listbox" aria-label="Habits, recurring tasks, lists, groups and saved tasks">
           {matches.map((o, i) => {
+            const section = sectionOf(o);
             const common = {
               id: `${listId}-${i}`,
               role: "option" as const,
@@ -170,35 +212,56 @@ export function SlashMenu({
                 i === active && "bg-hover",
               ),
             };
+            // A heading above the first option of each section.
+            const heading =
+              i === 0 || sectionOf(matches[i - 1]) !== section ? (
+                <li role="presentation" className="px-2 pt-2 pb-1 text-label text-text-secondary">
+                  {section}
+                </li>
+              ) : null;
             if (o.kind === "habit") {
               const hc = findCategory(o.habit.category_id);
               return (
-                <li key={`habit-${o.habit.id}`} {...common}>
-                  <span className="flex min-w-0 items-center gap-2">
-                    <Repeat className="size-4 shrink-0 text-text-secondary" aria-hidden />
-                    <span className="truncate">{o.habit.title}</span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-2">
-                    {hc && <CategoryBadge name={hc.name} color={hc.color} />}
-                    <span className="text-label text-text-secondary">Habit</span>
-                  </span>
-                </li>
+                <Fragment key={`habit-${o.habit.id}`}>
+                  {heading}
+                  <li {...common}>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Repeat className="size-4 shrink-0 text-text-secondary" aria-hidden />
+                      <span className="truncate">{o.habit.title}</span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-2">
+                      {hc && <CategoryBadge name={hc.name} color={hc.color} />}
+                      <span className="text-label text-text-secondary">Habit</span>
+                    </span>
+                  </li>
+                </Fragment>
               );
             }
             if (o.kind === "category") {
               return (
-                <li key={`cat-${o.category.id}`} {...common}>
-                  <CategoryBadge name={o.category.name} color={o.category.color} className="text-body text-text" />
-                  <span className="shrink-0 text-label text-text-secondary">Group</span>
-                </li>
+                <Fragment key={`cat-${o.category.id}`}>
+                  {heading}
+                  <li {...common}>
+                    <CategoryBadge name={o.category.name} color={o.category.color} className="text-body text-text" />
+                    <span className="shrink-0 text-label text-text-secondary">Group</span>
+                  </li>
+                </Fragment>
               );
             }
             const c = findCategory(o.task.category_id);
             return (
-              <li key={`task-${o.task.title}-${i}`} {...common}>
-                <span className="truncate">{o.task.title}</span>
-                {c && <CategoryBadge name={c.name} color={c.color} className="shrink-0" />}
-              </li>
+              <Fragment key={`task-${o.task.place}-${o.task.title}-${i}`}>
+                {heading}
+                <li {...common}>
+                  <span className="min-w-0 truncate">{o.task.title}</span>
+                  {(c || o.task.list) && (
+                    <span className="flex min-w-0 shrink-1 items-center gap-2">
+                      {c && <CategoryBadge name={c.name} color={c.color} className="shrink-0" />}
+                      {o.task.list && <span className="min-w-0 truncate text-label text-text-secondary">{o.task.list}</span>}
+                    </span>
+                  )}
+                </li>
+              </Fragment>
             );
           })}
         </ul>

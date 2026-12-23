@@ -23,7 +23,7 @@ import { isPendingAccount } from "@/lib/new-account";
 import { LocalDb } from "@/lib/offline/local-db";
 import { SyncEngine, type SyncStatus } from "@/lib/offline/sync";
 import { withinLimit } from "@/lib/time-limit";
-import type { Category, Habit, Profile, Project, Task } from "@/lib/types";
+import type { Category, Habit, ListTask, Profile, Project, Task } from "@/lib/types";
 
 type AppContextValue = {
   /** For things that only work online (Google Calendar). App data goes through `db`. */
@@ -267,17 +267,30 @@ function AppData({ session, children }: { session: Session; children: ReactNode 
   );
 
   const loadSuggestions = useCallback(async (): Promise<TaskSuggestion[]> => {
-    const seenTitles = new Set<string>();
+    // A title can appear once per place, so a list task and a To do task with the same name both show.
+    const seen = new Set<string>();
     const out: TaskSuggestion[] = [];
+    const add = (place: TaskSuggestion["place"], title: string, category_id: string | null, list?: string) => {
+      const key = `${place}:${title.trim().toLowerCase()}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push({ title, category_id, place, ...(list ? { list } : {}) });
+    };
+    const listNames = new Map(db.rows<Project>("projects").map((p) => [p.id, p.name]));
+    // Recurring tasks by name, as on the Habits page.
+    const recurring = db
+      .rows<ListTask>("list_tasks")
+      .sort((a, b) => a.title.localeCompare(b.title));
+    for (const r of recurring) add("recurring", r.title, r.category_id);
     const newest = db
       .rows<Task>("tasks")
       .filter((t) => !t.deleted_at)
       .sort((a, b) => b.created_at.localeCompare(a.created_at));
     for (const t of newest) {
-      const key = t.title.trim().toLowerCase();
-      if (seenTitles.has(key)) continue;
-      seenTitles.add(key);
-      out.push({ title: t.title, category_id: t.category_id });
+      // Copies made from a recurring task are listed above by their own name.
+      if (t.list_task_id) continue;
+      const list = t.project_id ? listNames.get(t.project_id) : undefined;
+      add(t.project_id ? "lists" : "tasks", t.title, t.category_id, list);
     }
     return out;
   }, [db]);
