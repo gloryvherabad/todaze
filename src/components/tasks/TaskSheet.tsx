@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type FocusEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { CalendarDays, Ellipsis, Tag, Trash2, X } from "lucide-react";
+import { CalendarDays, Tag, Trash2, X } from "lucide-react";
 import { useApp } from "@/lib/app-context";
 import { useRows } from "@/lib/use-rows";
 import { useGroupSections } from "@/components/categories/GroupOptions";
@@ -20,8 +20,8 @@ const valueClass = "relative inline-flex min-h-9 items-center gap-2 rounded-md p
 const clearClass =
   "inline-flex size-touch shrink-0 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text";
 
-/** The row actions that already have a row in the sheet, so they aren't listed again. */
-const ROW_ACTIONS = new Set(["Change group", "Change list", "Add to a list"]);
+/** Row actions that already have a row in the sheet (the group row), so they aren't listed again. */
+const ROW_ACTIONS = new Set(["Change group", "Change list"]);
 
 /** One action in the sheet, listed under the task's details. */
 function ActionRow({
@@ -159,34 +159,6 @@ export function TaskSheet({
   // The row's actions, listed in the sheet too. Change group and list already have rows above.
   const optionItems = menuFor(task).filter((item) => !ROW_ACTIONS.has(item.label));
 
-  // Each action closes the sheet first, so a dialog it opens (reschedule, change group…) shows on its own.
-  const menu: MenuItem[] = [
-    {
-      label: task.scheduled_date === null ? "Schedule" : "Reschedule",
-      icon: <CalendarDays className="size-4" />,
-      onSelect: () => {
-        onClose();
-        onReschedule(task);
-      },
-    },
-    ...menuFor(task).map((item) => ({
-      ...item,
-      onSelect: () => {
-        onClose();
-        item.onSelect?.();
-      },
-    })),
-    {
-      label: "Delete",
-      icon: <Trash2 className="size-4" />,
-      destructive: true,
-      onSelect: () => {
-        onClose();
-        void actions.remove(task);
-      },
-    },
-  ];
-
   return (
     <dialog
       ref={ref}
@@ -206,20 +178,6 @@ export function TaskSheet({
 
         <div className="flex items-center justify-between">
           <IconButton label="Close" size="sm" icon={<X className="size-5" />} onClick={onClose} />
-          <Menu
-            items={menu}
-            panelClassName="w-56 max-h-[55dvh] overflow-y-auto"
-            trigger={(p) => (
-              <button
-                {...p}
-                type="button"
-                aria-label={`Actions for "${task.title}"`}
-                className="inline-flex size-touch items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
-              >
-                <Ellipsis className="size-5" aria-hidden />
-              </button>
-            )}
-          />
         </div>
 
         <div className="rounded-lg bg-surface px-4 pb-1">
@@ -284,6 +242,14 @@ export function TaskSheet({
         </div>
 
         <div className="rounded-lg bg-surface px-4">
+          <ActionRow
+            icon={<CalendarDays className="size-5" />}
+            label={task.scheduled_date === null ? "Schedule" : "Reschedule"}
+            onSelect={() => {
+              onClose();
+              onReschedule(task);
+            }}
+          />
           {optionItems.map((item) => (
             <ActionRow
               key={item.label}
