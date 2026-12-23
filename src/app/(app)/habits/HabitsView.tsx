@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { CalendarDays, CalendarPlus, ChartNoAxesColumn, CircleCheck, Ellipsis, ListChecks, Pencil, Repeat, Trash2 } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChartNoAxesColumn, CircleCheck, Ellipsis, Hash, ListChecks, Pencil, Repeat, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CategoryFormDialog } from "@/components/categories/CategoryFormDialog";
@@ -15,7 +15,7 @@ import { PillTabs, panelId, tabId } from "@/components/ui/PillTabs";
 import { TaskInput } from "@/components/ui/TaskInput";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
-import { dotPaint } from "@/lib/categories";
+import { dotPaint, isHexColor } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import type { Category, CategoryColor, Habit, ListTask, Task } from "@/lib/types";
 import { addHabitDone } from "@/lib/use-habit-history";
@@ -156,27 +156,29 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
       { id: UNCAT, name: "Ungrouped", color: undefined as CategoryColor | undefined, items: xs.filter(isUncat) },
       ...categories.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor | undefined, items: xs.filter((x) => x.category_id === c.id) })),
     ].filter((g) => g.items.length > 0);
-    // Checklists: each group is a list card, its name first, then the tasks inside it.
+    // Checklists: the groups as a simple list. Tapping one opens its tasks.
     if (!isHabits)
-      return sections.map((g) => {
-        const paint = g.color ? dotPaint(g.color) : null;
-        const onlyUngrouped = sections.length === 1 && g.id === UNCAT;
-        return (
-          <section key={g.id} aria-label={g.name} className="mb-4 overflow-hidden rounded-lg bg-surface">
-            <h3
-              className={cn(
-                "flex items-center gap-2 border-b border-border px-4 py-3 text-body font-semibold",
-                onlyUngrouped && "sr-only",
-              )}
-            >
-              {paint && <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", paint.className)} style={paint.style} />}
-              <span className="min-w-0 truncate">{g.name}</span>
-              <span className="shrink-0 font-normal text-text-secondary">({g.items.length})</span>
-            </h3>
-            <ul className="px-4">{g.items.map(row)}</ul>
-          </section>
-        );
-      });
+      return (
+        <ul className="border-t border-border">
+          {sections.map((g) => {
+            const color = g.color;
+            const ink = color ? (isHexColor(color) ? color : `var(--color-cat-${color})`) : undefined;
+            return (
+              <li key={g.id} className="border-b border-border">
+                <button
+                  type="button"
+                  onClick={() => setTaskTab(g.id)}
+                  className="flex min-h-touch w-full items-center gap-3 text-left text-body hover:bg-hover"
+                >
+                  <Hash className="size-5 shrink-0" strokeWidth={2.25} aria-hidden style={{ color: ink }} />
+                  <span className="min-w-0 flex-1 truncate">{g.name}</span>
+                  <span className="shrink-0 text-secondary text-text-secondary">{g.items.length}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      );
     return sections.map((g) => {
       return (
         <div key={g.id} role="group" aria-label={g.name} className="mt-4 first:mt-1">
