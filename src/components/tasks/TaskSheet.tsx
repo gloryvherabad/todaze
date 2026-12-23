@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, type FocusEvent, type ReactNode } from "react";
-import { AlignLeft, CalendarDays, Clock, Ellipsis, ListChecks, Tag, Trash2, X } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { CalendarDays, Ellipsis, Tag, Trash2, X } from "lucide-react";
 import { useApp } from "@/lib/app-context";
 import { useRows } from "@/lib/use-rows";
 import { useGroupSections } from "@/components/categories/GroupOptions";
@@ -10,7 +11,7 @@ import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { TaskCheck } from "@/components/ui/TaskCheck";
 import { GroupDot, ListBullet } from "@/components/ui/MenuIcons";
 import { isValidISODate, shortDateLabel } from "@/lib/dates";
-import { formatTimeOfDay, parseLeadingTime } from "@/lib/time";
+import { parseLeadingTime } from "@/lib/time";
 import type { Task } from "@/lib/types";
 import type { TaskActions, TaskPatch } from "@/lib/use-tasks";
 
@@ -18,6 +19,41 @@ import type { TaskActions, TaskPatch } from "@/lib/use-tasks";
 const valueClass = "relative inline-flex min-h-9 items-center gap-2 rounded-md px-1 text-body hover:bg-hover";
 const clearClass =
   "inline-flex size-touch shrink-0 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text";
+
+/** The row actions that already have a row in the sheet, so they aren't listed again. */
+const ROW_ACTIONS = new Set(["Change group", "Change list", "Add to a list"]);
+
+/** One action in the sheet, listed under the task's details. */
+function ActionRow({
+  icon,
+  label,
+  destructive,
+  onSelect,
+}: {
+  icon: ReactNode;
+  label: string;
+  destructive?: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={cn(
+        "flex min-h-touch w-full items-center gap-3 border-t border-border text-left text-body first:border-t-0 hover:bg-hover",
+        destructive ? "text-error" : "text-text",
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn("inline-flex size-5 shrink-0 items-center justify-center", destructive ? "text-error" : "text-text-secondary")}
+      >
+        {icon}
+      </span>
+      {label}
+    </button>
+  );
+}
 
 /** One line of the sheet: an icon, then its values. */
 function Row({ icon, children }: { icon: ReactNode; children: ReactNode }) {
@@ -33,8 +69,8 @@ function Row({ icon, children }: { icon: ReactNode; children: ReactNode }) {
 
 /**
  * The sheet that opens when a task is tapped on a phone. It edits the task's own
- * fields (title, group, list, date, time, description) and offers the row's actions
- * under "...". Every change is saved as soon as it's made.
+ * fields (title, group, list, date) and lists the row's actions, also under "...".
+ * Every change is saved as soon as it's made.
  * Mounted only while open; it shows as a modal straight away.
  */
 export function TaskSheet({
@@ -88,12 +124,8 @@ export function TaskSheet({
     patch(parsed ? { title: parsed.title, start_time: parsed.time } : { title: next });
   };
 
-  const saveDescription = (e: FocusEvent<HTMLTextAreaElement>) => {
-    const next = e.currentTarget.value.trim() || null;
-    if (next !== (task.description ?? null)) patch({ description: next });
-  };
-
-  const groupItems: MenuItem[] = [
+  // Under "Add group": the groups, then the lists, with a line between them.
+  const groupEntries: MenuItem[] = [
     ...(task.category_id
       ? [
           {
@@ -110,17 +142,22 @@ export function TaskSheet({
         ...items.map((c) => ({ label: c.name, icon: <GroupDot color={c.color} />, onSelect: () => patch({ category_id: c.id }) })),
       ]),
   ];
-
-  const listItems: MenuItem[] = [
-    ...(task.project_id
-      ? [{ label: "No list", onSelect: () => patch({ project_id: null }) }]
-      : []),
+  const listEntries: MenuItem[] = [
+    ...(task.project_id ? [{ label: "No list", onSelect: () => patch({ project_id: null }) }] : []),
     ...projects.map((p) => ({
       label: p.name,
       icon: <ListBullet />,
       onSelect: () => patch({ project_id: p.id }),
     })),
   ];
+  const groupItems: MenuItem[] = [
+    ...groupEntries,
+    ...listEntries.map((item, i) => ({ ...item, divider: i === 0 && groupEntries.length > 0 })),
+  ];
+
+
+  // The row's actions, listed in the sheet too. Change group and list already have rows above.
+  const optionItems = menuFor(task).filter((item) => !ROW_ACTIONS.has(item.label));
 
   // Each action closes the sheet first, so a dialog it opens (reschedule, change group…) shows on its own.
   const menu: MenuItem[] = [
@@ -213,20 +250,10 @@ export function TaskSheet({
               trigger={(p) => (
                 <button {...p} type="button" className={valueClass}>
                   {group && <GroupDot color={group.color} />}
-                  <span className={group ? "text-text" : "text-text-secondary"}>{group ? group.name : "Add group"}</span>
-                </button>
-              )}
-            />
-          </Row>
-
-          <Row icon={<ListChecks className="size-5" />}>
-            <Menu
-              items={listItems}
-              align="start"
-              panelClassName="w-64 max-h-[55dvh] overflow-y-auto"
-              trigger={(p) => (
-                <button {...p} type="button" className={valueClass}>
-                  <span className={list ? "text-text" : "text-text-secondary"}>{list ? list.name : "Add to a list"}</span>
+                  {list && <ListBullet />}
+                  <span className={group || list ? "text-text" : "text-text-secondary"}>
+                    {[group?.name, list?.name].filter(Boolean).join(" · ") || "Add group"}
+                  </span>
                 </button>
               )}
             />
@@ -254,38 +281,29 @@ export function TaskSheet({
             )}
           </Row>
 
-          <Row icon={<Clock className="size-5" />}>
-            <label className={valueClass}>
-              <span className={task.start_time ? "text-text" : "text-text-secondary"}>
-                {task.start_time ? formatTimeOfDay(task.start_time) : "Add time"}
-              </span>
-              <input
-                type="time"
-                aria-label="Time"
-                value={task.start_time ? task.start_time.slice(0, 5) : ""}
-                onChange={(e) => patch({ start_time: e.target.value || null })}
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-              />
-            </label>
-            {task.start_time && (
-              <button type="button" aria-label="Remove time" onClick={() => patch({ start_time: null })} className={clearClass}>
-                <X className="size-4" aria-hidden />
-              </button>
-            )}
-          </Row>
+        </div>
 
-          <Row icon={<AlignLeft className="size-5" />}>
-            <textarea
-              key={`${task.id}-description`}
-              defaultValue={task.description ?? ""}
-              aria-label="Description"
-              placeholder="Add description"
-              maxLength={8000}
-              rows={2}
-              onBlur={saveDescription}
-              className="w-full resize-none bg-transparent py-2 text-body text-text outline-none placeholder:text-text-disabled"
+        <div className="rounded-lg bg-surface px-4">
+          {optionItems.map((item) => (
+            <ActionRow
+              key={item.label}
+              icon={item.icon}
+              label={item.label}
+              onSelect={() => {
+                onClose();
+                item.onSelect?.();
+              }}
             />
-          </Row>
+          ))}
+          <ActionRow
+            icon={<Trash2 className="size-5" />}
+            label="Delete"
+            destructive
+            onSelect={() => {
+              onClose();
+              void actions.remove(task);
+            }}
+          />
         </div>
       </div>
     </dialog>

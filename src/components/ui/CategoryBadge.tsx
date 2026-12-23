@@ -22,7 +22,8 @@ export function CategoryBadge({
         className,
       )}
     >
-      <span aria-hidden className={cn("size-2 shrink-0 rounded-full", dot.className)} style={dot.style} />
+      {/* Phones: the yellow pill is enough, so no dot. */}
+      <span aria-hidden className={cn("size-2 shrink-0 rounded-full max-md:hidden", dot.className)} style={dot.style} />
       <span className="min-w-0 truncate">{name}</span>
     </span>
   );
