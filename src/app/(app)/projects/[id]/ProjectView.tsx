@@ -67,7 +67,8 @@ export function ProjectView({ id }: { id: string }) {
       return;
     }
     toast({ message: `Deleted "${project?.name ?? "list"}". Its tasks moved to the Inbox.` });
-    router.push("/projects");
+    // Replace, so Back does not return to the deleted list.
+    router.replace("/projects");
   };
 
   const back = (

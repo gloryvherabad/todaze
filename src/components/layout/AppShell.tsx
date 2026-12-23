@@ -3,11 +3,13 @@ import { Sidebar } from "./Sidebar";
 import { BottomNav } from "./BottomNav";
 import { MobileHeader } from "./MobileHeader";
 import { KeyboardLift } from "./KeyboardLift";
+import { PageTracker } from "./PageTracker";
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     // The side insets keep content clear of the notch when a phone is held sideways.
     <div className="flex min-h-dvh pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+      <PageTracker />
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileHeader />
