@@ -38,6 +38,12 @@ export function dotPaint(color: CategoryColor): Paint {
   return { className: ring, style: { backgroundColor: isHexColor(color) ? color : undefined } };
 }
 
+/** The same colour as a dot with no outline, for menus. */
+export function dotFillPaint(color: CategoryColor): Paint {
+  if (isPresetColor(color)) return { className: CATEGORY_COLORS[color].fill };
+  return { className: "", style: { backgroundColor: isHexColor(color) ? color : undefined } };
+}
+
 /**
  * Solid bar color for the month view, with dark text on it. A custom color that is
  * too dark is softened so the text still reads.

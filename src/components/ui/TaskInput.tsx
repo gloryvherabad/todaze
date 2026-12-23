@@ -10,6 +10,7 @@ import type { Category, Habit, Project } from "@/lib/types";
 import { ADD_CATEGORY, NewCategoryDialog } from "@/components/categories/NewCategoryDialog";
 import { NewListDialog } from "@/components/lists/NewListDialog";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
+import { GroupDot, ListBullet } from "@/components/ui/MenuIcons";
 import { SlashMenu, useSlashMenu, type SlashOption, type TaskSuggestion } from "./SlashMenu";
 import { AddTaskPill, DOCKED } from "./AddTaskPill";
 
@@ -18,12 +19,6 @@ export type { TaskSuggestion };
 /** Values of the list options in the dropdown, next to the group ids. */
 const LIST = "list:";
 const ADD_LIST = "__add_list__";
-
-/** A group's colour dot. */
-function Dot({ color }: { color: Category["color"] }) {
-  const paint = dotPaint(color);
-  return <span aria-hidden className={cn("size-2 shrink-0 rounded-full", paint.className)} style={paint.style} />;
-}
 
 /**
  * Inline "Add task" row.
@@ -193,36 +188,30 @@ export function TaskInput({
     };
   }, [open, addingCategory, addingList]);
 
-  // Phones: the group menu, in the layout of the quick add menu. Groups under their
-  // sections, then lists, then the add actions at the bottom.
+  // Phones: the group menu, in the layout of the quick add menu. Each place (habits,
+  // recurring tasks, lists) has its own groups and an "Add group" row. The lists come last.
+  const groupItem = (c: Category): MenuItem => ({
+    label: c.name,
+    icon: <GroupDot color={c.color} />,
+    onSelect: () => pickGroup(c.id),
+  });
+  const addGroup: MenuItem = { label: "Add group", icon: <Plus className="size-4" />, onSelect: () => setAddingCategory(true) };
   const groupMenu: MenuItem[] = [
     ...(categoryId || listId
-      ? [
-          {
-            label: "No group",
-            icon: <span aria-hidden className="size-2 rounded-full border border-text-disabled" />,
-            onSelect: () => pickGroup(null),
-          },
-        ]
+      ? [{ label: "No group", icon: <span aria-hidden className="size-4" />, onSelect: () => pickGroup(null) }]
       : []),
-    // Only the groups of habits, recurring tasks and lists. Groups not used yet are left out.
-    ...groupSections.filter(({ label }) => label !== NOT_USED_YET).flatMap(({ label, items }) => [
-      { label, heading: true },
-      ...items.map((c) => ({ label: c.name, icon: <Dot color={c.color} />, onSelect: () => pickGroup(c.id) })),
-    ]),
+    ...groupSections
+      .filter(({ label }) => label !== NOT_USED_YET)
+      .flatMap(({ label, items }) => [{ label, heading: true }, ...items.map(groupItem), addGroup]),
     ...(lists
-      ? [
-          ...lists.map((l, i) => ({
-            label: l.name,
-            icon: <ListChecks className="size-4" />,
-            // A line separates the lists from the groups above.
-            divider: i === 0,
-            onSelect: () => chooseList(l.id),
-          })),
-          { label: "Add list", icon: <Plus className="size-4" />, onSelect: () => setAddingList(true) },
-        ]
+      ? lists.map((l, i) => ({
+          label: l.name,
+          icon: <ListBullet />,
+          // A line between the groups and the lists.
+          divider: i === 0,
+          onSelect: () => chooseList(l.id),
+        }))
       : []),
-    { label: "Add group", icon: <Plus className="size-4" />, divider: true, onSelect: () => setAddingCategory(true) },
   ];
 
   if (!open) {
@@ -349,7 +338,7 @@ export function TaskInput({
                   {list ? (
                     <ListChecks aria-hidden className="size-4 shrink-0" />
                   ) : selected ? (
-                    <Dot color={selected.color} />
+                    <GroupDot color={selected.color} />
                   ) : (
                     <Tag aria-hidden className="size-4 shrink-0" />
                   )}

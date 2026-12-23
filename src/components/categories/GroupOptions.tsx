@@ -37,7 +37,8 @@ export const NOT_USED_YET = "Not used yet";
 
 /**
  * The groups under each section, in order. A group used in To do and Habits appears in both.
- * Groups that are not used yet go under NOT_USED_YET. Empty sections are left out.
+ * Every place is listed, even with no groups yet. Groups used nowhere go under NOT_USED_YET,
+ * which is left out when there are none.
  */
 export function useGroupSections(categories: Category[]): { label: string; items: Category[] }[] {
   const usage = useGroupUsage();
@@ -46,12 +47,12 @@ export function useGroupSections(categories: Category[]): { label: string; items
     items: categories.filter((c) => usage[key].has(c.id)),
   }));
   const unused = categories.filter((c) => !SECTIONS.some(({ key }) => usage[key].has(c.id)));
-  return [...sections, { label: NOT_USED_YET, items: unused }].filter((section) => section.items.length > 0);
+  return unused.length > 0 ? [...sections, { label: NOT_USED_YET, items: unused }] : sections;
 }
 
 /** The groups for a dropdown, under their sections. */
 export function GroupOptions({ categories }: { categories: Category[]; place?: GroupPlace }) {
-  const sections = useGroupSections(categories);
+  const sections = useGroupSections(categories).filter((section) => section.items.length > 0);
   return (
     <>
       {sections.map(({ label, items }) => (

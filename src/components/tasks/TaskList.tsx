@@ -22,6 +22,7 @@ import { MoveToListDialog } from "@/components/lists/MoveToListDialog";
 import { cn } from "@/lib/cn";
 import { TaskInput } from "@/components/ui/TaskInput";
 import { TaskItem } from "@/components/ui/TaskItem";
+import type { MenuItem } from "@/components/ui/Menu";
 import { GoogleIndicator } from "@/components/ui/GoogleMark";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
@@ -37,6 +38,7 @@ import { CategoryDialog } from "./CategoryDialog";
 import { EventDetailsDialog } from "./EventDetailsDialog";
 import { TaskInfoDialog } from "./TaskInfoDialog";
 import { RescheduleDialog } from "./RescheduleDialog";
+import { TaskSheet } from "./TaskSheet";
 
 /**
  * One draggable row. Dragging starts after a long press on touch screens,
@@ -131,6 +133,8 @@ export function TaskList({
   const [moving, setMoving] = useState<Task | null>(null);
   const [details, setDetails] = useState<Task | null>(null);
   const [info, setInfo] = useState<Task | null>(null);
+  // The task whose sheet is open on a phone.
+  const [sheetId, setSheetId] = useState<string | null>(null);
 
   const canAdd = addTo !== undefined;
   // A day's list (To do): the add bar is pinned above the bottom nav on phones.
@@ -209,6 +213,88 @@ export function TaskList({
     return parts.join(" · ") || undefined;
   };
 
+  /** A task's "..." actions, shared by its row and its sheet. */
+  const menuFor = (t: Task): MenuItem[] => {
+    const openIndex = movable.indexOf(t);
+    const canMove = sortable && openIndex >= 0;
+    const moveItems: MenuItem[] = canMove
+      ? [
+          ...(openIndex > 0
+            ? [
+                {
+                  label: "Move up",
+                  icon: <ArrowUp className="size-4" />,
+                  onSelect: () => moveTo(t, openIndex - 1),
+                },
+              ]
+            : []),
+          ...(openIndex < movable.length - 1
+            ? [
+                {
+                  label: "Move down",
+                  icon: <ArrowDown className="size-4" />,
+                  onSelect: () => moveTo(t, openIndex + 1),
+                },
+              ]
+            : []),
+        ]
+      : [];
+    return [
+      ...(t.source === "google"
+        ? [
+            {
+              label: "Event details",
+              icon: <Info className="size-4" />,
+              onSelect: () => setDetails(t),
+            },
+            ...(t.google_event_url
+              ? [
+                  {
+                    label: "Open in Google Calendar",
+                    icon: <ExternalLink className="size-4" />,
+                    onSelect: () =>
+                      window.open(t.google_event_url!, "_blank", "noopener,noreferrer"),
+                  },
+                ]
+              : []),
+          ]
+        : []),
+      // Put any open task (Inbox, a list, another day) on today's list.
+      ...(!t.is_completed && t.scheduled_date !== today
+        ? [
+            {
+              label: "Do today",
+              icon: <CalendarCheck className="size-4" />,
+              onSelect: async () => {
+                if (await actions.update(t, { scheduled_date: today }))
+                  toast({ message: `Added "${t.title}" to today` });
+              },
+            },
+          ]
+        : []),
+      ...(showTimestamps
+        ? [
+            {
+              label: "Task info",
+              icon: <Info className="size-4" />,
+              onSelect: () => setInfo(t),
+            },
+          ]
+        : []),
+      {
+        label: "Change group",
+        icon: <Tag className="size-4" />,
+        onSelect: () => setCategorizing(t),
+      },
+      {
+        label: t.project_id ? "Change list" : "Add to a list",
+        icon: <ListChecks className="size-4" />,
+        onSelect: () => setMoving(t),
+      },
+      ...moveItems,
+    ];
+  };
+
   return (
     <div>
       {ordered.length === 0 && emptyText && (
@@ -240,32 +326,7 @@ export function TaskList({
             }}
           >
             {ordered.map((t) => {
-              const openIndex = movable.indexOf(t);
-              const canMove =
-                sortable &&
-                openIndex >= 0;
-              const moveItems = canMove
-                ? [
-                    ...(openIndex > 0
-                      ? [
-                          {
-                            label: "Move up",
-                            icon: <ArrowUp className="size-4" />,
-                            onSelect: () => moveTo(t, openIndex - 1),
-                          },
-                        ]
-                      : []),
-                    ...(openIndex < movable.length - 1
-                      ? [
-                          {
-                            label: "Move down",
-                            icon: <ArrowDown className="size-4" />,
-                            onSelect: () => moveTo(t, openIndex + 1),
-                          },
-                        ]
-                      : []),
-                  ]
-                : [];
+              const canMove = sortable && movable.indexOf(t) >= 0;
               const item = (
                 <TaskItem
                   key={t.id}
@@ -317,60 +378,8 @@ export function TaskList({
                   }
                   onDelete={() => actions.remove(t)}
                   indicator={t.source === "google" ? <GoogleIndicator /> : undefined}
-                  menuItems={[
-                    ...(t.source === "google"
-                      ? [
-                          {
-                            label: "Event details",
-                            icon: <Info className="size-4" />,
-                            onSelect: () => setDetails(t),
-                          },
-                          ...(t.google_event_url
-                            ? [
-                                {
-                                  label: "Open in Google Calendar",
-                                  icon: <ExternalLink className="size-4" />,
-                                  onSelect: () =>
-                                    window.open(t.google_event_url!, "_blank", "noopener,noreferrer"),
-                                },
-                              ]
-                            : []),
-                        ]
-                      : []),
-                    // Put any open task (Inbox, a list, another day) on today's list.
-                    ...(!t.is_completed && t.scheduled_date !== today
-                      ? [
-                          {
-                            label: "Do today",
-                            icon: <CalendarCheck className="size-4" />,
-                            onSelect: async () => {
-                              if (await actions.update(t, { scheduled_date: today }))
-                                toast({ message: `Added "${t.title}" to today` });
-                            },
-                          },
-                        ]
-                      : []),
-                    ...(showTimestamps
-                      ? [
-                          {
-                            label: "Task info",
-                            icon: <Info className="size-4" />,
-                            onSelect: () => setInfo(t),
-                          },
-                        ]
-                      : []),
-                    {
-                      label: "Change group",
-                      icon: <Tag className="size-4" />,
-                      onSelect: () => setCategorizing(t),
-                    },
-                    {
-                      label: t.project_id ? "Change list" : "Add to a list",
-                      icon: <ListChecks className="size-4" />,
-                      onSelect: () => setMoving(t),
-                    },
-                    ...moveItems,
-                  ]}
+                  menuItems={menuFor(t)}
+                  onOpen={() => setSheetId(t.id)}
                 />
               );
               return canMove ? (
@@ -453,6 +462,16 @@ export function TaskList({
           setCategorizing(null);
         }}
       />
+      {sheetId && (
+        <TaskSheet
+          key={sheetId}
+          taskId={sheetId}
+          actions={actions}
+          menuFor={menuFor}
+          onClose={() => setSheetId(null)}
+          onReschedule={(t) => setRescheduling(t)}
+        />
+      )}
     </div>
   );
 }

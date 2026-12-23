@@ -5,6 +5,7 @@ import { CalendarDays, Ellipsis, Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Category, Habit } from "@/lib/types";
 import { formatTimeOfDay } from "@/lib/time";
+import { isPhone } from "@/lib/media";
 import { TaskCheck } from "./TaskCheck";
 import { CategoryBadge } from "./CategoryBadge";
 import { Menu, type MenuItem } from "./Menu";
@@ -25,6 +26,8 @@ export type TaskItemProps = {
   onReschedule?: () => void;
   rescheduleLabel?: string;
   onDelete?: () => void;
+  /** Phones: a tap on the row opens the task's sheet. */
+  onOpen?: () => void;
   /** Extra menu items (e.g. "Change group"). */
   menuItems?: MenuItem[];
   /** Small marker next to the title, e.g. for tasks from Google Calendar. */
@@ -59,6 +62,7 @@ export function TaskItem({
   onReschedule,
   rescheduleLabel = "Reschedule",
   onDelete,
+  onOpen,
   menuItems = [],
   slash,
   indicator,
@@ -130,10 +134,16 @@ export function TaskItem({
   return (
     <div
       className="group/task flex gap-3 border-b border-border py-2.5"
-      // Double-click anywhere on the row (except the checkbox and menu) to edit.
+      // Double-click anywhere on the row (except the checkbox and menu) to edit. On phones a tap opens the sheet instead.
       onDoubleClick={(e) => {
-        if ((e.target as HTMLElement).closest("button, input")) return;
+        if (isPhone() || (e.target as HTMLElement).closest("button, input")) return;
         startEditing();
+      }}
+      onClick={(e) => {
+        if (!onOpen || editing || !isPhone()) return;
+        // The checkbox, menus and fields keep their own taps.
+        if ((e.target as HTMLElement).closest("button, input, textarea, a, [role=menu]")) return;
+        onOpen();
       }}
     >
       <div className="pt-0.5">
