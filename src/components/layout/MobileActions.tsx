@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Menu as HamburgerIcon, Search } from "lucide-react";
+import { ChartNoAxesColumn, Menu as HamburgerIcon, Search } from "lucide-react";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { cn } from "@/lib/cn";
 import { DayIcon, MonthIcon, WeekIcon } from "./ViewIcons";
@@ -30,6 +30,15 @@ export function MoreLink() {
 }
 
 /** Opens the Search page. Top right on the main tabs. */
+/** Habits, top right on phones: the overview, to the left of search. */
+export function OverviewLink() {
+  return (
+    <Link href="/habits/overview" aria-label="Overview" className={iconButton}>
+      <ChartNoAxesColumn className="size-5" aria-hidden />
+    </Link>
+  );
+}
+
 export function SearchLink() {
   return (
     <Link href="/search" aria-label="Search" className={iconButton}>

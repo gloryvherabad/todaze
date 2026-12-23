@@ -389,7 +389,7 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
           <>
             <Link
               href="/habits/overview"
-              className="relative tap inline-flex h-8 items-center gap-2 rounded-md border border-border-strong bg-bg px-3 text-secondary font-medium whitespace-nowrap hover:bg-hover"
+              className="relative tap max-md:hidden inline-flex h-8 items-center gap-2 rounded-md border border-border-strong bg-bg px-3 text-secondary font-medium whitespace-nowrap hover:bg-hover"
             >
               <ChartNoAxesColumn className="size-4" aria-hidden />
               <span className="max-sm:sr-only">View overview</span>
