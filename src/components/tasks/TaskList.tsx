@@ -38,6 +38,7 @@ import { CategoryDialog } from "./CategoryDialog";
 import { EventDetailsDialog } from "./EventDetailsDialog";
 import { TaskInfoDialog } from "./TaskInfoDialog";
 import { RescheduleDialog } from "./RescheduleDialog";
+import { isPhoneWidth, openDatePicker } from "@/lib/date-picker";
 import { TaskSheet } from "./TaskSheet";
 
 /**
@@ -129,6 +130,12 @@ export function TaskList({
   const router = useRouter();
   const toast = useToast();
   const [rescheduling, setRescheduling] = useState<Task | null>(null);
+  // On phones the reschedule icon opens the system calendar directly; the dialog is the fallback.
+  const reschedule = (t: Task) => {
+    if (isPhoneWidth() && openDatePicker(t.scheduled_date ?? today, (scheduled_date) => void actions.update(t, { scheduled_date })))
+      return;
+    setRescheduling(t);
+  };
   const [categorizing, setCategorizing] = useState<Task | null>(null);
   const [moving, setMoving] = useState<Task | null>(null);
   const [details, setDetails] = useState<Task | null>(null);
@@ -372,7 +379,7 @@ export function TaskList({
                         });
                     },
                   }}
-                  onReschedule={() => setRescheduling(t)}
+                  onReschedule={() => reschedule(t)}
                   rescheduleLabel={
                     t.scheduled_date === null ? "Schedule" : "Reschedule"
                   }
