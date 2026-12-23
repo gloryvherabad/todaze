@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 
 /** Pinned above the bottom nav on phones. */
 export const DOCKED =
-  "max-md:fixed max-md:inset-x-3 max-md:bottom-[calc(var(--spacing-bottom-nav)+env(safe-area-inset-bottom)+0.75rem)] max-md:z-30";
+  "max-md:fixed max-md:inset-x-3 max-md:bottom-[var(--dock-bottom)] max-md:z-30";
 
 /** Phone look: a pill with a filled + on the right. */
 export const PILL_PHONE =

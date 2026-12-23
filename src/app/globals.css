@@ -295,3 +295,8 @@
     }
   }
 }
+
+/* Where the pinned add bar sits above the bottom nav. KeyboardLift sets it higher while the keyboard is open. */
+:root {
+  --dock-bottom: calc(var(--spacing-bottom-nav) + env(safe-area-inset-bottom) + 0.75rem);
+}
