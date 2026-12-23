@@ -45,7 +45,6 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
   const [deletingCategory, setDeletingCategory] = useState<Category | null>(null);
   const [categoryDeleteBusy, setCategoryDeleteBusy] = useState(false);
   // Each kind has its own group tabs: ALL, UNCAT, or a category id.
-  const [habitTab, setHabitTab] = useState<string>(ALL);
   const [taskTab, setTaskTab] = useState<string>(ALL);
   const recurring = useRecurringTasks();
   const [editingTask, setEditingTask] = useState<ListTask | null | undefined>(undefined); // undefined = closed, null = new
@@ -71,7 +70,6 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
       toast({ message: STORAGE_ERROR, tone: "error" });
       return;
     }
-    if (habitTab === gone.id) setHabitTab(ALL);
     if (taskTab === gone.id) setTaskTab(ALL);
     toast({ message: `Deleted "${gone.name}". Its habits and tasks are now ungrouped.` });
     setDeletingCategory(null);
@@ -136,7 +134,8 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
       ],
     };
   };
-  const habitTabs = groupTabs(habits, habitTab);
+  // Habits have one general list, grouped by section; no group filter.
+  const habitTabs = groupTabs(habits, ALL);
   const taskTabs = groupTabs(tasks, taskTab);
 
   /**
@@ -380,10 +379,8 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
             title="Daily habits"
             description="Things you do every day. Type / when adding a task to add one in a step."
             count={habits.length}
-            pills={
-              <PillTabs label="Daily habit groups" prefix="habit" active={habitTabs.tab} onSelect={setHabitTab} tabs={habitTabs.tabs} />
-            }
-            panel={{ id: panelId("habit", habitTabs.tab), labelledBy: tabId("habit", habitTabs.tab) }}
+            pills={null}
+            panel={{ id: "", labelledBy: "" }}
           >
             {groupHeader(habitTabs.activeGroup)}
             {habitTabs.shown.length === 0 ? (
