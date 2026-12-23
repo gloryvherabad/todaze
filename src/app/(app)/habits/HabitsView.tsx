@@ -84,6 +84,7 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
       return;
     }
     if (taskTab === gone.id) setTaskTab(ALL);
+    if (habitTab === gone.id) setHabitTab(ALL);
     toast({ message: `Deleted "${gone.name}". Its habits and tasks are now ungrouped.` });
     setDeletingCategory(null);
   };
@@ -148,7 +149,8 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
     };
   };
   // Habits have one general list, grouped by section; no group filter.
-  const habitTabs = groupTabs(habits, ALL);
+  const [habitTab, setHabitTab] = useState<string>(ALL);
+  const habitTabs = groupTabs(habits, habitTab);
   const taskTabs = groupTabs(tasks, taskTab);
 
   /**
@@ -398,8 +400,10 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
             title="Daily habits"
             description="Things you do every day. Type / when adding a task to add one in a step."
             count={habits.length}
-            pills={null}
-            panel={{ id: "", labelledBy: "" }}
+            pills={
+              <PillTabs label="Habit groups" prefix="habits" active={habitTabs.tab} onSelect={setHabitTab} tabs={habitTabs.tabs} />
+            }
+            panel={{ id: panelId("habits", habitTabs.tab), labelledBy: tabId("habits", habitTabs.tab) }}
           >
             {groupHeader(habitTabs.activeGroup)}
             {habitTabs.shown.length === 0 ? (
