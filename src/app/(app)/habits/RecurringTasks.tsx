@@ -12,6 +12,7 @@ import { TaskInput } from "@/components/ui/TaskInput";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
 import { formatDate, shortDateLabel, type ISODate } from "@/lib/dates";
+import { isPhoneWidth } from "@/lib/date-picker";
 import type { ListTask, Task } from "@/lib/types";
 import { STORAGE_ERROR, useRows } from "@/lib/use-rows";
 import { RecurringTaskFormDialog } from "./RecurringTaskFormDialog";
@@ -161,7 +162,7 @@ export function RecurringTasksSection({
       toast({ message: STORAGE_ERROR, tone: "error" });
       return false;
     }
-    toast({
+    if (!isPhoneWidth()) toast({
       message: `Added "${t.title}" to ${date === today ? "today" : shortDateLabel(date, today)}`,
       action: { label: "View", onClick: () => router.push(date === today ? "/today" : `/today?date=${date}`) },
     });

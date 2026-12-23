@@ -22,6 +22,7 @@ import { addHabitDone } from "@/lib/use-habit-history";
 import { STORAGE_ERROR } from "@/lib/use-rows";
 import { RescheduleDialog } from "@/components/tasks/RescheduleDialog";
 import { shortDateLabel, type ISODate } from "@/lib/dates";
+import { isPhoneWidth } from "@/lib/date-picker";
 import { HabitFormDialog } from "./HabitFormDialog";
 import { ItemSheet, type SheetItem } from "@/components/ui/ItemSheet";
 import { RecurringTasksSection, useRecurringTasks } from "./RecurringTasks";
@@ -244,7 +245,7 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
       return false;
     }
     const href = date === today ? "/today" : `/today?date=${date}`;
-    toast({
+    if (!isPhoneWidth()) toast({
       message: `Added "${h.title}" to ${date === today ? "today" : shortDateLabel(date, today)}`,
       action: { label: "View", onClick: () => router.push(href) },
     });

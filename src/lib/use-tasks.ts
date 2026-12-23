@@ -7,6 +7,7 @@ import type { ISODate } from "@/lib/dates";
 import type { Task } from "@/lib/types";
 import { parseLeadingTime } from "@/lib/time";
 import { STORAGE_ERROR, useRows } from "@/lib/use-rows";
+import { isPhoneWidth } from "@/lib/date-picker";
 
 /**
  * Which tasks a screen shows.
@@ -136,7 +137,8 @@ export function useTasks(query: TaskQuery, options: { enabled?: boolean } = {}) 
   const remove = async (task: Task) => {
     const { error } = await db.update("tasks", task.id, { deleted_at: new Date(db.now()).toISOString() });
     if (error) return failed();
-    toast({
+    // Phones: no toast, so the Undo bar does not cover the list.
+    if (!isPhoneWidth()) toast({
       message: "Task deleted",
       action: {
         label: "Undo",

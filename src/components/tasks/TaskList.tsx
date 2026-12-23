@@ -278,7 +278,7 @@ export function TaskList({
               icon: <CalendarCheck className="size-4" />,
               onSelect: async () => {
                 if (await actions.update(t, { scheduled_date: today }))
-                  toast({ message: `Added "${t.title}" to today` });
+                  if (!isPhoneWidth()) toast({ message: `Added "${t.title}" to today` });
               },
             },
           ]
@@ -420,7 +420,7 @@ export function TaskList({
               await actions.create(title, date ?? addTo, categoryId, listId ?? null, habitId ?? null);
               // From the Inbox it goes straight to the list, so say where it went.
               const list = addTo === null && projects.find((p) => p.id === listId);
-              if (list)
+              if (list && !isPhoneWidth())
                 toast({
                   message: `Added to "${list.name}"`,
                   action: { label: "View", onClick: () => router.push(`/projects/${list.id}`) },
