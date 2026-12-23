@@ -23,7 +23,7 @@ import { STORAGE_ERROR } from "@/lib/use-rows";
 import { RescheduleDialog } from "@/components/tasks/RescheduleDialog";
 import { shortDateLabel, type ISODate } from "@/lib/dates";
 import { HabitFormDialog } from "./HabitFormDialog";
-import { HabitSheet, type HabitSheetItem } from "@/components/habits/HabitSheet";
+import { ItemSheet, type SheetItem } from "@/components/ui/ItemSheet";
 import { RecurringTasksSection, useRecurringTasks } from "./RecurringTasks";
 
 
@@ -445,8 +445,10 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
       />
 
       {sheetHabit && (
-        <HabitSheet
-          habit={sheetHabit}
+        <ItemSheet
+          title={sheetHabit.title}
+          icon={sheetHabit.icon}
+          label="Habit options"
           groupName={categories.find((c) => c.id === sheetHabit.category_id)?.name ?? null}
           onClose={() => setSheetHabit(null)}
           items={
@@ -457,7 +459,7 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
               { label: "View history", icon: <ChartNoAxesColumn className="size-4" />, onSelect: () => router.push(overviewHref(sheetHabit)) },
               { label: "Edit habit", icon: <Pencil className="size-4" />, onSelect: () => setEditing(sheetHabit) },
               { label: "Delete habit", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeleting(sheetHabit) },
-            ] satisfies HabitSheetItem[]
+            ] satisfies SheetItem[]
           }
         />
       )}

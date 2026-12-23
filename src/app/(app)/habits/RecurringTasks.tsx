@@ -1,13 +1,13 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { CalendarDays, CalendarPlus, Ellipsis, History, Pencil, Trash2 } from "lucide-react";
+import { CalendarDays, CalendarPlus, History, ListChecks, Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { RescheduleDialog } from "@/components/tasks/RescheduleDialog";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { IconButton } from "@/components/ui/IconButton";
-import { Menu } from "@/components/ui/Menu";
+import { ItemSheet, type SheetItem } from "@/components/ui/ItemSheet";
 import { TaskInput } from "@/components/ui/TaskInput";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
@@ -79,6 +79,8 @@ export function RecurringTasksSection({
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [scheduling, setScheduling] = useState<ListTask | null>(null);
   const [history, setHistory] = useState<ListTask | null>(null);
+  // The checklist item whose drawer is open.
+  const [sheetTask, setSheetTask] = useState<ListTask | null>(null);
 
   const save = async (title: string, category_id: string | null): Promise<string | null> => {
     const { row: saved, error } = editing
@@ -108,6 +110,27 @@ export function RecurringTasksSection({
       return false;
     }
     return true;
+  };
+
+  /** Records the item as done today. If today already has a task from it, completes that one. */
+  const doneToday = async (t: ListTask) => {
+    const rows = db
+      .rows<Task>("tasks")
+      .filter((x) => x.list_task_id === t.id && x.scheduled_date === today && !x.deleted_at);
+    if (rows.some((r) => r.is_completed)) {
+      toast({ message: `"${t.title}" is already done today` });
+      return;
+    }
+    const category_id = categories.some((c) => c.id === t.category_id) ? t.category_id : null;
+    const { error } =
+      rows.length > 0
+        ? await db.update("tasks", rows[0].id, { is_completed: true })
+        : await db.insert("tasks", { title: t.title, scheduled_date: today, is_completed: true, category_id, list_task_id: t.id });
+    if (error) {
+      toast({ message: STORAGE_ERROR, tone: "error" });
+      return;
+    }
+    toast({ message: `Done today: "${t.title}"`, action: { label: "View", onClick: () => router.push("/today") } });
   };
 
   const addOnDate = async (t: ListTask, date: ISODate) => {
@@ -141,14 +164,13 @@ export function RecurringTasksSection({
     setDeleting(null);
   };
 
-  /** One task row. */
+  /** One checklist row: tap the name for its drawer; the checklist icon marks it done today. */
   const renderTask = (t: ListTask) => {
     return (
       <li key={t.id} className="group/task flex min-h-touch items-center gap-3">
         <button
           type="button"
-          onClick={() => setHistory(t)}
-          title="View its history"
+          onClick={() => setSheetTask(t)}
           className="group/name flex min-h-touch min-w-0 flex-1 flex-col justify-center py-1.5 text-left text-body"
         >
           <span className="max-w-full break-words underline-offset-2 group-hover/name:underline md:truncate">{t.title}</span>
@@ -161,31 +183,7 @@ export function RecurringTasksSection({
             Last done {agoLabel(lastDone[t.id], today)}
           </span>
         )}
-        <IconButton
-          label="Add on a date"
-          icon={<CalendarPlus className="size-4" />}
-          onClick={() => setScheduling(t)}
-          className="pointer-fine:opacity-0 pointer-fine:group-hover/task:opacity-100 pointer-fine:focus-visible:opacity-100"
-        />
-        <Menu
-          items={[
-            { label: "Add to today", icon: <CalendarPlus className="size-4" />, onSelect: () => void addOnDate(t, today) },
-            { label: "Add on a date…", icon: <CalendarDays className="size-4" />, onSelect: () => setScheduling(t) },
-            { label: "View history", icon: <History className="size-4" />, onSelect: () => setHistory(t) },
-            { label: "Edit task", icon: <Pencil className="size-4" />, onSelect: () => setEditing(t) },
-            { label: "Delete task", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeleting(t) },
-          ]}
-          trigger={(p) => (
-            <button
-              {...p}
-              type="button"
-              aria-label={`Actions for "${t.title}"`}
-              className="relative tap inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
-            >
-              <Ellipsis className="size-4" aria-hidden />
-            </button>
-          )}
-        />
+        <IconButton label="Done today" icon={<ListChecks className="size-5" />} onClick={() => void doneToday(t)} />
       </li>
     );
   };
@@ -217,6 +215,24 @@ export function RecurringTasksSection({
         </>
       )}
 
+      {sheetTask && (
+        <ItemSheet
+          title={sheetTask.title}
+          groupName={categories.find((c) => c.id === sheetTask.category_id)?.name ?? null}
+          label="Checklist options"
+          onClose={() => setSheetTask(null)}
+          items={
+            [
+              { label: "Done today", icon: <ListChecks className="size-4" />, onSelect: () => void doneToday(sheetTask) },
+              { label: "Add to today", icon: <CalendarPlus className="size-4" />, onSelect: () => void addOnDate(sheetTask, today) },
+              { label: "Add on a date…", icon: <CalendarDays className="size-4" />, onSelect: () => setScheduling(sheetTask) },
+              { label: "View history", icon: <History className="size-4" />, onSelect: () => setHistory(sheetTask) },
+              { label: "Edit task", icon: <Pencil className="size-4" />, onSelect: () => setEditing(sheetTask) },
+              { label: "Delete task", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeleting(sheetTask) },
+            ] satisfies SheetItem[]
+          }
+        />
+      )}
       <RecurringTaskFormDialog
         open={editing !== undefined}
         task={editing ?? null}

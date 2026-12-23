@@ -3,24 +3,28 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { IconButton } from "@/components/ui/IconButton";
 import { ActionRow } from "@/components/tasks/TaskSheet";
-import type { Habit } from "@/lib/types";
 import { X } from "lucide-react";
 
-export type HabitSheetItem = { label: string; icon: ReactNode; destructive?: boolean; onSelect: () => void };
+export type SheetItem = { label: string; icon: ReactNode; destructive?: boolean; onSelect: () => void };
 
 /**
- * The drawer that opens when a habit is tapped. It shows the habit and everything you can
- * do with it. Each option closes the drawer first, then runs.
+ * The drawer that opens when a habit or checklist item is tapped. It shows the item and
+ * everything you can do with it. Each option closes the drawer first, then runs.
  */
-export function HabitSheet({
-  habit,
+export function ItemSheet({
+  title,
+  icon,
   groupName,
+  label,
   items,
   onClose,
 }: {
-  habit: Habit;
+  title: string;
+  icon?: string | null;
   groupName: string | null;
-  items: HabitSheetItem[];
+  /** What the drawer is for, read by screen readers, e.g. "Habit options". */
+  label: string;
+  items: SheetItem[];
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -32,7 +36,7 @@ export function HabitSheet({
   }, []);
 
   // Close first, so a dialog the option opens (reschedule, edit, delete) shows on its own.
-  const run = (item: HabitSheetItem) => {
+  const run = (item: SheetItem) => {
     onClose();
     item.onSelect();
   };
@@ -51,7 +55,7 @@ export function HabitSheet({
         if (pressedBackdrop.current && e.target === ref.current) onClose();
         pressedBackdrop.current = false;
       }}
-      aria-label="Habit options"
+      aria-label={label}
       className="ui-sheet fixed inset-x-0 top-auto bottom-0 m-0 max-h-[90dvh] w-full max-w-none overflow-visible rounded-t-2xl border-0 bg-bg p-0 text-text shadow-popover"
     >
       <div className="flex flex-col gap-3 px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
@@ -63,8 +67,8 @@ export function HabitSheet({
 
         <div className="rounded-lg bg-surface px-4 py-3">
           <div className="flex min-h-touch items-center gap-3">
-            {habit.icon && <span aria-hidden className="text-xl">{habit.icon}</span>}
-            <h2 className="min-w-0 flex-1 break-words text-subheading font-semibold text-text">{habit.title}</h2>
+            {icon && <span aria-hidden className="text-xl">{icon}</span>}
+            <h2 className="min-w-0 flex-1 break-words text-subheading font-semibold text-text">{title}</h2>
           </div>
           {groupName && <p className="pb-2 text-secondary text-text-secondary">{groupName}</p>}
         </div>
