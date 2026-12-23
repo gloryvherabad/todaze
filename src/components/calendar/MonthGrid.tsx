@@ -1,7 +1,8 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
-import { Check, Plus } from "lucide-react";
+import { Check } from "lucide-react";
+import { AddTaskPill } from "@/components/ui/AddTaskPill";
 import { GoogleMark } from "@/components/ui/GoogleMark";
 import { useApp } from "@/lib/app-context";
 import { cn } from "@/lib/cn";
@@ -130,14 +131,13 @@ export function MonthGrid({
         </div>
       </div>
 
-      <button
-        type="button"
+      {/* Phones: the add bar, pinned above the bottom nav. */}
+      <AddTaskPill
+        docked
+        className="md:hidden"
         onClick={() => onAddDate(selected)}
         aria-label={`Add a task on ${formatDate(selected, { weekday: "long", day: "numeric", month: "long" })}`}
-        className="fixed right-4 bottom-[calc(var(--spacing-bottom-nav)+env(safe-area-inset-bottom)+1rem)] z-30 inline-flex size-14 items-center justify-center rounded-full bg-primary text-on-primary shadow-popover hover:bg-primary-hover md:hidden"
-      >
-        <Plus className="size-6" aria-hidden />
-      </button>
+      />
     </>
   );
 }

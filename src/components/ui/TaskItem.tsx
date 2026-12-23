@@ -209,8 +209,8 @@ export function TaskItem({
           </div>
           {indicator && !editing && <span className="shrink-0 pt-1">{indicator}</span>}
           {category && !editing && (
-            // Beside the title from tablet width up; under it on phones (below).
-            <CategoryBadge name={category.name} color={category.color} className="max-w-[40%] shrink-0 pt-0.5 max-md:hidden" />
+            // Beside the title, on the right. On phones it is a yellow pill.
+            <CategoryBadge name={category.name} color={category.color} className="max-w-[40%] shrink-0 pt-0.5" />
           )}
           {!editing && (onRename || onReschedule) && (
             // Quick actions, like Todoist: shown on hover with a mouse; on touch they stay in the menu.
@@ -250,9 +250,6 @@ export function TaskItem({
           )}
         </div>
 
-        {category && !editing && (
-          <CategoryBadge name={category.name} color={category.color} className="mt-0.5 max-w-full md:hidden" />
-        )}
         {meta && (
           <p className="mt-0.5 text-secondary text-text-secondary">{meta}</p>
         )}

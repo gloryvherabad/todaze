@@ -48,6 +48,11 @@
   --color-cat-red: #ffe4e1;    /* blush */
   --color-cat-yellow: #f0e68c; /* lemon */
 
+  /* Group label pills on phones: light yellow, yellow edge, darkest yellow text. */
+  --color-yellow-light: #fef9c3;
+  --color-yellow: #facc15;
+  --color-yellow-darkest: #422006;
+
   /* Typography */
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 

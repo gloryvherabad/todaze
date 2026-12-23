@@ -2,7 +2,7 @@
 
 import { GroupOptions } from "@/components/categories/GroupOptions";
 import { useEffect, useId, useRef, useState } from "react";
-import { CalendarDays, ListChecks, Plus } from "lucide-react";
+import { CalendarDays, ListChecks } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { formatDate, isValidISODate, type ISODate } from "@/lib/dates";
 import { dotPaint } from "@/lib/categories";
@@ -10,6 +10,7 @@ import type { Category, Habit, Project } from "@/lib/types";
 import { ADD_CATEGORY, NewCategoryDialog } from "@/components/categories/NewCategoryDialog";
 import { NewListDialog } from "@/components/lists/NewListDialog";
 import { SlashMenu, useSlashMenu, type SlashOption, type TaskSuggestion } from "./SlashMenu";
+import { AddTaskPill, DOCKED } from "./AddTaskPill";
 
 export type { TaskSuggestion };
 
@@ -32,6 +33,7 @@ export function TaskInput({
   loadSuggestions,
   placeholder,
   dated = false,
+  docked = false,
 }: {
   /** habitId is set when the task was picked from a habit, listId when a list was chosen. */
   /** date is the day picked with the Date chip (phones), when one was picked. */
@@ -51,6 +53,8 @@ export function TaskInput({
   placeholder?: string;
   /** The day is already set (the To do tab), so the Date chip is left out. */
   dated?: boolean;
+  /** Phones: the add bar is pinned above the bottom nav. */
+  docked?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
@@ -171,19 +175,7 @@ export function TaskInput({
   }, [open, addingCategory, addingList]);
 
   if (!open) {
-    return (
-      <button
-        ref={buttonRef}
-        type="button"
-        onClick={() => setOpen(true)}
-        className="group/add flex min-h-touch w-full items-center gap-3 rounded-md text-left text-body text-text-secondary hover:text-text"
-      >
-        <span className="inline-flex size-5 items-center justify-center rounded-full border-[1.5px] border-primary text-primary group-hover/add:bg-primary group-hover/add:text-on-primary">
-          <Plus className="size-3.5" strokeWidth={2.5} aria-hidden />
-        </span>
-        Add task
-      </button>
-    );
+    return <AddTaskPill ref={buttonRef} docked={docked} onClick={() => setOpen(true)} />;
   }
 
   const selected = findCategory(categoryId);
@@ -196,7 +188,10 @@ export function TaskInput({
           e.preventDefault();
           void submit();
         }}
-        className="relative rounded-lg border border-border-strong p-2 focus-within:border-primary max-md:rounded-lg max-md:border-0 max-md:bg-surface max-md:p-4 max-md:shadow-popover"
+        className={cn(
+          "relative rounded-lg border border-border-strong p-2 focus-within:border-primary max-md:rounded-lg max-md:border-0 max-md:bg-surface max-md:p-4 max-md:shadow-popover",
+          docked && DOCKED,
+        )}
       >
         <input
           ref={inputRef}

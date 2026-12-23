@@ -14,7 +14,14 @@ export function CategoryBadge({
 }) {
   const dot = dotPaint(color);
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-secondary text-text-secondary", className)}>
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 text-secondary text-text-secondary",
+        // Phones: a light yellow pill.
+        "max-md:rounded-full max-md:border max-md:border-yellow max-md:bg-yellow-light max-md:px-2 max-md:py-0.5 max-md:text-yellow-darkest",
+        className,
+      )}
+    >
       <span aria-hidden className={cn("size-2 shrink-0 rounded-full", dot.className)} style={dot.style} />
       <span className="min-w-0 truncate">{name}</span>
     </span>

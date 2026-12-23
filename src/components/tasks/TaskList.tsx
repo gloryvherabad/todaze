@@ -133,6 +133,8 @@ export function TaskList({
   const [info, setInfo] = useState<Task | null>(null);
 
   const canAdd = addTo !== undefined;
+  // A day's list (To do): the add bar is pinned above the bottom nav on phones.
+  const docked = typeof addTo === "string";
   const openTasks = tasks.filter((t) => !t.is_completed);
   const ordered = keepOrder
     ? tasks
@@ -392,6 +394,7 @@ export function TaskList({
             loadSuggestions={loadSuggestions}
             lists={inList ? undefined : projects}
             dated={!!addTo}
+            docked={docked}
             onCreate={async (title, categoryId, habitId, listId, date) => {
               await actions.create(title, date ?? addTo, categoryId, listId ?? null, habitId ?? null);
               // From the Inbox it goes straight to the list, so say where it went.
@@ -403,6 +406,8 @@ export function TaskList({
                 });
             }}
           />
+          {/* Room under the last task for the pinned add bar (phones). */}
+          {docked && <div aria-hidden className="h-20 md:hidden" />}
         </div>
       )}
 

@@ -10,6 +10,7 @@ import { formatTimeOfDay } from "@/lib/time";
 import { useApp } from "@/lib/app-context";
 import { TaskCheck } from "@/components/ui/TaskCheck";
 import { CategoryBadge } from "@/components/ui/CategoryBadge";
+import { AddPillPlus, PILL_PHONE } from "@/components/ui/AddTaskPill";
 import { GoogleIndicator } from "@/components/ui/GoogleMark";
 import { SlashMenu, useSlashMenu, type SlashOption } from "@/components/ui/SlashMenu";
 import type { Task } from "@/lib/types";
@@ -187,11 +188,14 @@ function AddTask({
         onClick={() => setOpen(true)}
         className={cn(
           "mt-1 flex w-full items-center gap-1.5 rounded-md p-1.5 max-lg:min-h-touch text-secondary text-text-secondary hover:bg-hover hover:text-text",
+          // Phones: the same pill as the add bar.
+          PILL_PHONE,
           "pointer-fine:opacity-0 pointer-fine:group-hover/day:opacity-100 pointer-fine:focus-visible:opacity-100",
         )}
       >
-        <Plus className="size-4 shrink-0" aria-hidden />
+        <Plus className="size-4 shrink-0 max-md:hidden" aria-hidden />
         Add task
+        <AddPillPlus />
       </button>
     );
   }
