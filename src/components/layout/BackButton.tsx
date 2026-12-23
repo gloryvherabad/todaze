@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { canGoBack, clearPages } from "@/lib/back-stack";
 
 /**
@@ -37,7 +37,7 @@ export function BackButton() {
       aria-label="Back"
       className="inline-flex size-touch items-center justify-center rounded-full text-text-secondary hover:bg-hover hover:text-text"
     >
-      <ChevronLeft className="size-5" aria-hidden />
+      <ArrowLeft className="size-5" aria-hidden />
     </button>
   );
 }

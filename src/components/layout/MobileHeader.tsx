@@ -21,7 +21,6 @@ export function MobileHeader() {
     <header
       className={cn(
         "sticky top-0 z-20 flex h-[calc(3rem+env(safe-area-inset-top))] items-center justify-between bg-bg px-4 pt-[env(safe-area-inset-top)] md:hidden",
-        !main && "border-b border-border",
       )}
     >
       <div className="flex min-w-0 items-center gap-2">
