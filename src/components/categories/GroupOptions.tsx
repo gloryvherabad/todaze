@@ -32,30 +32,37 @@ function useGroupUsage(): Record<Place, Set<string>> {
   }, [tasks, habits, recurring]);
 }
 
+/** The section for groups that no habit, recurring task or list uses yet. */
+export const NOT_USED_YET = "Not used yet";
+
 /**
- * The groups for a dropdown, under the places they are used (a group used in To do
- * and Habits appears in both). Groups that are not used yet go under "Not used yet".
+ * The groups under each section, in order. A group used in To do and Habits appears in both.
+ * Groups that are not used yet go under NOT_USED_YET. Empty sections are left out.
  */
-export function GroupOptions({ categories }: { categories: Category[]; place?: GroupPlace }) {
+export function useGroupSections(categories: Category[]): { label: string; items: Category[] }[] {
   const usage = useGroupUsage();
   const sections = SECTIONS.map(({ key, label }) => ({
     label,
     items: categories.filter((c) => usage[key].has(c.id)),
   }));
   const unused = categories.filter((c) => !SECTIONS.some(({ key }) => usage[key].has(c.id)));
+  return [...sections, { label: NOT_USED_YET, items: unused }].filter((section) => section.items.length > 0);
+}
+
+/** The groups for a dropdown, under their sections. */
+export function GroupOptions({ categories }: { categories: Category[]; place?: GroupPlace }) {
+  const sections = useGroupSections(categories);
   return (
     <>
-      {[...sections, { label: "Not used yet", items: unused }]
-        .filter((section) => section.items.length > 0)
-        .map(({ label, items }) => (
-          <optgroup key={label} label={label}>
-            {items.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </optgroup>
-        ))}
+      {sections.map(({ label, items }) => (
+        <optgroup key={label} label={label}>
+          {items.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </optgroup>
+      ))}
     </>
   );
 }

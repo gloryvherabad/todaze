@@ -1,14 +1,15 @@
 "use client";
 
-import { GroupOptions } from "@/components/categories/GroupOptions";
+import { GroupOptions, NOT_USED_YET, useGroupSections } from "@/components/categories/GroupOptions";
 import { useEffect, useId, useRef, useState } from "react";
-import { CalendarDays, ListChecks } from "lucide-react";
+import { CalendarDays, ListChecks, Plus, Tag } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { formatDate, isValidISODate, type ISODate } from "@/lib/dates";
 import { dotPaint } from "@/lib/categories";
 import type { Category, Habit, Project } from "@/lib/types";
 import { ADD_CATEGORY, NewCategoryDialog } from "@/components/categories/NewCategoryDialog";
 import { NewListDialog } from "@/components/lists/NewListDialog";
+import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { SlashMenu, useSlashMenu, type SlashOption, type TaskSuggestion } from "./SlashMenu";
 import { AddTaskPill, DOCKED } from "./AddTaskPill";
 
@@ -17,6 +18,12 @@ export type { TaskSuggestion };
 /** Values of the list options in the dropdown, next to the group ids. */
 const LIST = "list:";
 const ADD_LIST = "__add_list__";
+
+/** A group's colour dot. */
+function Dot({ color }: { color: Category["color"] }) {
+  const paint = dotPaint(color);
+  return <span aria-hidden className={cn("size-2 shrink-0 rounded-full", paint.className)} style={paint.style} />;
+}
 
 /**
  * Inline "Add task" row.
@@ -77,6 +84,8 @@ export function TaskInput({
 
   const slash = useSlashMenu({ value, categories, habits, loadSuggestions });
   const slashMode = slash.open;
+  // Groups under their sections, for the phone menu (the desktop select gets them from GroupOptions).
+  const groupSections = useGroupSections(categories);
 
   const list = lists?.find((l) => l.id === listId) ?? null;
   const findCategory = (id: string | null) => categories.find((c) => c.id === id);
@@ -103,6 +112,13 @@ export function TaskInput({
     setCategoryFromSuggestion(false);
     setValue(rest);
     inputRef.current?.focus();
+  };
+
+  /** Picks a group from the phone menu, or clears it. Keeps the task name typed so far. */
+  const pickGroup = (id: string | null) => {
+    setCategoryId(id);
+    setListId(null);
+    setCategoryFromSuggestion(false);
   };
 
   const submit = async () => {
@@ -177,6 +193,38 @@ export function TaskInput({
     };
   }, [open, addingCategory, addingList]);
 
+  // Phones: the group menu, in the layout of the quick add menu. Groups under their
+  // sections, then lists, then the add actions at the bottom.
+  const groupMenu: MenuItem[] = [
+    ...(categoryId || listId
+      ? [
+          {
+            label: "No group",
+            icon: <span aria-hidden className="size-2 rounded-full border border-text-disabled" />,
+            onSelect: () => pickGroup(null),
+          },
+        ]
+      : []),
+    // Only the groups of habits, recurring tasks and lists. Groups not used yet are left out.
+    ...groupSections.filter(({ label }) => label !== NOT_USED_YET).flatMap(({ label, items }) => [
+      { label, heading: true },
+      ...items.map((c) => ({ label: c.name, icon: <Dot color={c.color} />, onSelect: () => pickGroup(c.id) })),
+    ]),
+    ...(lists
+      ? [
+          ...lists.map((l, i) => ({
+            label: l.name,
+            icon: <ListChecks className="size-4" />,
+            // A line separates the lists from the groups above.
+            divider: i === 0,
+            onSelect: () => chooseList(l.id),
+          })),
+          { label: "Add list", icon: <Plus className="size-4" />, onSelect: () => setAddingList(true) },
+        ]
+      : []),
+    { label: "Add group", icon: <Plus className="size-4" />, divider: true, onSelect: () => setAddingCategory(true) },
+  ];
+
   if (!open) {
     return <AddTaskPill ref={buttonRef} docked={docked} onClick={() => setOpen(true)} />;
   }
@@ -203,7 +251,7 @@ export function TaskInput({
           aria-label="New task"
           value={value}
           maxLength={500}
-          placeholder={placeholder ?? "Type your task"}
+          placeholder={placeholder ?? "Add task or type / to add habits"}
           onChange={(e) => {
             // Typing "/work " picks the Work category and keeps only the task name.
             const prefixed = splitCategoryPrefix(e.target.value);
@@ -236,7 +284,7 @@ export function TaskInput({
 
         <div className="mt-2 flex items-center justify-between gap-2 max-md:justify-start">
           {categories.length > 0 || lists ? (
-            <div className="relative flex min-w-0 items-center">
+            <div className="relative flex min-w-0 items-center max-md:hidden">
               <label htmlFor={selectId} className="sr-only">
                 {lists ? "Group or list" : "Group"}
               </label>
@@ -264,7 +312,7 @@ export function TaskInput({
                   setListId(null);
                   setCategoryFromSuggestion(false);
                 }}
-                className="h-8 max-w-44 min-w-0 truncate rounded-md border border-border bg-bg pr-2 pl-6 text-secondary text-text-secondary hover:border-border-strong focus:border-primary focus:outline-none max-md:h-9 max-md:rounded-full"
+                className="h-8 max-w-44 min-w-0 truncate rounded-md border border-border bg-bg pr-2 pl-6 text-secondary text-text-secondary hover:border-border-strong focus:border-primary focus:outline-none"
               >
                 <option value="">{lists ? "No group or list" : "No group"}</option>
                 <GroupOptions categories={categories} place={"tasks"} />
@@ -282,8 +330,34 @@ export function TaskInput({
               </select>
             </div>
           ) : (
-            <span />
+            <span className="max-md:hidden" />
           )}
+          {/* Phones: a pill for the group, which opens the group menu. */}
+          <div className="md:hidden">
+            <Menu
+              side="top"
+              align="start"
+              panelClassName="w-64 max-h-[60vh] overflow-y-auto"
+              items={groupMenu}
+              trigger={({ ref, ...props }) => (
+                <button
+                  ref={ref}
+                  {...props}
+                  type="button"
+                  className="inline-flex h-9 max-w-52 min-w-0 items-center gap-1.5 rounded-full border border-border bg-bg px-3 text-secondary text-text-secondary hover:border-border-strong focus:border-primary focus:outline-none"
+                >
+                  {list ? (
+                    <ListChecks aria-hidden className="size-4 shrink-0" />
+                  ) : selected ? (
+                    <Dot color={selected.color} />
+                  ) : (
+                    <Tag aria-hidden className="size-4 shrink-0" />
+                  )}
+                  <span className="truncate">{list ? list.name : (selected?.name ?? "Add Group")}</span>
+                </button>
+              )}
+            />
+          </div>
           {!dated && (
           <label className="relative hidden h-9 shrink-0 items-center gap-1.5 rounded-full border border-border px-3 text-secondary text-text-secondary focus-within:border-primary hover:border-border-strong max-md:inline-flex">
             <CalendarDays className="size-4" aria-hidden />
