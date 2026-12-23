@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { BackButton } from "./BackButton";
-import { MoreLink, SearchLink, ViewPicker } from "./MobileActions";
+import { SearchLink, ViewPicker } from "./MobileActions";
 import { SyncIndicator } from "./SyncIndicator";
 
 /** The five tabs in the bottom bar. */
@@ -41,7 +41,7 @@ export function MobileHeader() {
         )}
       />
       <div className="flex min-w-0 items-center gap-2">
-        {main ? <MoreLink /> : <BackButton />}
+        {main ? null : <BackButton />}
       </div>
       <div className="flex items-center gap-1">
         <SyncIndicator place="header" quiet />
