@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronLeft } from "lucide-react";
 import { CategoryOverview, HabitOverview } from "@/components/habits/HabitOverview";
+import { ChecklistOverview } from "@/components/habits/ChecklistOverview";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useApp } from "@/lib/app-context";
@@ -103,6 +104,7 @@ export function HabitOverviewView() {
           </section>
         ))
       )}
+      <ChecklistOverview />
     </>
   );
 }
