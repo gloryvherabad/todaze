@@ -30,17 +30,20 @@ export function AddPillPlus() {
  */
 export function AddTaskPill({
   docked = false,
+  pill = false,
   label = "Add task",
   className,
   ...props
-}: ComponentProps<"button"> & { docked?: boolean; label?: string }) {
+}: ComponentProps<"button"> & { docked?: boolean; pill?: boolean; label?: string }) {
+  const phonePill = docked || pill;
   return (
     <button
       type="button"
       {...props}
       className={cn(
         "group/add flex min-h-touch w-full items-center gap-3 rounded-md text-left text-body text-text-secondary hover:text-text",
-        docked && cn(PILL_PHONE, DOCKED, "max-md:w-auto"),
+        phonePill && PILL_PHONE,
+        docked && cn(DOCKED, "max-md:w-auto"),
         className,
       )}
     >
@@ -48,13 +51,13 @@ export function AddTaskPill({
         aria-hidden
         className={cn(
           "inline-flex size-5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-primary text-primary group-hover/add:bg-primary group-hover/add:text-on-primary",
-          docked && "max-md:hidden",
+          phonePill && "max-md:hidden",
         )}
       >
         <Plus className="size-3.5" strokeWidth={2.5} aria-hidden />
       </span>
       {label}
-      {docked && <AddPillPlus />}
+      {phonePill && <AddPillPlus />}
     </button>
   );
 }

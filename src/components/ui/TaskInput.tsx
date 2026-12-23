@@ -218,7 +218,7 @@ export function TaskInput({
   ];
 
   if (!open) {
-    return <AddTaskPill ref={buttonRef} docked={docked} label={label} onClick={() => setOpen(true)} />;
+    return <AddTaskPill ref={buttonRef} docked={docked} pill label={label} onClick={() => setOpen(true)} />;
   }
 
   const selected = findCategory(categoryId);
