@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { RescheduleDialog } from "@/components/tasks/RescheduleDialog";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
-import { IconButton } from "@/components/ui/IconButton";
+import { TaskCheck } from "@/components/ui/TaskCheck";
 import { ItemSheet, type SheetItem } from "@/components/ui/ItemSheet";
 import { TaskInput } from "@/components/ui/TaskInput";
 import { useToast } from "@/components/ui/Toast";
@@ -73,6 +73,23 @@ export function RecurringTasksSection({
   renderRows: (xs: ListTask[], row: (t: ListTask) => ReactNode) => ReactNode;
 }) {
   const { db, categories, today } = useApp();
+  const { rows: taskRows } = useRows("tasks");
+  // Checklist items completed today, so their checkbox shows as done.
+  const doneTodayIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const x of taskRows) {
+      if (x.list_task_id && x.is_completed && x.scheduled_date === today && !x.deleted_at) ids.add(x.list_task_id);
+    }
+    return ids;
+  }, [taskRows, today]);
+
+  /** Unticks an item done today: the completed task from today is marked not done again. */
+  const undoToday = async (t: ListTask) => {
+    const rows = db
+      .rows<Task>("tasks")
+      .filter((x) => x.list_task_id === t.id && x.scheduled_date === today && x.is_completed && !x.deleted_at);
+    for (const r of rows) await db.update("tasks", r.id, { is_completed: false });
+  };
   const router = useRouter();
   const toast = useToast();
   const [deleting, setDeleting] = useState<ListTask | null>(null);
@@ -183,7 +200,11 @@ export function RecurringTasksSection({
             Last done {agoLabel(lastDone[t.id], today)}
           </span>
         )}
-        <IconButton label="Done today" icon={<ListChecks className="size-5" />} onClick={() => void doneToday(t)} />
+        <TaskCheck
+          label={t.title}
+          checked={doneTodayIds.has(t.id)}
+          onChange={(checked) => void (checked ? doneToday(t) : undoToday(t))}
+        />
       </li>
     );
   };
