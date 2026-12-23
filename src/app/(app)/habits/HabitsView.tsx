@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { CalendarDays, CalendarPlus, ChartNoAxesColumn, CircleCheck, Ellipsis, Hash, ListChecks, Pencil, Repeat, Trash2 } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { CalendarDays, CalendarPlus, ChartNoAxesColumn, CircleCheck, Ellipsis, Hash, Pencil, Repeat, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CategoryFormDialog } from "@/components/categories/CategoryFormDialog";
@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { IconButton } from "@/components/ui/IconButton";
+import { TaskCheck } from "@/components/ui/TaskCheck";
 import { Menu } from "@/components/ui/Menu";
 import { PillTabs, panelId, tabId } from "@/components/ui/PillTabs";
 import { TaskInput } from "@/components/ui/TaskInput";
@@ -19,7 +19,7 @@ import { dotPaint, isHexColor } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import type { Category, CategoryColor, Habit, ListTask, Task } from "@/lib/types";
 import { addHabitDone } from "@/lib/use-habit-history";
-import { STORAGE_ERROR } from "@/lib/use-rows";
+import { STORAGE_ERROR, useRows } from "@/lib/use-rows";
 import { RescheduleDialog } from "@/components/tasks/RescheduleDialog";
 import { shortDateLabel, type ISODate } from "@/lib/dates";
 import { isPhoneWidth } from "@/lib/date-picker";
@@ -150,6 +150,15 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
   };
   // Habits have one general list, grouped by section; no group filter.
   const [habitTab, setHabitTab] = useState<string>(ALL);
+  // Habits done today, from their task rows (the checkbox on each row shows it).
+  const { rows: habitTaskRows } = useRows("tasks");
+  const doneHabitIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const x of habitTaskRows) {
+      if (x.habit_id && x.is_completed && x.scheduled_date === today && !x.deleted_at) ids.add(x.habit_id);
+    }
+    return ids;
+  }, [habitTaskRows, today]);
   const habitTabs = groupTabs(habits, habitTab);
   const taskTabs = groupTabs(tasks, taskTab);
 
@@ -271,6 +280,14 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
   };
 
   /** Adds the habit to today already completed. If today already has a task from it, completes that one. */
+  /** Unticks a habit done today. */
+  const undoHabitToday = async (h: Habit) => {
+    const rows = db
+      .rows<Task>("tasks")
+      .filter((t) => t.habit_id === h.id && t.scheduled_date === today && t.is_completed && !t.deleted_at);
+    for (const r of rows) await db.update("tasks", r.id, { is_completed: false });
+  };
+
   const doneToday = async (h: Habit) => {
     const rows = db
       .rows<Task>("tasks")
@@ -331,7 +348,11 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
           {/* Long names wrap on phones, where there's less room beside the button. */}
           <span className="min-w-0 break-words md:truncate">{h.title}</span>
         </button>
-        <IconButton label="Done today" icon={<ListChecks className="size-5" />} onClick={() => void doneToday(h)} />
+        <TaskCheck
+          label={h.title}
+          checked={doneHabitIds.has(h.id)}
+          onChange={(checked) => void (checked ? doneToday(h) : undoHabitToday(h))}
+        />
       </li>
     );
   };
