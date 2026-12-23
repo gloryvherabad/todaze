@@ -37,6 +37,7 @@ export function TaskInput({
   dated = false,
   docked = false,
   defaultOpen = false,
+  label = "Add task",
 }: {
   /** habitId is set when the task was picked from a habit, listId when a list was chosen. */
   /** date is the day picked with the Date chip (phones), when one was picked. */
@@ -60,6 +61,8 @@ export function TaskInput({
   docked?: boolean;
   /** Start open (the week view opens it when a day is tapped). */
   defaultOpen?: boolean;
+  /** Button text, e.g. "Add habit". */
+  label?: string;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [value, setValue] = useState("");
@@ -215,7 +218,7 @@ export function TaskInput({
   ];
 
   if (!open) {
-    return <AddTaskPill ref={buttonRef} docked={docked} onClick={() => setOpen(true)} />;
+    return <AddTaskPill ref={buttonRef} docked={docked} label={label} onClick={() => setOpen(true)} />;
   }
 
   const selected = findCategory(categoryId);
@@ -380,7 +383,7 @@ export function TaskInput({
             </button>
             <button
               type="submit"
-              aria-label="Add task"
+              aria-label={label}
               disabled={!value.replace(/^\//, "").trim()}
               className={cn(
                 "h-8 rounded-md bg-primary px-3 text-secondary font-medium text-on-primary hover:bg-primary-hover",
@@ -388,7 +391,7 @@ export function TaskInput({
                 "max-md:size-11 max-md:rounded-full max-md:p-0",
               )}
             >
-              <span className="max-md:hidden">Add task</span>
+              <span className="max-md:hidden">{label}</span>
               <ArrowUp className="hidden size-5 max-md:mx-auto max-md:block" strokeWidth={2.5} aria-hidden />
             </button>
           </div>

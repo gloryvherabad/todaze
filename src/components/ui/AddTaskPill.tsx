@@ -28,7 +28,12 @@ export function AddPillPlus() {
  * "Add a task" entry point. Docked, it is a pill above the bottom nav on phones.
  * Otherwise it is the plain row, which is also what desktop shows.
  */
-export function AddTaskPill({ docked = false, className, ...props }: ComponentProps<"button"> & { docked?: boolean }) {
+export function AddTaskPill({
+  docked = false,
+  label = "Add task",
+  className,
+  ...props
+}: ComponentProps<"button"> & { docked?: boolean; label?: string }) {
   return (
     <button
       type="button"
@@ -48,7 +53,7 @@ export function AddTaskPill({ docked = false, className, ...props }: ComponentPr
       >
         <Plus className="size-3.5" strokeWidth={2.5} aria-hidden />
       </span>
-      Add task
+      {label}
       {docked && <AddPillPlus />}
     </button>
   );

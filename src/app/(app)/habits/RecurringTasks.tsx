@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { IconButton } from "@/components/ui/IconButton";
 import { Menu } from "@/components/ui/Menu";
-import { QuickAddCard } from "@/components/ui/QuickAddCard";
+import { TaskInput } from "@/components/ui/TaskInput";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
 import { formatDate, shortDateLabel, type ISODate } from "@/lib/dates";
@@ -206,12 +206,13 @@ export function RecurringTasksSection({
           ) : (
             renderRows(shown, renderTask)
           )}
-          <QuickAddCard
+          <TaskInput
             label="Add checklist"
-            place="recurring"
             placeholder="Task name"
+            categories={categories}
             defaultCategoryId={defaultCategoryId}
-            onAdd={quickAdd}
+            dated
+            onCreate={(title, categoryId) => void quickAdd(title, categoryId)}
           />
         </>
       )}

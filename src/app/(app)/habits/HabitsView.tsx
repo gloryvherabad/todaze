@@ -12,7 +12,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
 import { Menu } from "@/components/ui/Menu";
 import { PillTabs, panelId, tabId } from "@/components/ui/PillTabs";
-import { QuickAddCard } from "@/components/ui/QuickAddCard";
+import { TaskInput } from "@/components/ui/TaskInput";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
 import { dotPaint } from "@/lib/categories";
@@ -362,12 +362,13 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
             ) : (
               renderRows(habitTabs, habitTabs.shown, renderHabit)
             )}
-            <QuickAddCard
-              label="Add daily habit"
-              place="habits"
+            <TaskInput
+              label="Add habit"
               placeholder="Habit name"
+              categories={categories}
               defaultCategoryId={habitTabs.activeGroup?.id ?? null}
-              onAdd={createHabit}
+              dated
+              onCreate={(title, categoryId) => void createHabit(title, categoryId)}
             />
           </KindSection>
           )}
