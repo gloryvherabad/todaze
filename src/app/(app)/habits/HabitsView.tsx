@@ -453,13 +453,8 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
             title="Checklists"
             description="Things you do now and then. See when you last did each one."
             count={recurring.loading ? null : tasks.length}
-            pills={
-              !recurring.loading &&
-              !recurring.setupNeeded && (
-                <PillTabs label="Checklist groups" prefix="recurring" active={taskTabs.tab} onSelect={setTaskTab} tabs={taskTabs.tabs} />
-              )
-            }
-            panel={{ id: panelId("recurring", taskTabs.tab), labelledBy: tabId("recurring", taskTabs.tab) }}
+            pills={null}
+            panel={{ id: "", labelledBy: "" }}
           >
             {checklistBody}
           </KindSection>
