@@ -30,6 +30,8 @@ export type TaskItemProps = {
   onOpen?: () => void;
   /** Extra menu items (e.g. "Change group"). */
   menuItems?: MenuItem[];
+  /** False hides the "..." menu; the sheet on phones has the same actions. */
+  showMenu?: boolean;
   /** Small marker next to the title, e.g. for tasks from Google Calendar. */
   indicator?: ReactNode;
   /** Typing "/" while editing picks a habit, category or saved task. */
@@ -64,6 +66,7 @@ export function TaskItem({
   onDelete,
   onOpen,
   menuItems = [],
+  showMenu = true,
   slash,
   indicator,
 }: TaskItemProps) {
@@ -237,7 +240,7 @@ export function TaskItem({
               )}
             </div>
           )}
-          {items.length > 0 && (
+          {items.length > 0 && showMenu && (
             <Menu
               items={items}
               trigger={(p) => (

@@ -110,6 +110,7 @@ export function TaskList({
   keepOrder = false,
   inList = false,
   emptyText,
+  rowMenu = true,
 }: {
   tasks: Task[];
   actions: TaskActions;
@@ -125,6 +126,8 @@ export function TaskList({
   /** On a list's own page: new tasks go in it, and rows don't repeat its name. */
   inList?: boolean;
   emptyText?: string;
+  /** False hides each row's "..." menu (To do: the sheet opens on tap instead). */
+  rowMenu?: boolean;
 }) {
   const { today, categories, habits, projects, loadSuggestions } = useApp();
   const router = useRouter();
@@ -387,6 +390,7 @@ export function TaskList({
                   onDelete={() => actions.remove(t)}
                   indicator={t.source === "google" ? <GoogleIndicator /> : undefined}
                   menuItems={menuFor(t)}
+                  showMenu={rowMenu}
                   onOpen={() => setSheetId(t.id)}
                 />
               );

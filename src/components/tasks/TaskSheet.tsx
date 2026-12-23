@@ -10,15 +10,12 @@ import { IconButton } from "@/components/ui/IconButton";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { TaskCheck } from "@/components/ui/TaskCheck";
 import { GroupDot, ListBullet } from "@/components/ui/MenuIcons";
-import { isValidISODate, shortDateLabel } from "@/lib/dates";
 import { parseLeadingTime } from "@/lib/time";
 import type { Task } from "@/lib/types";
 import type { TaskActions, TaskPatch } from "@/lib/use-tasks";
 
 /** A value you can tap on: group, list, date or time. */
 const valueClass = "relative inline-flex min-h-9 items-center gap-2 rounded-md px-1 text-body hover:bg-hover";
-const clearClass =
-  "inline-flex size-touch shrink-0 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text";
 
 /** Row actions that already have a row in the sheet (the group row), so they aren't listed again. */
 const ROW_ACTIONS = new Set(["Change group", "Change goal"]);
@@ -88,7 +85,7 @@ export function TaskSheet({
   /** Opens the reschedule dialog for the task. */
   onReschedule: (t: Task) => void;
 }) {
-  const { categories, projects, today } = useApp();
+  const { categories, projects } = useApp();
   // Read live, so the sheet follows the task even when a change moves it out of the list it was opened from.
   const { rows } = useRows("tasks");
   const task = rows.find((t) => t.id === taskId && !t.deleted_at) ?? null;
@@ -157,7 +154,7 @@ export function TaskSheet({
 
 
   // The row's actions, listed in the sheet too. Change group and list already have rows above.
-  const optionItems = menuFor(task).filter((item) => !ROW_ACTIONS.has(item.label));
+  const optionItems = menuFor(task).filter((item) => !ROW_ACTIONS.has(item.label) && item.label !== "Move down");
 
   return (
     <dialog
@@ -217,27 +214,6 @@ export function TaskSheet({
             />
           </Row>
 
-          <Row icon={<CalendarDays className="size-5" />}>
-            <label className={valueClass}>
-              <span className={task.scheduled_date ? "text-text" : "text-text-secondary"}>
-                {task.scheduled_date ? shortDateLabel(task.scheduled_date, today) : "Add date"}
-              </span>
-              <input
-                type="date"
-                aria-label="Date"
-                value={task.scheduled_date ?? ""}
-                onChange={(e) => {
-                  if (isValidISODate(e.target.value)) patch({ scheduled_date: e.target.value });
-                }}
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-              />
-            </label>
-            {task.scheduled_date && (
-              <button type="button" aria-label="Remove date" onClick={() => patch({ scheduled_date: null })} className={clearClass}>
-                <X className="size-4" aria-hidden />
-              </button>
-            )}
-          </Row>
 
         </div>
 

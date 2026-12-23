@@ -169,6 +169,7 @@ export function TodayView() {
             addTo={date}
             tasks={allTasks}
             actions={actions}
+            rowMenu={false}
             emptyText={isToday ? undefined : "Nothing scheduled for this day. Add a task below."}
           />
         )}
