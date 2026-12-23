@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { CalendarDays, CalendarPlus, ChartNoAxesColumn, CircleCheck, Ellipsis, ListChecks, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChartNoAxesColumn, CircleCheck, Ellipsis, ListChecks, Pencil, Repeat, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CategoryFormDialog } from "@/components/categories/CategoryFormDialog";
@@ -337,19 +337,8 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
               <ChartNoAxesColumn className="size-4" aria-hidden />
               <span className="max-sm:sr-only">View overview</span>
             </Link>
-            <Button variant="primary" size="sm" onClick={() => setEditing(null)}>
-              <Plus className="size-4" aria-hidden />
-              New habit
-            </Button>
           </>
-          ) : (
-            !recurring.setupNeeded && (
-              <Button variant="primary" size="sm" onClick={() => setEditingTask(null)}>
-                <Plus className="size-4" aria-hidden />
-                New task
-              </Button>
-            )
-          )
+          ) : undefined
         }
       />
 
