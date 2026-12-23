@@ -389,8 +389,10 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
               categories={categories}
               defaultCategoryId={habitTabs.activeGroup?.id ?? null}
               dated
+              docked
               onCreate={(title, categoryId) => void createHabit(title, categoryId)}
             />
+            <div aria-hidden className="h-20 md:hidden" />
           </KindSection>
           )}
 

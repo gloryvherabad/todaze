@@ -231,8 +231,10 @@ export function RecurringTasksSection({
             categories={categories}
             defaultCategoryId={defaultCategoryId}
             dated
+            docked
             onCreate={(title, categoryId) => void quickAdd(title, categoryId)}
           />
+            <div aria-hidden className="h-20 md:hidden" />
         </>
       )}
 

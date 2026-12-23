@@ -145,7 +145,8 @@ export function TaskList({
 
   const canAdd = addTo !== undefined;
   // A day's list (To do): the add bar is pinned above the bottom nav on phones.
-  const docked = typeof addTo === "string";
+  // Every list with an add bar (To do, Inbox, a list) pins it above the keyboard on phones.
+  const docked = addTo !== undefined;
   const openTasks = tasks.filter((t) => !t.is_completed);
   const ordered = keepOrder
     ? tasks
