@@ -11,8 +11,6 @@ import { Menu } from "@/components/ui/Menu";
 import { QuickAddCard } from "@/components/ui/QuickAddCard";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
-import { dotPaint } from "@/lib/categories";
-import { cn } from "@/lib/cn";
 import { formatDate, shortDateLabel, type ISODate } from "@/lib/dates";
 import type { ListTask, Task } from "@/lib/types";
 import { STORAGE_ERROR, useRows } from "@/lib/use-rows";
@@ -145,15 +143,8 @@ export function RecurringTasksSection({
 
   /** One task row. */
   const renderTask = (t: ListTask) => {
-    const category = categories.find((c) => c.id === t.category_id);
-    const paint = category ? dotPaint(category.color) : null;
     return (
       <li key={t.id} className="group/task flex min-h-touch items-center gap-3">
-        <span
-          aria-hidden
-          className={cn("size-3 shrink-0 rounded-full", paint ? paint.className : "border border-text-disabled")}
-          style={paint?.style}
-        />
         <button
           type="button"
           onClick={() => setHistory(t)}
