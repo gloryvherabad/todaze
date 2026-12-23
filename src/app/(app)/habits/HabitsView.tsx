@@ -378,7 +378,9 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
   return (
     <div>
       <PageHeader
-        title={isHabits ? "Habits" : groupId ? (taskTabs.activeGroup?.name ?? "Checklists") : "Checklists"}
+        title={
+          isHabits ? "Habits" : groupId ? (taskTabs.activeGroup?.name ?? (groupId === UNCAT ? "Ungrouped" : "Checklists")) : "Checklists"
+        }
         subtitle={
           groupId ? undefined : isHabits
             ? "Things you do every day. Type / when adding a task to add one in a step."
