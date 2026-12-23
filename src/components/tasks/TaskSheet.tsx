@@ -24,7 +24,7 @@ const clearClass =
 const ROW_ACTIONS = new Set(["Change group", "Change goal"]);
 
 /** One action in the sheet, listed under the task's details. */
-function ActionRow({
+export function ActionRow({
   icon,
   label,
   destructive,

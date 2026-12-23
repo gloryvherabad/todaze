@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { CalendarDays, CalendarPlus, ChartNoAxesColumn, CircleCheck, Ellipsis, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChartNoAxesColumn, CircleCheck, Ellipsis, ListChecks, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CategoryFormDialog } from "@/components/categories/CategoryFormDialog";
@@ -23,6 +23,7 @@ import { STORAGE_ERROR } from "@/lib/use-rows";
 import { RescheduleDialog } from "@/components/tasks/RescheduleDialog";
 import { shortDateLabel, type ISODate } from "@/lib/dates";
 import { HabitFormDialog } from "./HabitFormDialog";
+import { HabitSheet, type HabitSheetItem } from "@/components/habits/HabitSheet";
 import { RecurringTasksSection, useRecurringTasks } from "./RecurringTasks";
 
 
@@ -40,6 +41,8 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
   const [editing, setEditing] = useState<Habit | null | undefined>(undefined); // undefined = closed, null = new
   const [deleting, setDeleting] = useState<Habit | null>(null);
   const [scheduling, setScheduling] = useState<Habit | null>(null);
+  // The habit whose drawer is open.
+  const [sheetHabit, setSheetHabit] = useState<Habit | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null | undefined>(undefined); // undefined = closed, null = new
   const [deletingCategory, setDeletingCategory] = useState<Category | null>(null);
@@ -260,68 +263,37 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
     setDeleting(null);
   };
 
-  /** One habit row. */
+  /** One habit row: tap the name for its drawer; the checklist icon marks it done today. */
   const renderHabit = (h: Habit) => {
-        const group = categories.find((c) => c.id === h.category_id);
-        const dot = h.color ?? group?.color;
-        const paint = dot ? dotPaint(dot) : null;
-        return (
-          <li key={h.id} className="group/habit flex min-h-touch items-center gap-3">
-            {h.icon ? (
-              // Just the emoji: the habit's color shows in the tracker and calendars.
-              <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center text-xl">
-                {h.icon}
-              </span>
-            ) : (
-              <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center">
-                <span
-                  className={cn("size-3 rounded-full", paint ? paint.className : "border border-text-disabled")}
-                  style={paint?.style}
-                />
-              </span>
-            )}
-            <Link
-              href={overviewHref(h)}
-              title="View its history"
-              className="flex min-h-touch min-w-0 flex-1 items-center py-1.5 text-body underline-offset-2 hover:underline"
-            >
-              {/* Long names wrap on phones, where there's less room beside the buttons. */}
-              <span className="min-w-0 break-words md:truncate">{h.title}</span>
-            </Link>
-            <IconButton
-              label="Done today"
-              icon={<CircleCheck className="size-4" />}
-              onClick={() => void doneToday(h)}
-              className="pointer-fine:opacity-0 pointer-fine:group-hover/habit:opacity-100 pointer-fine:focus-visible:opacity-100"
+    const group = categories.find((c) => c.id === h.category_id);
+    const dot = h.color ?? group?.color;
+    const paint = dot ? dotPaint(dot) : null;
+    return (
+      <li key={h.id} className="group/habit flex min-h-touch items-center gap-3">
+        {h.icon ? (
+          // Just the emoji: the habit's color shows in the tracker and calendars.
+          <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center text-xl">
+            {h.icon}
+          </span>
+        ) : (
+          <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center">
+            <span
+              className={cn("size-3 rounded-full", paint ? paint.className : "border border-text-disabled")}
+              style={paint?.style}
             />
-            <IconButton
-              label="Add on a date"
-              icon={<CalendarPlus className="size-4" />}
-              onClick={() => setScheduling(h)}
-              className="pointer-fine:opacity-0 pointer-fine:group-hover/habit:opacity-100 pointer-fine:focus-visible:opacity-100"
-            />
-            <Menu
-              items={[
-                { label: "Done today", icon: <CircleCheck className="size-4" />, onSelect: () => void doneToday(h) },
-                { label: "Add to today", icon: <CalendarPlus className="size-4" />, onSelect: () => void addOnDate(h, today) },
-                { label: "Add on a date…", icon: <CalendarDays className="size-4" />, onSelect: () => setScheduling(h) },
-                { label: "View history", icon: <ChartNoAxesColumn className="size-4" />, onSelect: () => router.push(overviewHref(h)) },
-                { label: "Edit habit", icon: <Pencil className="size-4" />, onSelect: () => setEditing(h) },
-                { label: "Delete habit", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeleting(h) },
-              ]}
-              trigger={(p) => (
-                <button
-                  {...p}
-                  type="button"
-                  aria-label={`Actions for habit "${h.title}"`}
-                  className="relative tap inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
-                >
-                  <Ellipsis className="size-4" aria-hidden />
-                </button>
-              )}
-            />
-          </li>
-        );
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={() => setSheetHabit(h)}
+          className="flex min-h-touch min-w-0 flex-1 items-center py-1.5 text-left text-body underline-offset-2 hover:underline"
+        >
+          {/* Long names wrap on phones, where there's less room beside the button. */}
+          <span className="min-w-0 break-words md:truncate">{h.title}</span>
+        </button>
+        <IconButton label="Done today" icon={<ListChecks className="size-5" />} onClick={() => void doneToday(h)} />
+      </li>
+    );
   };
 
   return (
@@ -471,6 +443,23 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
         }
       />
 
+      {sheetHabit && (
+        <HabitSheet
+          habit={sheetHabit}
+          groupName={categories.find((c) => c.id === sheetHabit.category_id)?.name ?? null}
+          onClose={() => setSheetHabit(null)}
+          items={
+            [
+              { label: "Done today", icon: <CircleCheck className="size-4" />, onSelect: () => void doneToday(sheetHabit) },
+              { label: "Add to today", icon: <CalendarPlus className="size-4" />, onSelect: () => void addOnDate(sheetHabit, today) },
+              { label: "Add on a date…", icon: <CalendarDays className="size-4" />, onSelect: () => setScheduling(sheetHabit) },
+              { label: "View history", icon: <ChartNoAxesColumn className="size-4" />, onSelect: () => router.push(overviewHref(sheetHabit)) },
+              { label: "Edit habit", icon: <Pencil className="size-4" />, onSelect: () => setEditing(sheetHabit) },
+              { label: "Delete habit", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeleting(sheetHabit) },
+            ] satisfies HabitSheetItem[]
+          }
+        />
+      )}
       <HabitFormDialog
         open={editing !== undefined}
         habit={editing ?? null}
