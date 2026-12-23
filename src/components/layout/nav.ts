@@ -16,5 +16,5 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/settings", label: "Settings", icon: Settings, mobile: false },
 ];
 
-/** The last tab in the phone bottom bar. Opens Settings, which also lists the profile. */
-export const PROFILE_TAB: NavItem = { href: "/settings", label: "Profile", icon: CircleUser, mobile: true };
+/** The last tab in the phone bottom bar. Opens the More page, which lists every page, Settings included. */
+export const PROFILE_TAB: NavItem = { href: "/more", label: "Profile", icon: CircleUser, mobile: true };
