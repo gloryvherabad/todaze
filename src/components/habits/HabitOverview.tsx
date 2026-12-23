@@ -15,7 +15,7 @@ type View = "year" | "month";
 /** The Year / Month view and the period shown. */
 function usePeriod() {
   const { today } = useApp();
-  const [view, setView] = useState<View>("year");
+  const [view, setView] = useState<View>("month");
   const [month, setMonth] = useState<ISODate>(startOfMonth(today));
   const year = month.slice(0, 4);
   return {
