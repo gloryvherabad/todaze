@@ -11,6 +11,7 @@ import { canGoBack, clearPages } from "@/lib/back-stack";
 function parentOf(pathname: string): string {
   if (pathname.startsWith("/projects/")) return "/projects";
   if (pathname.startsWith("/habits/")) return "/habits";
+  if (pathname.startsWith("/recurring/")) return "/recurring";
   // Wishlist and Settings are opened from the More page on phones.
   if (pathname === "/wishlist" || pathname === "/settings") return "/more";
   return "/today";

@@ -182,10 +182,15 @@ export function RecurringTasksSection({
     setDeleting(null);
   };
 
-  /** One checklist row: tap the name for its drawer; the checklist icon marks it done today. */
+  /** One checklist row: the round checkbox on the left; tap the name for its drawer. */
   const renderTask = (t: ListTask) => {
     return (
       <li key={t.id} className="group/task flex min-h-touch items-center gap-3">
+        <TaskCheck
+          label={t.title}
+          checked={doneTodayIds.has(t.id)}
+          onChange={(checked) => void (checked ? doneToday(t) : undoToday(t))}
+        />
         <button
           type="button"
           onClick={() => setSheetTask(t)}
@@ -201,11 +206,6 @@ export function RecurringTasksSection({
             Last done {agoLabel(lastDone[t.id], today)}
           </span>
         )}
-        <TaskCheck
-          label={t.title}
-          checked={doneTodayIds.has(t.id)}
-          onChange={(checked) => void (checked ? doneToday(t) : undoToday(t))}
-        />
       </li>
     );
   };

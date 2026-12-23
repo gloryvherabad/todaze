@@ -34,7 +34,11 @@ import { RecurringTasksSection, useRecurringTasks } from "./RecurringTasks";
  * then (Recurring; with when you last did them). Groups are the same
  * categories your tasks use; the pills filter by group.
  */
-export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" }) {
+/**
+ * `groupId` opens one checklist group on its own page (/recurring/[id]):
+ * the group's name is the title and its tasks are the list.
+ */
+export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "recurring"; groupId?: string }) {
   const isHabits = kind === "habits";
   const { db, categories, habits, today } = useApp();
   const router = useRouter();
@@ -49,7 +53,7 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
   const [deletingCategory, setDeletingCategory] = useState<Category | null>(null);
   const [categoryDeleteBusy, setCategoryDeleteBusy] = useState(false);
   // Each kind has its own group tabs: ALL, UNCAT, or a category id.
-  const [taskTab, setTaskTab] = useState<string>(ALL);
+  const [taskTab, setTaskTab] = useState<string>(groupId ?? ALL);
   const recurring = useRecurringTasks();
   const [editingTask, setEditingTask] = useState<ListTask | null | undefined>(undefined); // undefined = closed, null = new
 
@@ -72,6 +76,11 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
     setCategoryDeleteBusy(false);
     if (error) {
       toast({ message: STORAGE_ERROR, tone: "error" });
+      return;
+    }
+    if (groupId === gone.id) {
+      router.replace("/recurring");
+      setDeletingCategory(null);
       return;
     }
     if (taskTab === gone.id) setTaskTab(ALL);
@@ -167,7 +176,7 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
               <li key={g.id} className="border-b border-border">
                 <button
                   type="button"
-                  onClick={() => setTaskTab(g.id)}
+                  onClick={() => router.push(`/recurring/${g.id}`)}
                   className="flex min-h-touch w-full items-center gap-3 text-left text-body hover:bg-hover"
                 >
                   <Hash className="size-5 shrink-0" strokeWidth={2.25} aria-hidden style={{ color: ink }} />
@@ -197,27 +206,32 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
     });
   };
 
+  /** The group's edit and delete menu. */
+  const groupMenu = (group: Category) => (
+    <Menu
+      items={[
+        { label: "Edit name and color", icon: <Pencil className="size-4" />, onSelect: () => setEditingCategory(group) },
+        { label: "Delete group", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeletingCategory(group) },
+      ]}
+      trigger={(p) => (
+        <button
+          {...p}
+          type="button"
+          aria-label={`Actions for group "${group.name}"`}
+          className="relative tap inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
+        >
+          <Ellipsis className="size-4" aria-hidden />
+        </button>
+      )}
+    />
+  );
+
   /** The open group's name, with its edit and delete menu. */
   const groupHeader = (group: Category | null) =>
     group && (
       <div className="flex items-center justify-between gap-2">
         <h3 className="min-w-0 truncate text-secondary font-medium text-text-secondary">{group.name}</h3>
-        <Menu
-          items={[
-            { label: "Edit name and color", icon: <Pencil className="size-4" />, onSelect: () => setEditingCategory(group) },
-            { label: "Delete group", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeletingCategory(group) },
-          ]}
-          trigger={(p) => (
-            <button
-              {...p}
-              type="button"
-              aria-label={`Actions for group "${group.name}"`}
-              className="relative tap inline-flex size-9 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text"
-            >
-              <Ellipsis className="size-4" aria-hidden />
-            </button>
-          )}
-        />
+        {groupMenu(group)}
       </div>
     );
 
@@ -320,12 +334,30 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
     );
   };
 
+  const checklistBody = recurring.loading ? (
+    <p className="py-1.5 text-secondary text-text-secondary">Loading…</p>
+  ) : (
+          <>
+            {!groupId && groupHeader(taskTabs.activeGroup)}
+            <RecurringTasksSection
+              items={tasks}
+              shown={taskTabs.shown}
+              lastDone={recurring.lastDone}
+              setupNeeded={recurring.setupNeeded}
+              editing={editingTask}
+              setEditing={setEditingTask}
+              defaultCategoryId={taskTabs.activeGroup?.id ?? null}
+              renderRows={(xs, row) => renderRows(taskTabs, xs, row)}
+            />
+          </>
+  );
+
   return (
     <div>
       <PageHeader
-        title={isHabits ? "Habits" : "Checklists"}
+        title={isHabits ? "Habits" : groupId ? (taskTabs.activeGroup?.name ?? "Checklists") : "Checklists"}
         subtitle={
-          isHabits
+          groupId ? undefined : isHabits
             ? "Things you do every day. Type / when adding a task to add one in a step."
             : "Things you do now and then. See when you last did each one."
         }
@@ -340,6 +372,8 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
               <span className="max-sm:sr-only">View overview</span>
             </Link>
           </>
+          ) : groupId && taskTabs.activeGroup ? (
+            groupMenu(taskTabs.activeGroup)
           ) : undefined
         }
       />
@@ -388,7 +422,8 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
           </KindSection>
           )}
 
-          {!isHabits && (
+          {!isHabits && groupId && checklistBody}
+          {!isHabits && !groupId && (
           <KindSection
             title="Checklists"
             description="Things you do now and then. See when you last did each one."
@@ -401,23 +436,7 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
             }
             panel={{ id: panelId("recurring", taskTabs.tab), labelledBy: tabId("recurring", taskTabs.tab) }}
           >
-            {recurring.loading ? (
-              <p className="py-1.5 text-secondary text-text-secondary">Loading…</p>
-            ) : (
-              <>
-                {groupHeader(taskTabs.activeGroup)}
-                <RecurringTasksSection
-                  items={tasks}
-                  shown={taskTabs.shown}
-                  lastDone={recurring.lastDone}
-                  setupNeeded={recurring.setupNeeded}
-                  editing={editingTask}
-                  setEditing={setEditingTask}
-                  defaultCategoryId={taskTabs.activeGroup?.id ?? null}
-                  renderRows={(xs, row) => renderRows(taskTabs, xs, row)}
-                />
-              </>
-            )}
+            {checklistBody}
           </KindSection>
           )}
         </>
