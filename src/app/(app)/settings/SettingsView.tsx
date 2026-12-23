@@ -26,7 +26,8 @@ function Row({ label, htmlFor, children }: { label: string; htmlFor?: string; ch
 const selectClass =
   "h-10 max-md:h-touch w-full rounded-md border border-border-strong bg-bg px-3 text-body hover:border-text-disabled focus:border-primary focus:outline-none";
 
-export function SettingsView() {
+/** The settings. On its own page it has a header; inside the More page the More page supplies the heading. */
+export function SettingsView({ embedded = false }: { embedded?: boolean }) {
   const { db, profile } = useApp();
   const toast = useToast();
   const [saving, setSaving] = useState(false);
@@ -50,7 +51,7 @@ export function SettingsView() {
 
   return (
     <>
-      <PageHeader title="Settings" />
+      {!embedded && <PageHeader title="Settings" />}
 
       <section aria-labelledby="account-heading" className="mb-10">
         <h2 id="account-heading" className="mb-2 text-subheading">Account</h2>

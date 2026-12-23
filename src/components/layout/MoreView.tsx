@@ -4,26 +4,30 @@ import { useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Search } from "lucide-react";
 import { NAV_ITEMS } from "./nav";
+import { SettingsView } from "@/app/(app)/settings/SettingsView";
 
 /** How the tabs are grouped on the More page. Tabs not listed here go under "Other". */
 const GROUPS: { heading: string; hrefs: string[] }[] = [
   { heading: "Your tasks", hrefs: ["/today", "/inbox", "/projects", "/habits", "/recurring"] },
   { heading: "Find and keep", hrefs: ["/search", "/wishlist"] },
-  { heading: "App", hrefs: ["/settings"] },
 ];
 
+/** Pages shown on this page in another form, so they are not listed as links. */
+const SHOWN_HERE = new Set(["/settings"]);
+
 /**
- * Phone only: every tab on one full page, with a search to find one. Opened from
- * the menu icon at the top left.
+ * Phone only: every page on one full page, with a search to find one, then the
+ * settings. Opened from the menu icon at the top left, and from the Profile tab.
  */
 export function MoreView() {
   const [query, setQuery] = useState("");
 
-  const listed = new Set(GROUPS.flatMap((g) => g.hrefs));
+  const listed = new Set([...GROUPS.flatMap((g) => g.hrefs), ...SHOWN_HERE]);
+  const pages = NAV_ITEMS.filter((i) => !SHOWN_HERE.has(i.href));
   const needle = query.trim().toLowerCase();
   const groups = [
-    ...GROUPS.map((g) => ({ heading: g.heading, items: NAV_ITEMS.filter((i) => g.hrefs.includes(i.href)) })),
-    { heading: "Other", items: NAV_ITEMS.filter((i) => !listed.has(i.href)) },
+    ...GROUPS.map((g) => ({ heading: g.heading, items: pages.filter((i) => g.hrefs.includes(i.href)) })),
+    { heading: "Other", items: pages.filter((i) => !listed.has(i.href)) },
   ]
     .map((g) => ({ ...g, items: g.items.filter((i) => i.label.toLowerCase().includes(needle)) }))
     .filter((g) => g.items.length > 0);
@@ -71,6 +75,13 @@ export function MoreView() {
       })}
 
       {groups.length === 0 && <p className="text-body text-text-secondary">No pages match your search.</p>}
+
+      <section aria-labelledby="more-settings" className="mb-8">
+        <h2 id="more-settings" className="mb-2 text-subheading">
+          Settings
+        </h2>
+        <SettingsView embedded />
+      </section>
     </>
   );
 }
