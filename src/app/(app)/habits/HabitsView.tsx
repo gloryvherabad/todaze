@@ -155,6 +155,27 @@ export function HabitsView({ kind = "habits" }: { kind?: "habits" | "recurring" 
       { id: UNCAT, name: "Ungrouped", color: undefined as CategoryColor | undefined, items: xs.filter(isUncat) },
       ...categories.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor | undefined, items: xs.filter((x) => x.category_id === c.id) })),
     ].filter((g) => g.items.length > 0);
+    // Checklists: each group is a list card, its name first, then the tasks inside it.
+    if (!isHabits)
+      return sections.map((g) => {
+        const paint = g.color ? dotPaint(g.color) : null;
+        const onlyUngrouped = sections.length === 1 && g.id === UNCAT;
+        return (
+          <section key={g.id} aria-label={g.name} className="mb-4 overflow-hidden rounded-lg bg-surface">
+            <h3
+              className={cn(
+                "flex items-center gap-2 border-b border-border px-4 py-3 text-body font-semibold",
+                onlyUngrouped && "sr-only",
+              )}
+            >
+              {paint && <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", paint.className)} style={paint.style} />}
+              <span className="min-w-0 truncate">{g.name}</span>
+              <span className="shrink-0 font-normal text-text-secondary">({g.items.length})</span>
+            </h3>
+            <ul className="px-4">{g.items.map(row)}</ul>
+          </section>
+        );
+      });
     return sections.map((g) => {
       return (
         <div key={g.id} role="group" aria-label={g.name} className="mt-4 first:mt-1">
