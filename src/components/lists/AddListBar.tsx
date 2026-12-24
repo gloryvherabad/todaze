@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowUp, Check, X } from "lucide-react";
+import { ArrowUp, X } from "lucide-react";
 import { AddTaskPill, DOCKED } from "@/components/ui/AddTaskPill";
+import { ColorPicker } from "@/components/ui/ColorPicker";
 import { cn } from "@/lib/cn";
 import { dotPaint, PRESET_COLORS } from "@/lib/categories";
 import type { CategoryColor } from "@/lib/types";
@@ -28,6 +29,8 @@ export function AddListBar({
   const [color, setColor] = useState<CategoryColor>(() => firstFreeColor(usedColors));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // The color picker opens from the button beside the close icon.
+  const [picking, setPicking] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const errorId = useId();
 
@@ -40,6 +43,7 @@ export function AddListBar({
     setName("");
     setError(null);
     setColor(firstFreeColor(usedColors));
+    setPicking(false);
   };
 
   const submit = async () => {
@@ -84,30 +88,17 @@ export function AddListBar({
         className="h-9 w-full min-w-0 bg-transparent px-1 text-body text-text outline-none placeholder:text-text-disabled"
       />
 
-      <div role="radiogroup" aria-label="Color" className="mt-2 flex items-center gap-1.5 overflow-x-auto px-0.5 py-1">
-        {PRESET_COLORS.map((c) => {
-          const paint = dotPaint(c);
-          const selected = color === c;
-          return (
-            <button
-              key={c}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              aria-label={c}
-              onClick={() => setColor(c)}
-              className={cn(
-                "inline-flex size-8 shrink-0 items-center justify-center rounded-full ring-2 ring-offset-2 ring-offset-surface",
-                selected ? "ring-text" : "ring-transparent hover:ring-border-strong",
-              )}
-            >
-              <span aria-hidden className={cn("inline-flex size-6 items-center justify-center rounded-full text-white", paint.className)} style={paint.style}>
-                {selected && <Check className="size-3.5" strokeWidth={3} />}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      {picking && (
+        <ColorPicker
+          value={color}
+          label="Color"
+          className="mt-3"
+          onChange={(c) => {
+            setColor(c);
+            setPicking(false);
+          }}
+        />
+      )}
 
       {error && (
         <p id={errorId} role="alert" className="px-1 pt-1 text-secondary text-error">
@@ -116,15 +107,29 @@ export function AddListBar({
       )}
 
       <div className="mt-2 flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={close}
-          aria-label="Cancel"
-          className="flex size-11 items-center justify-center rounded-full bg-hover text-text-secondary hover:text-text focus:outline-none max-md:size-11 md:size-8 md:rounded-md md:bg-transparent md:px-3 md:text-secondary md:font-medium md:text-text md:hover:bg-hover"
-        >
-          <X className="size-5 md:hidden" aria-hidden />
-          <span className="hidden md:inline">Cancel</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={close}
+            aria-label="Cancel"
+            className="flex size-11 items-center justify-center rounded-full bg-hover text-text-secondary hover:text-text focus:outline-none max-md:size-11 md:size-8 md:rounded-md md:bg-transparent md:px-3 md:text-secondary md:font-medium md:text-text md:hover:bg-hover"
+          >
+            <X className="size-5 md:hidden" aria-hidden />
+            <span className="hidden md:inline">Cancel</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPicking((p) => !p)}
+            aria-expanded={picking}
+            aria-label={`Color: ${color}`}
+            className="flex size-11 items-center justify-center rounded-full bg-hover hover:bg-border md:size-8"
+          >
+            {(() => {
+              const paint = dotPaint(color);
+              return <span aria-hidden className={cn("size-5 rounded-full", paint.className)} style={paint.style} />;
+            })()}
+          </button>
+        </div>
         <button
           type="submit"
           aria-label="Create list"
