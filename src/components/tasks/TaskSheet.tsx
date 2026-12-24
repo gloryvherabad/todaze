@@ -100,6 +100,7 @@ export function TaskSheet({
   const patch = (p: TaskPatch) => void actions.update(task, p);
 
   const saveTitle = (e: FocusEvent<HTMLInputElement>) => {
+    if (fromChecklist) return;
     const next = e.currentTarget.value.trim();
     if (!next) {
       e.currentTarget.value = task.title;
@@ -144,7 +145,8 @@ export function TaskSheet({
 
 
   // The row's actions, listed in the sheet too. Change group and list already have rows above.
-  const optionItems = menuFor(task).filter((item) => !ROW_ACTIONS.has(item.label));
+  // A checklist task can only be rescheduled: no other actions (inbox, goal, delete).
+  const optionItems = fromChecklist ? [] : menuFor(task).filter((item) => !ROW_ACTIONS.has(item.label));
 
   return (
     <dialog
@@ -179,6 +181,7 @@ export function TaskSheet({
               key={task.id}
               defaultValue={task.title}
               aria-label="Task title"
+              readOnly={fromChecklist}
               maxLength={500}
               onBlur={saveTitle}
               onKeyDown={(e) => {
@@ -241,15 +244,17 @@ export function TaskSheet({
               }}
             />
           ))}
-          <ActionRow
-            icon={<Trash2 className="size-5" />}
-            label="Delete"
-            destructive
-            onSelect={() => {
-              onClose();
-              void actions.remove(task);
-            }}
-          />
+          {!fromChecklist && (
+            <ActionRow
+              icon={<Trash2 className="size-5" />}
+              label="Delete"
+              destructive
+              onSelect={() => {
+                onClose();
+                void actions.remove(task);
+              }}
+            />
+          )}
         </div>
       </div>
     </dialog>
