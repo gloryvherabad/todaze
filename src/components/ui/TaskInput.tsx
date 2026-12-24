@@ -211,14 +211,20 @@ export function TaskInput({
     icon: <GroupDot color={c.color} />,
     onSelect: () => pickGroup(c.id),
   });
-  const addGroup: MenuItem = { label: "Add group", icon: <Plus className="size-4" />, onSelect: () => setAddingCategory(true) };
+  // Each section ends with its own add item: a habit group, a checklist, or a goal.
+  const addItemFor = (section: string): MenuItem[] => {
+    const addIcon = <Plus className="size-4" />;
+    if (section === "Goals") return lists ? [{ label: "Add a goal", icon: addIcon, onSelect: () => setAddingList(true) }] : [];
+    const label = section === "Habits" ? "Add habit group" : "Add checklist";
+    return [{ label, icon: addIcon, onSelect: () => setAddingCategory(true) }];
+  };
   const groupMenu: MenuItem[] = [
     ...(categoryId || listId
       ? [{ label: "No group", icon: <span aria-hidden className="size-4" />, onSelect: () => pickGroup(null) }]
       : []),
     ...groupSections
       .filter(({ label }) => label !== NOT_USED_YET)
-      .flatMap(({ label, items }) => [{ label, heading: true }, ...items.map(groupItem), addGroup]),
+      .flatMap(({ label, items }) => [{ label, heading: true }, ...items.map(groupItem), ...addItemFor(label)]),
     ...(lists
       ? lists.map((l, i) => ({
           label: l.name,
@@ -367,7 +373,7 @@ export function TaskInput({
                   ) : (
                     <Tag aria-hidden className="size-4 shrink-0" />
                   )}
-                  <span className="truncate">{list ? list.name : (selected?.name ?? "Add Group")}</span>
+                  <span className="truncate">{list ? list.name : (selected?.name ?? "Add to")}</span>
                 </button>
               )}
             />
