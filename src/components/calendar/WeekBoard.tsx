@@ -123,7 +123,8 @@ export function WeekBoard({
                         </span>
                         <button
                           type="button"
-                          onClick={() => onOpenDay(d)}
+                          // Phones: a tap on a task's title picks the day for the add bar, like the rest of the row.
+                          onClick={() => (window.matchMedia("(max-width: 767px)").matches ? openAdd(d) : onOpenDay(d))}
                           className={cn(
                             "relative tap min-w-0 flex-1 text-left text-secondary break-words max-lg:py-1.5",
                             t.is_completed
