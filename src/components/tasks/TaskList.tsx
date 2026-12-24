@@ -226,6 +226,9 @@ export function TaskList({
   };
 
   /** A task's "..." actions, shared by its row and its sheet. */
+  /** Habit and checklist tasks can only be done or rescheduled here; their title and group are fixed. */
+  const locked = (t: Task) => t.habit_id != null || t.list_task_id != null;
+
   const menuFor = (t: Task): MenuItem[] => {
     return [
       ...(t.source === "google"
@@ -340,7 +343,7 @@ export function TaskList({
                   onToggle={(is_completed) =>
                     actions.update(t, { is_completed })
                   }
-                  onRename={(title) => {
+                  onRename={locked(t) ? undefined : (title) => {
                     // Typing "9am gym" while renaming sets the time too.
                     const parsed = parseLeadingTime(title);
                     void actions.update(
@@ -350,7 +353,7 @@ export function TaskList({
                         : { title },
                     );
                   }}
-                  slash={{
+                  slash={locked(t) ? undefined : {
                     categories,
                     habits,
                     loadSuggestions,
@@ -376,9 +379,9 @@ export function TaskList({
                   rescheduleLabel={
                     t.scheduled_date === null ? "Schedule" : "Reschedule"
                   }
-                  onDelete={() => actions.remove(t)}
+                  onDelete={locked(t) ? undefined : () => actions.remove(t)}
                   indicator={t.source === "google" ? <GoogleIndicator /> : undefined}
-                  menuItems={menuFor(t)}
+                  menuItems={locked(t) ? [] : menuFor(t)}
                   showMenu={rowMenu}
                   onOpen={() => setSheetId(t.id)}
                 />

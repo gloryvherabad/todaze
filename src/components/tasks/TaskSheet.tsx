@@ -94,13 +94,13 @@ export function TaskSheet({
 
   const group = categories.find((c) => c.id === task.category_id) ?? null;
   const list = projects.find((p) => p.id === task.project_id) ?? null;
-  // A task added from a checklist takes its group from the checklist, so the group is shown but can't be changed here.
-  const fromChecklist = task.list_task_id != null;
+  // A habit or checklist task takes its group from there, so its title and group are fixed here.
+  const locked = task.habit_id != null || task.list_task_id != null;
 
   const patch = (p: TaskPatch) => void actions.update(task, p);
 
   const saveTitle = (e: FocusEvent<HTMLInputElement>) => {
-    if (fromChecklist) return;
+    if (locked) return;
     const next = e.currentTarget.value.trim();
     if (!next) {
       e.currentTarget.value = task.title;
@@ -145,8 +145,8 @@ export function TaskSheet({
 
 
   // The row's actions, listed in the sheet too. Change group and list already have rows above.
-  // A checklist task can only be rescheduled: no other actions (inbox, goal, delete).
-  const optionItems = fromChecklist ? [] : menuFor(task).filter((item) => !ROW_ACTIONS.has(item.label));
+  // A locked task can only be done or rescheduled: no other actions (inbox, goal, delete).
+  const optionItems = locked ? [] : menuFor(task).filter((item) => !ROW_ACTIONS.has(item.label));
 
   return (
     <dialog
@@ -181,7 +181,7 @@ export function TaskSheet({
               key={task.id}
               defaultValue={task.title}
               aria-label="Task title"
-              readOnly={fromChecklist}
+              readOnly={locked}
               maxLength={500}
               onBlur={saveTitle}
               onKeyDown={(e) => {
@@ -189,11 +189,11 @@ export function TaskSheet({
               }}
               className="h-9 min-w-0 flex-1 bg-transparent px-1 text-body text-text outline-none placeholder:text-text-disabled"
             />
-            {/* A checklist task's group is fixed, so its colored pill sits on the title row. */}
-            {fromChecklist && group && <CategoryBadge name={group.name} color={group.color} className="max-w-[40%] shrink-0" />}
+            {/* A locked task's group is fixed, so its colored pill sits on the title row. */}
+            {locked && group && <CategoryBadge name={group.name} color={group.color} className="max-w-[40%] shrink-0" />}
           </div>
 
-          {fromChecklist ? null : (
+          {locked ? null : (
             <div className="mt-3">
               <Menu
                 items={groupItems}
@@ -237,7 +237,7 @@ export function TaskSheet({
               }}
             />
           ))}
-          {!fromChecklist && (
+          {!locked && (
             <ActionRow
               icon={<Trash2 className="size-5" />}
               label="Delete"
