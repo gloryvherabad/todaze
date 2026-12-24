@@ -76,7 +76,6 @@ export function SettingsView({ embedded = false }: { embedded?: boolean }) {
 
       <section aria-labelledby="prefs-heading" className="mb-10">
         <h2 id="prefs-heading" className="mb-2 text-subheading">Preferences</h2>
-        <div className="rounded-2xl border border-border bg-surface px-4">
         <Row label="Timezone" htmlFor="timezone">
           <select
             id="timezone"
@@ -104,7 +103,6 @@ export function SettingsView({ embedded = false }: { embedded?: boolean }) {
             <option value={0}>Sunday</option>
           </select>
         </Row>
-        </div>
       </section>
 
       <GoogleCalendarSettings />
