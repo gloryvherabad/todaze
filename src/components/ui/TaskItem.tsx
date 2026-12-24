@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { CalendarDays, Ellipsis, Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Category, Habit } from "@/lib/types";
@@ -42,6 +42,9 @@ export type TaskItemProps = {
     onPick: (o: SlashOption) => void;
   };
 };
+
+/** How far a row slides left to show Remove. */
+const REVEAL = 88;
 
 const quickAction = cn(
   "inline-flex size-7 items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text",
@@ -134,9 +137,80 @@ export function TaskItem({
       : []),
   ];
 
+  // Touch: swipe the row left to reveal Remove.
+  const canSwipe = !!onDelete && !editing;
+  const [offset, setOffset] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{ x: number; y: number; base: number; id: number; moved: boolean } | null>(null);
+  const swiped = useRef(false);
+
+  const onSwipeDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!canSwipe || e.pointerType === "mouse") return;
+    drag.current = { x: e.clientX, y: e.clientY, base: offset, id: e.pointerId, moved: false };
+  };
+  const onSwipeMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x;
+    if (!d.moved) {
+      // Only a mostly sideways move counts as a swipe; a small wobble is a tap.
+      const dy = e.clientY - d.y;
+      if (Math.abs(dx) < 8 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+      d.moved = true;
+      setDragging(true);
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    setOffset(Math.min(0, Math.max(-REVEAL, d.base + dx)));
+  };
+  const onSwipeUp = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d) return;
+    setDragging(false);
+    if (!d.moved) return;
+    swiped.current = true;
+    setOffset((o) => (o < -REVEAL / 2 ? -REVEAL : 0));
+  };
+
   return (
+    <div className="relative overflow-hidden">
+      {canSwipe && (
+        <button
+          type="button"
+          onClick={() => {
+            setOffset(0);
+            onDelete?.();
+          }}
+          aria-label={`Remove ${title}`}
+          tabIndex={offset < 0 ? 0 : -1}
+          className="absolute inset-y-0 right-0 flex items-center justify-center gap-1.5 bg-error text-white"
+          style={{ width: REVEAL }}
+        >
+          <Trash2 className="size-4" aria-hidden />
+          <span className="text-secondary font-medium">Remove</span>
+        </button>
+      )}
     <div
-      className="group/task flex gap-3 border-b border-border py-2.5"
+      className="group/task relative flex gap-3 border-b border-border bg-bg py-2.5 touch-pan-y"
+      style={{ transform: canSwipe ? `translateX(${offset}px)` : undefined, transition: dragging ? "none" : "transform 180ms ease-out" }}
+      onPointerDown={onSwipeDown}
+      onPointerMove={onSwipeMove}
+      onPointerUp={onSwipeUp}
+      onPointerCancel={onSwipeUp}
+      onClickCapture={(e) => {
+        // A tap on a revealed row slides it back instead of opening it.
+        if (offset < 0) {
+          setOffset(0);
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        // A swipe must not also open the row.
+        if (!swiped.current) return;
+        swiped.current = false;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
       // Double-click anywhere on the row (except the checkbox and menu) to edit. On phones a tap opens the sheet instead.
       onDoubleClick={(e) => {
         if (isPhone() || (e.target as HTMLElement).closest("button, input")) return;
@@ -267,6 +341,7 @@ export function TaskItem({
           <p className="mt-0.5 text-secondary text-text-secondary">{meta}</p>
         )}
       </div>
+    </div>
     </div>
   );
 }
