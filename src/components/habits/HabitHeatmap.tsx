@@ -110,7 +110,7 @@ export function MonthHeatmapLarge({ month, today, weekStartsOn, levelOf, onToggl
     formatDate(addDays("1970-01-04", (i + weekStartsOn) % 7), { weekday: "narrow" }),
   );
   return (
-    <div className="grid w-full max-w-[22.25rem] grid-cols-7 gap-1.5 sm:gap-2">
+    <div className="grid w-full max-w-[22.25rem] grid-cols-7 gap-x-2 gap-y-2.5 sm:gap-x-3 sm:gap-y-3">
       {weekdays.map((w, i) => (
         <span key={i} aria-hidden className="text-center text-label text-text-secondary">
           {w}
@@ -126,7 +126,7 @@ export function MonthHeatmapLarge({ month, today, weekStartsOn, levelOf, onToggl
             onToggle={onToggle}
             detail={describe?.(d)}
             className={cn(
-              "aspect-square w-full rounded-lg text-secondary tabular-nums",
+              "aspect-square w-full rounded-full text-secondary tabular-nums",
               levelOf(d) === "none" && "text-text-secondary",
               d > today && "text-text-disabled",
             )}

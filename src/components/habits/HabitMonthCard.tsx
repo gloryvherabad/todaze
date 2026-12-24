@@ -73,7 +73,7 @@ function MonthTiles({
   const { today, profile } = useApp();
   const weekStartsOn = profile.week_starts_on;
   return (
-    <div aria-busy={loading} className={cn("grid grid-cols-7 gap-1 transition-opacity duration-150", loading && "opacity-50")}>
+    <div aria-busy={loading} className={cn("grid grid-cols-7 gap-x-1.5 gap-y-2 transition-opacity duration-150", loading && "opacity-50")}>
       <Weekdays weekStartsOn={weekStartsOn} />
       {cells(month, weekStartsOn).map((d, i) => {
         if (!d) return <span key={`pad-${i}`} aria-hidden />;
@@ -82,7 +82,7 @@ function MonthTiles({
         const state = level === "future" ? "upcoming" : level === "done" ? "done" : level === "partial" ? "partly done" : "not done";
         const detail = describe?.(d);
         const className = cn(
-          "flex aspect-square w-full items-center justify-center rounded-[6px] text-label tabular-nums transition-colors duration-150",
+          "flex aspect-square w-full items-center justify-center rounded-full text-label tabular-nums transition-colors duration-150",
           TILE[level],
           level === "future" ? "cursor-default text-text-disabled" : level === "none" ? "text-text-secondary" : "",
           onToggle && level !== "future" && level !== "done" && "hover:brightness-95",
@@ -181,7 +181,7 @@ function EmojiMonthTiles({
   const { today, profile } = useApp();
   const weekStartsOn = profile.week_starts_on;
   return (
-    <div aria-busy={loading} className={cn("grid grid-cols-7 gap-y-1 transition-opacity duration-150", loading && "opacity-50")}>
+    <div aria-busy={loading} className={cn("grid grid-cols-7 gap-x-1.5 gap-y-2 transition-opacity duration-150", loading && "opacity-50")}>
       <Weekdays weekStartsOn={weekStartsOn} />
       {cells(month, weekStartsOn).map((d, i) => {
         if (!d) return <span key={`pad-${i}`} aria-hidden />;
