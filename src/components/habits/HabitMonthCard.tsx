@@ -150,19 +150,14 @@ function YearTiles({ year, levelOf, loading }: { year: string; levelOf: (d: ISOD
   );
 }
 
-/** A habit's month: tap a day to mark or unmark it. */
+/** A habit's month, read-only: days are marked on the habit's own page. */
 export function HabitMonthCard({ habit, month }: { habit: Habit; month: ISODate }) {
   const { categories } = useApp();
   const category = categories.find((c) => c.id === habit.category_id);
-  const { done, loading, toggle } = useHabitHistory(habit, month, endOfMonth(month));
+  const { done, loading } = useHabitHistory(habit, month, endOfMonth(month));
   return (
     <Card title={`${habit.icon ? `${habit.icon} ` : ""}${habit.title}`} category={category}>
-      <MonthTiles
-        month={month}
-        loading={loading}
-        levelOf={(d) => (done.has(d) ? "done" : "none")}
-        onToggle={(d) => void toggle(d)}
-      />
+      <MonthTiles month={month} loading={loading} levelOf={(d) => (done.has(d) ? "done" : "none")} />
     </Card>
   );
 }
