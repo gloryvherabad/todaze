@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronRight, Search } from "lucide-react";
 import { NAV_ITEMS } from "./nav";
 import { SettingsView } from "@/app/(app)/settings/SettingsView";
+import { useApp } from "@/lib/app-context";
 
 /** How the tabs are grouped on the More page. Tabs not listed here go under "Other". */
 const GROUPS: { heading: string; hrefs: string[] }[] = [
@@ -16,11 +17,13 @@ const GROUPS: { heading: string; hrefs: string[] }[] = [
 const SHOWN_HERE = new Set(["/settings"]);
 
 /**
- * Phone only: every page on one full page, with a search to find one, then the
- * settings. Opened from the menu icon at the top left, and from the Profile tab.
+ * Phone only: the profile at the top, then every page with a search to find
+ * one, then the settings. Opened from the Profile tab.
  */
 export function MoreView() {
+  const { profile } = useApp();
   const [query, setQuery] = useState("");
+  const name = profile.full_name?.trim() || profile.email?.split("@")[0] || "You";
 
   const listed = new Set([...GROUPS.flatMap((g) => g.hrefs), ...SHOWN_HERE]);
   const pages = NAV_ITEMS.filter((i) => !SHOWN_HERE.has(i.href));
@@ -34,7 +37,22 @@ export function MoreView() {
 
   return (
     <>
-      <h1 className="mb-6 text-title">More</h1>
+      <h1 className="mb-6 text-title">Profile</h1>
+
+      <div className="mb-8 flex items-center gap-4 rounded-2xl border border-border p-4">
+        {profile.avatar_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={profile.avatar_url} alt="" className="size-14 rounded-full" referrerPolicy="no-referrer" />
+        ) : (
+          <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-title text-on-primary">
+            {name.charAt(0).toUpperCase()}
+          </span>
+        )}
+        <div className="min-w-0">
+          <p className="truncate text-subheading">{name}</p>
+          {profile.email && <p className="truncate text-secondary text-text-secondary">{profile.email}</p>}
+        </div>
+      </div>
 
       <div className="relative mb-8">
         <label htmlFor="more-search" className="sr-only">

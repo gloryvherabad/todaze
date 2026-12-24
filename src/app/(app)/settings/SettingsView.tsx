@@ -53,6 +53,7 @@ export function SettingsView({ embedded = false }: { embedded?: boolean }) {
     <>
       {!embedded && <PageHeader title="Settings" />}
 
+      {!embedded && (
       <section aria-labelledby="account-heading" className="mb-10">
         <h2 id="account-heading" className="mb-2 text-subheading">Account</h2>
         <div className="flex items-center gap-3 border-b border-border py-4">
@@ -70,6 +71,7 @@ export function SettingsView({ embedded = false }: { embedded?: boolean }) {
           </div>
         </div>
       </section>
+      )}
 
       <section aria-labelledby="prefs-heading" className="mb-10">
         <h2 id="prefs-heading" className="mb-2 text-subheading">Preferences</h2>
