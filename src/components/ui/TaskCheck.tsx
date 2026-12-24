@@ -19,7 +19,7 @@ export function TaskCheck({
   label: string;
   /** "sm" is 15% smaller, for compact views like the week board. */
   size?: "sm" | "md";
-  /** Inside a "tone-chip": take the chip's ink color instead of the default. */
+  /** Inside a "tone-chip": a white circle with the task's own color for the check. */
   tinted?: boolean;
 }) {
   return (
@@ -37,8 +37,8 @@ export function TaskCheck({
         "after:absolute after:top-1/2 after:left-1/2 after:size-touch after:-translate-1/2 after:content-['']", // 44px hit area
         tinted
           ? checked
-            ? "border-[var(--ink)] bg-[var(--ink)] text-white"
-            : "border-[var(--ink)] text-transparent pointer-fine:hover:text-[var(--ink)]"
+            ? "border-white bg-white text-[var(--tone)]"
+            : "border-white bg-white text-transparent pointer-fine:hover:text-[var(--tone)]"
           : checked
             ? "border-primary bg-primary text-on-primary"
             : "border-text-secondary text-transparent pointer-fine:hover:text-text-secondary",

@@ -221,10 +221,11 @@
     --acc: color-mix(in srgb, var(--tone) 70%, #5a5a5a);
     --ink: color-mix(in srgb, var(--tone) 35%, #1a1a1a);
   }
+  /* Task cards on the week board: a lighter tint, no outline, black text. */
   .tone-chip {
-    background-color: color-mix(in srgb, var(--acc) 24%, transparent);
-    border: 1px solid color-mix(in srgb, var(--acc) 35%, transparent);
-    color: var(--ink);
+    background-color: color-mix(in srgb, var(--acc) 14%, transparent);
+    border: 0;
+    color: #000;
   }
   /* A category pill on phones takes the group's tint. Desktop shows only the dot. */
   @media (max-width: 767px) {
