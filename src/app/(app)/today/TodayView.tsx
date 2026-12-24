@@ -41,13 +41,6 @@ const GOOGLE_RESULTS: Record<string, { message: string; error?: boolean }> = {
 
 const VIEWS: CalendarViewName[] = ["day", "week", "month"];
 
-/** "7–13 Dec" (short, for phones). */
-function shortWeekLabel(start: ISODate): string {
-  const end = addDays(start, 6);
-  const from = formatDate(start, start.slice(0, 7) === end.slice(0, 7) ? { day: "numeric" } : { day: "numeric", month: "short" });
-  return `${from}–${formatDate(end, { day: "numeric", month: "short" })}`;
-}
-
 /** "7–13 December 2026", "29 Nov – 5 Dec 2026" or "29 Dec 2026 – 4 Jan 2027". */
 function weekLabel(start: ISODate): string {
   const end = addDays(start, 6);
@@ -203,29 +196,15 @@ export function TodayView() {
         title={
           view === "month" ? (
             relativeMonth ?? formatDate(date, { month: "long", year: "numeric" })
-          ) : relativeWeek ? (
-            relativeWeek
           ) : (
-            <span className="inline-flex items-center gap-1">
-              <button type="button" onClick={() => step(-1)} aria-label="Previous week" className="max-sm:-ml-2.5 relative tap inline-flex size-9 lg:hidden items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text">
-                <ChevronLeft className="size-5" aria-hidden />
-              </button>
-              <span>
-                {/* A shorter title on phones so it stays on one line. */}
-                <span className="sm:hidden">{shortWeekLabel(weekStart)}</span>
-                <span className="max-sm:hidden">{weekLabel(weekStart)}</span>
-              </span>
-              <button type="button" onClick={() => step(1)} aria-label="Next week" className="relative tap inline-flex size-9 lg:hidden items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text">
-                <ChevronRight className="size-5" aria-hidden />
-              </button>
-            </span>
+            relativeWeek ?? "Weekly View"
           )
         }
         actions={switcher}
       />
       {dialog}
       {/* The week's dates under "This week" (the title already shows them for other weeks). */}
-      {view === "week" && relativeWeek && (
+      {view === "week" && (
         // The arrows sit on either side of the dates.
         <div className="-mt-6 mb-4 sm:-mt-7 flex h-8 w-fit items-center gap-1 text-subheading font-normal text-text-secondary">
           <button type="button" onClick={() => step(-1)} aria-label="Previous week" className="max-sm:-ml-2.5 relative tap inline-flex size-8 lg:hidden items-center justify-center rounded-md hover:bg-hover hover:text-text">
