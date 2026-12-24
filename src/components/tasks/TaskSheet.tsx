@@ -161,7 +161,7 @@ export function TaskSheet({
         <div aria-hidden className="mx-auto h-1 w-10 rounded-full bg-border-strong" />
 
         <div className="flex items-center justify-between">
-          <IconButton label="Close" size="sm" icon={<X className="size-5" />} onClick={onClose} />
+          <IconButton label="Close" size="sm" icon={<X className="size-5" />} onClick={onClose} className="outline-none focus-visible:outline-none" />
         </div>
 
         {/* Looks like the add task bar: the same rounded card, field and group pill. */}
