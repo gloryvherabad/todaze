@@ -41,7 +41,7 @@ export function MobileHeader() {
         )}
       />
       <div className="flex min-w-0 items-center gap-2">
-        {main ? (pathname === "/today" && <Suspense fallback={null}><BackToToday /></Suspense>) : <BackButton />}
+        {main ? (pathname === "/today" && <Suspense fallback={null}><BackToToday /></Suspense>) : pathname !== "/more" && <BackButton />}
       </div>
       <div className="flex items-center gap-1">
         <SyncIndicator place="header" quiet />
