@@ -57,17 +57,19 @@ export async function addHabitDone(db: LocalDb, habit: Habit, date: ISODate, cat
  */
 export function useHabitsHistory(habits: Habit[], from: ISODate, to: ISODate) {
   const { rows, loading } = useRows("tasks");
-  const counts = useMemo(() => {
+  const { counts, doneHabits } = useMemo(() => {
     const next = new Map<ISODate, number>();
+    const byDay = new Map<ISODate, Habit[]>();
     for (const h of habits) {
       // Each habit counts once per day, however many of its tasks were done.
       for (const d of new Set(habitRows(rows, h, from, to).filter((t) => t.is_completed).map((t) => t.scheduled_date!))) {
         next.set(d, (next.get(d) ?? 0) + 1);
+        byDay.set(d, [...(byDay.get(d) ?? []), h]);
       }
     }
-    return next;
+    return { counts: next, doneHabits: byDay };
   }, [rows, habits, from, to]);
-  return { counts, loading };
+  return { counts, doneHabits, loading };
 }
 
 /**

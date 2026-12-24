@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { cells } from "@/components/habits/HabitHeatmap";
 import { useApp } from "@/lib/app-context";
 import { cn } from "@/lib/cn";
+import { dotPaint } from "@/lib/categories";
 import { addDays, endOfMonth, formatDate, startOfWeek, type ISODate } from "@/lib/dates";
 import type { Category, Habit } from "@/lib/types";
 import { useHabitHistory, useHabitsHistory } from "@/lib/use-habit-history";
@@ -159,18 +160,82 @@ export function HabitMonthCard({ habit, month }: { habit: Habit; month: ISODate 
   );
 }
 
-/** A group's month: a day is filled when all its habits were done, lighter when some were. Read-only. */
+/**
+ * A group's month as round day tiles, like a habit calendar: a day shows the emoji
+ * of a habit done that day in a white circle, with a dot when more than one was done.
+ * Days with nothing done show their number; upcoming days are outlined. Read-only.
+ */
+function EmojiMonthTiles({
+  month,
+  doneByDay,
+  total,
+  category,
+  loading,
+}: {
+  month: ISODate;
+  doneByDay: Map<ISODate, Habit[]>;
+  total: number;
+  category: Category | undefined;
+  loading: boolean;
+}) {
+  const { today, profile } = useApp();
+  const weekStartsOn = profile.week_starts_on;
+  return (
+    <div aria-busy={loading} className={cn("grid grid-cols-7 gap-y-1.5 transition-opacity duration-150", loading && "opacity-50")}>
+      <Weekdays weekStartsOn={weekStartsOn} />
+      {cells(month, weekStartsOn).map((d, i) => {
+        if (!d) return <span key={`pad-${i}`} aria-hidden />;
+        const future = d > today;
+        const list = future ? [] : (doneByDay.get(d) ?? []);
+        const first = list[0];
+        const label = formatDate(d, { weekday: "long", day: "numeric", month: "long" });
+        const summary = future
+          ? "upcoming"
+          : list.length === 0
+            ? "nothing done"
+            : `${list.length} of ${total} done: ${list.map((h) => h.title).join(", ")}`;
+        const dot = first ? dotPaint(first.color ?? category?.color ?? "gray") : null;
+        return (
+          <span
+            key={d}
+            role="img"
+            aria-label={`${label}: ${summary}`}
+            title={`${label}: ${summary}`}
+            className="relative mx-auto flex size-9 items-center justify-center"
+          >
+            <span
+              className={cn(
+                "flex size-9 items-center justify-center rounded-full text-body tabular-nums",
+                future && "ring-1 ring-inset ring-border-strong text-text-disabled",
+                !future && first && "bg-bg text-text shadow-sm ring-1 ring-border",
+                !future && !first && "bg-hover text-text-secondary",
+                d === today && "outline outline-1 outline-offset-2 outline-text-secondary",
+              )}
+            >
+              {future || !first ? (
+                Number(d.slice(8))
+              ) : first.icon ? (
+                <span aria-hidden className="text-lg leading-none">{first.icon}</span>
+              ) : (
+                <span aria-hidden className={cn("size-3 rounded-full", dot?.className)} style={dot?.style} />
+              )}
+            </span>
+            {list.length > 1 && (
+              <span aria-hidden className="absolute right-0 top-0 size-2.5 rounded-full bg-primary ring-2 ring-bg" />
+            )}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A group's month: a day shows the emoji of each habit done that day. Read-only. */
 export function GroupMonthCard({ name, category, habits, month }: { name: string; category: Category | undefined; habits: Habit[]; month: ISODate }) {
-  const { counts, loading } = useHabitsHistory(habits, month, endOfMonth(month));
-  const total = habits.length;
+  const { doneHabits, loading } = useHabitsHistory(habits, month, endOfMonth(month));
   return (
     <Card title={name} category={category}>
-      <MonthTiles
-        month={month}
-        loading={loading}
-        levelOf={(d) => levelOfCount(counts.get(d) ?? 0, total)}
-        describe={(d) => `${counts.get(d) ?? 0} of ${total} ${total === 1 ? "habit" : "habits"} done`}
-      />
+      <EmojiMonthTiles month={month} doneByDay={doneHabits} total={habits.length} category={category} loading={loading} />
     </Card>
   );
 }
