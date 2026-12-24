@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "A minimal, distraction-free daily to-do list.",
   applicationName: "todaze",
   appleWebApp: { capable: true, title: "todaze", statusBarStyle: "default" },
-  formatDetection: { telephone: false },
+  formatDetection: { telephone: false, email: false, address: false },
 };
 
 export const viewport: Viewport = {

@@ -14,17 +14,18 @@ import { SyncPanel } from "./SyncPanel";
 
 function Row({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2 border-b border-border py-4 sm:flex-row sm:items-center sm:justify-between">
-      <label htmlFor={htmlFor} className="text-body font-medium">
+    // Styled like a task row: a label on the left, a pill on the right.
+    <div className="flex min-h-touch items-center justify-between gap-3 border-b border-border py-2 last:border-b-0">
+      <label htmlFor={htmlFor} className="min-w-0 text-body">
         {label}
       </label>
-      <div className="sm:w-72">{children}</div>
+      <div className="shrink-0">{children}</div>
     </div>
   );
 }
 
 const selectClass =
-  "h-10 max-md:h-touch w-full rounded-md border border-border-strong bg-bg px-3 text-body hover:border-text-disabled focus:border-primary focus:outline-none";
+  "h-9 max-w-44 rounded-full bg-hover pr-3 pl-4 text-body hover:bg-border focus:outline-none focus-visible:outline-1 focus-visible:outline-primary";
 
 /** The settings. On its own page it has a header; inside the More page the More page supplies the heading. */
 export function SettingsView({ embedded = false }: { embedded?: boolean }) {
@@ -75,6 +76,7 @@ export function SettingsView({ embedded = false }: { embedded?: boolean }) {
 
       <section aria-labelledby="prefs-heading" className="mb-10">
         <h2 id="prefs-heading" className="mb-2 text-subheading">Preferences</h2>
+        <div className="rounded-2xl border border-border bg-surface px-4">
         <Row label="Timezone" htmlFor="timezone">
           <select
             id="timezone"
@@ -102,6 +104,7 @@ export function SettingsView({ embedded = false }: { embedded?: boolean }) {
             <option value={0}>Sunday</option>
           </select>
         </Row>
+        </div>
       </section>
 
       <GoogleCalendarSettings />

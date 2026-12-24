@@ -71,10 +71,7 @@ export function MoreView() {
         );
       })}
 
-      <section aria-labelledby="more-settings" className="mb-8">
-        <h2 id="more-settings" className="mb-2 text-subheading">
-          Settings
-        </h2>
+      <section className="mb-8">
         <SettingsView embedded />
       </section>
     </>
