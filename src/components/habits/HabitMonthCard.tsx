@@ -181,7 +181,7 @@ function EmojiMonthTiles({
   const { today, profile } = useApp();
   const weekStartsOn = profile.week_starts_on;
   return (
-    <div aria-busy={loading} className={cn("grid grid-cols-7 gap-y-1.5 transition-opacity duration-150", loading && "opacity-50")}>
+    <div aria-busy={loading} className={cn("grid grid-cols-7 gap-y-1 transition-opacity duration-150", loading && "opacity-50")}>
       <Weekdays weekStartsOn={weekStartsOn} />
       {cells(month, weekStartsOn).map((d, i) => {
         if (!d) return <span key={`pad-${i}`} aria-hidden />;
@@ -202,11 +202,11 @@ function EmojiMonthTiles({
             role="img"
             aria-label={`${label}: ${summary}`}
             title={`${label}: ${summary}`}
-            className="relative mx-auto flex size-9 items-center justify-center"
+            className="relative mx-auto flex aspect-square w-full items-center justify-center"
           >
             <span
               className={cn(
-                "flex size-9 items-center justify-center rounded-full text-body tabular-nums",
+                "flex aspect-square w-full items-center justify-center rounded-full text-label tabular-nums",
                 future && "ring-1 ring-inset ring-border-strong text-text-disabled",
                 !future && first && cn("text-text", fill?.className),
                 !future && !first && "bg-hover text-text-secondary",
@@ -217,7 +217,7 @@ function EmojiMonthTiles({
               {future || !first || !first.icon ? (
                 Number(d.slice(8))
               ) : (
-                <span aria-hidden className="text-lg leading-none">{first.icon}</span>
+                <span aria-hidden className="text-[clamp(0.75rem,3.2vw,1.125rem)] leading-none">{first.icon}</span>
               )}
             </span>
             {list.length > 1 && (
