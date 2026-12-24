@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useApp } from "@/lib/app-context";
 import { ChartNoAxesColumn, Menu as HamburgerIcon, Search } from "lucide-react";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { cn } from "@/lib/cn";
@@ -30,6 +31,20 @@ export function MoreLink() {
 }
 
 /** Opens the Search page. Top right on the main tabs. */
+/** To do, top left on phones: a text link back to today, shown only when a day other than today is open. */
+export function BackToToday() {
+  const { today } = useApp();
+  const params = useSearchParams();
+  const date = params.get("date");
+  const view = params.get("view") ?? "day";
+  if (view !== "day" || !date || date === today) return null;
+  return (
+    <Link href="/today" className="tap whitespace-nowrap text-secondary text-text-secondary hover:text-text">
+      Back to today
+    </Link>
+  );
+}
+
 /** Habits, top right on phones: the overview, to the left of search. */
 export function OverviewLink() {
   return (

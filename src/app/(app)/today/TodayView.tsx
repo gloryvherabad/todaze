@@ -147,7 +147,7 @@ export function TodayView() {
               <button
                 type="button"
                 onClick={() => go({ date: today })}
-                className="relative tap whitespace-nowrap text-secondary text-text-secondary underline-offset-2 hover:text-text hover:underline"
+                className="relative tap max-md:hidden whitespace-nowrap text-secondary text-text-secondary underline-offset-2 hover:text-text hover:underline"
               >
                 Back to today
               </button>
