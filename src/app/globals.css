@@ -324,6 +324,20 @@
       transform: scale(0.96);
     }
   }
+  /* Phones: the dialog slides up from the bottom like a sheet. */
+  @media (max-width: 767px) {
+    .ui-dialog {
+      transform: translateY(100%);
+    }
+    .ui-dialog[open] {
+      transform: none;
+    }
+    @starting-style {
+      .ui-dialog[open] {
+        transform: translateY(100%);
+      }
+    }
+  }
   .ui-dialog::backdrop {
     background-color: rgb(0 0 0 / 0);
     transition: background-color 150ms ease-in;

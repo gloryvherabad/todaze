@@ -20,8 +20,14 @@ export function KeyboardLift() {
     const update = () => {
       // How much of the layout viewport the keyboard (or anything else) covers at the bottom.
       const covered = window.innerHeight - vv.height - vv.offsetTop;
-      if (covered > MIN_KEYBOARD) root.style.setProperty("--dock-bottom", `${Math.round(covered) + GAP}px`);
-      else root.style.removeProperty("--dock-bottom");
+      if (covered > MIN_KEYBOARD) {
+        root.style.setProperty("--dock-bottom", `${Math.round(covered) + GAP}px`);
+        // Modals sit above the keyboard too.
+        root.style.setProperty("--keyboard", `${Math.round(covered)}px`);
+      } else {
+        root.style.removeProperty("--dock-bottom");
+        root.style.removeProperty("--keyboard");
+      }
     };
     update();
     vv.addEventListener("resize", update);
@@ -30,6 +36,7 @@ export function KeyboardLift() {
       vv.removeEventListener("resize", update);
       vv.removeEventListener("scroll", update);
       root.style.removeProperty("--dock-bottom");
+      root.style.removeProperty("--keyboard");
     };
   }, []);
   return null;
