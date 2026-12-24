@@ -321,7 +321,7 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
       toast({ message: STORAGE_ERROR, tone: "error" });
       return;
     }
-    toast({ message: `Done today: "${h.title}"`, action: { label: "View", onClick: () => router.push("/today") } });
+    toast({ message: "Done today!", action: { label: "View", onClick: () => router.push("/today") } });
   };
 
   const deleteHabit = async () => {

@@ -152,7 +152,7 @@ export function RecurringTasksSection({
       toast({ message: STORAGE_ERROR, tone: "error" });
       return;
     }
-    toast({ message: `Done today: "${t.title}"`, action: { label: "View", onClick: () => router.push("/today") } });
+    toast({ message: "Done today!", action: { label: "View", onClick: () => router.push("/today") } });
   };
 
   const addOnDate = async (t: ListTask, date: ISODate) => {
