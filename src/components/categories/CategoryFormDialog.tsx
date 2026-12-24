@@ -14,6 +14,8 @@ export function CategoryFormDialog({
   onClose,
   onSave,
   noun = "group",
+  initialName = "",
+  initialColor = "blue",
 }: {
   open: boolean;
   /** null = create a new category */
@@ -23,6 +25,9 @@ export function CategoryFormDialog({
   onSave: (name: string, color: CategoryColor) => Promise<string | null>;
   /** What to call it in the dialog: "group" (default) or "category". */
   noun?: string;
+  /** Pre-filled name and color for a new one, e.g. the text typed in an add bar. */
+  initialName?: string;
+  initialColor?: CategoryColor;
 }) {
   const [name, setName] = useState("");
   const [color, setColor] = useState<CategoryColor>("blue");
@@ -33,10 +38,10 @@ export function CategoryFormDialog({
 
   useEffect(() => {
     if (!open) return;
-    setName(category?.name ?? "");
-    setColor(category?.color ?? "blue");
+    setName(category?.name ?? initialName);
+    setColor(category?.color ?? initialColor);
     setError(null);
-  }, [open, category]);
+  }, [open, category, initialName, initialColor]);
 
   const save = async () => {
     const trimmed = name.trim();

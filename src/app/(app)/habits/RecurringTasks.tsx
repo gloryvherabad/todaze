@@ -60,6 +60,7 @@ export function RecurringTasksSection({
   setEditing,
   defaultCategoryId,
   renderRows,
+  onAddList,
 }: {
   /** All recurring tasks. */
   items: ListTask[];
@@ -72,6 +73,8 @@ export function RecurringTasksSection({
   setEditing: (t: ListTask | null | undefined) => void;
   defaultCategoryId: string | null;
   renderRows: (xs: ListTask[], row: (t: ListTask) => ReactNode) => ReactNode;
+  /** Set on the Checklists list: the bar adds a list instead of a checklist. */
+  onAddList?: (name: string) => void | Promise<void>;
 }) {
   const { db, categories, today } = useApp();
   const { rows: taskRows } = useRows("tasks");
@@ -219,22 +222,32 @@ export function RecurringTasksSection({
         </p>
       ) : (
         <>
-          {shown.length === 0 ? (
+          {onAddList ? (
+            categories.length === 0 && shown.length === 0 ? (
+              <p className="py-1.5 text-secondary text-text-secondary">No lists yet. Add one below.</p>
+            ) : (
+              renderRows(shown, renderTask)
+            )
+          ) : shown.length === 0 ? (
             <p className="py-1.5 text-secondary text-text-secondary">
               {items.length === 0 ? "None yet. Save tasks you do now and then, like “Deep clean the fridge”." : "None in this group yet"}
             </p>
           ) : (
             renderRows(shown, renderTask)
           )}
-          <TaskInput
-            label="Add checklist"
-            placeholder="Task name"
-            categories={categories}
-            defaultCategoryId={defaultCategoryId}
-            dated
-            docked
-            onCreate={(title, categoryId) => void quickAdd(title, categoryId)}
-          />
+          {onAddList ? (
+            <TaskInput label="Add list" placeholder="List name" slashMenu={false} docked onCreate={(title) => void onAddList(title)} />
+          ) : (
+            <TaskInput
+              label="Add checklist"
+              placeholder="Task name"
+              categories={categories}
+              defaultCategoryId={defaultCategoryId}
+              dated
+              docked
+              onCreate={(title, categoryId) => void quickAdd(title, categoryId)}
+            />
+          )}
             <div aria-hidden className="h-20 md:hidden" />
         </>
       )}

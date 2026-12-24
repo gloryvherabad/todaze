@@ -34,6 +34,7 @@ export function TaskInput({
   lists,
   defaultCategoryId = null,
   loadSuggestions: loadSuggestionsProp,
+  slashMenu = true,
   placeholder,
   dated = false,
   docked = false,
@@ -64,11 +65,13 @@ export function TaskInput({
   defaultOpen?: boolean;
   /** Button text, e.g. "Add habit". */
   label?: string;
+  /** Off for bars that only take a name (such as "Add list"). */
+  slashMenu?: boolean;
 }) {
   // Every add bar has the "/" menu: habits and saved tasks come from the app unless passed in.
   const app = useApp();
-  const habits = habitsProp ?? app.habits;
-  const loadSuggestions = loadSuggestionsProp ?? app.loadSuggestions;
+  const habits = slashMenu ? (habitsProp ?? app.habits) : [];
+  const loadSuggestions = slashMenu ? (loadSuggestionsProp ?? app.loadSuggestions) : undefined;
   const [open, setOpen] = useState(defaultOpen);
   const [value, setValue] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(defaultCategoryId);
