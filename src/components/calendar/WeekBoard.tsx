@@ -92,8 +92,8 @@ export function WeekBoard({
                 </span>
                 <span
                   className={cn(
-                    "inline-flex min-w-6 items-center justify-center rounded-sm px-1 text-body",
-                    isToday && "bg-primary font-semibold text-on-primary",
+                    "inline-flex items-center justify-center text-body",
+                    isToday ? "size-7 rounded-full bg-primary font-semibold text-on-primary" : "min-w-6 rounded-sm px-1",
                   )}
                 >
                   {formatDate(d, { day: "numeric" })}
