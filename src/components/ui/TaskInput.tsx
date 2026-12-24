@@ -9,6 +9,7 @@ import { formatDate, isValidISODate, type ISODate } from "@/lib/dates";
 import { dotPaint } from "@/lib/categories";
 import type { Category, Habit, Project } from "@/lib/types";
 import { ADD_CATEGORY, NewCategoryDialog } from "@/components/categories/NewCategoryDialog";
+import { AddHabitGroupDialog } from "@/components/habits/AddHabitGroupDialog";
 import { NewListDialog } from "@/components/lists/NewListDialog";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { GroupDot, ListBullet } from "@/components/ui/MenuIcons";
@@ -81,6 +82,7 @@ export function TaskInput({
   // A task goes in a group or a list: picking one clears the other.
   const [listId, setListId] = useState<string | null>(null);
   const [addingCategory, setAddingCategory] = useState(false);
+  const [addingHabitGroup, setAddingHabitGroup] = useState(false);
   const [addingList, setAddingList] = useState(false);
   // True when the category was filled in by a "/" suggestion, so it applies to that task only.
   const [categoryFromSuggestion, setCategoryFromSuggestion] = useState(false);
@@ -189,7 +191,7 @@ export function TaskInput({
     closeRef.current = close;
   });
   useEffect(() => {
-    if (!open || addingCategory || addingList) return;
+    if (!open || addingCategory || addingHabitGroup || addingList) return;
     const onClick = (e: MouseEvent) => {
       // A click on something already gone (such as the button that opened the card) doesn't count.
       const target = e.target as Node;
@@ -202,7 +204,7 @@ export function TaskInput({
       window.clearTimeout(timer);
       document.removeEventListener("click", onClick);
     };
-  }, [open, addingCategory, addingList]);
+  }, [open, addingCategory, addingHabitGroup, addingList]);
 
   // Phones: the group menu, in the layout of the quick add menu. Each place (habits,
   // recurring tasks, lists) has its own groups and an "Add group" row. The lists come last.
@@ -215,8 +217,8 @@ export function TaskInput({
   const addItemFor = (section: string): MenuItem[] => {
     const addIcon = <Plus className="size-4" />;
     if (section === "Goals") return lists ? [{ label: "Add a goal", icon: addIcon, onSelect: () => setAddingList(true) }] : [];
-    const label = section === "Habits" ? "Add habit group" : "Add checklist";
-    return [{ label, icon: addIcon, onSelect: () => setAddingCategory(true) }];
+    if (section === "Habits") return [{ label: "Add habit group", icon: addIcon, onSelect: () => setAddingHabitGroup(true) }];
+    return [{ label: "Add checklist", icon: addIcon, onSelect: () => setAddingCategory(true) }];
   };
   const groupMenu: MenuItem[] = [
     ...(categoryId || listId
@@ -416,6 +418,18 @@ export function TaskInput({
           </div>
         </div>
       </form>
+      <AddHabitGroupDialog
+        open={addingHabitGroup}
+        onClose={() => {
+          setAddingHabitGroup(false);
+          inputRef.current?.focus();
+        }}
+        onCreated={(c) => {
+          setCategoryId(c.id);
+          setListId(null);
+          setCategoryFromSuggestion(false);
+        }}
+      />
       <NewCategoryDialog
         open={addingCategory}
         onClose={() => {

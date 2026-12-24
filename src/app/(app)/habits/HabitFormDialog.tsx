@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { ColorPicker } from "@/components/ui/ColorPicker";
 import { IconPicker } from "@/components/habits/IconPicker";
 import { Dialog } from "@/components/ui/Dialog";
-import { ADD_CATEGORY, NewCategoryDialog } from "@/components/categories/NewCategoryDialog";
+import { ADD_CATEGORY } from "@/components/categories/NewCategoryDialog";
+import { AddHabitGroupDialog } from "@/components/habits/AddHabitGroupDialog";
 import type { Category, CategoryColor, Habit } from "@/lib/types";
 
 /** Create a habit (name, icon, color, optional group), or edit an existing one. */
@@ -125,15 +126,14 @@ export function HabitFormDialog({
           >
             <option value="">No group</option>
             <GroupOptions categories={categories} place={"habits"} />
-            <option value={ADD_CATEGORY}>+ Add group</option>
+            <option value={ADD_CATEGORY}>+ Add habit group</option>
           </select>
         </form>
       </Dialog>
-      <NewCategoryDialog
+      <AddHabitGroupDialog
         open={addingCategory}
         onClose={() => setAddingCategory(false)}
         onCreated={(c) => setCategoryId(c.id)}
-        noun="group"
       />
     </>
   );
