@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { cells } from "@/components/habits/HabitHeatmap";
 import { useApp } from "@/lib/app-context";
 import { cn } from "@/lib/cn";
-import { dotPaint } from "@/lib/categories";
+import { dotFillPaint } from "@/lib/categories";
 import { addDays, endOfMonth, formatDate, startOfWeek, type ISODate } from "@/lib/dates";
 import type { Category, Habit } from "@/lib/types";
 import { useHabitHistory, useHabitsHistory } from "@/lib/use-habit-history";
@@ -194,7 +194,8 @@ function EmojiMonthTiles({
           : list.length === 0
             ? "nothing done"
             : `${list.length} of ${total} done: ${list.map((h) => h.title).join(", ")}`;
-        const dot = first ? dotPaint(first.color ?? category?.color ?? "gray") : null;
+        // A done day is filled with the habit's chosen color (or its group's color).
+        const fill = first ? dotFillPaint(first.color ?? category?.color ?? "gray") : null;
         return (
           <span
             key={d}
@@ -207,17 +208,16 @@ function EmojiMonthTiles({
               className={cn(
                 "flex size-9 items-center justify-center rounded-full text-body tabular-nums",
                 future && "ring-1 ring-inset ring-border-strong text-text-disabled",
-                !future && first && "bg-bg text-text shadow-sm ring-1 ring-border",
+                !future && first && cn("text-text", fill?.className),
                 !future && !first && "bg-hover text-text-secondary",
                 d === today && "outline outline-1 outline-offset-2 outline-text-secondary",
               )}
+              style={!future && first ? fill?.style : undefined}
             >
-              {future || !first ? (
+              {future || !first || !first.icon ? (
                 Number(d.slice(8))
-              ) : first.icon ? (
-                <span aria-hidden className="text-lg leading-none">{first.icon}</span>
               ) : (
-                <span aria-hidden className={cn("size-3 rounded-full", dot?.className)} style={dot?.style} />
+                <span aria-hidden className="text-lg leading-none">{first.icon}</span>
               )}
             </span>
             {list.length > 1 && (
