@@ -158,7 +158,12 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
 
   /** The group's "..." menu, on a group's page or header. */
   const groupMenu = (group: Category) => (
-    <GroupMenu group={group} onEdit={() => setEditingCategory(group)} onDelete={() => setDeletingCategory(group)} />
+    <GroupMenu
+      group={group}
+      onEdit={() => setEditingCategory(group)}
+      onDelete={() => setDeletingCategory(group)}
+      editLabel={isHabits ? undefined : "Edit"}
+    />
   );
 
   /** The open group's name, with its edit and delete menu. */

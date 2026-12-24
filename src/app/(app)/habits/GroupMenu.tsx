@@ -4,12 +4,22 @@ import { Ellipsis, Pencil, Trash2 } from "lucide-react";
 import { Menu } from "@/components/ui/Menu";
 import type { Category } from "@/lib/types";
 
-/** A group's "..." menu: edit its name and color, or delete it. */
-export function GroupMenu({ group, onEdit, onDelete }: { group: Category; onEdit: () => void; onDelete: () => void }) {
+/** A group's "..." menu: edit its name and color, or delete it. Checklist groups say just "Edit". */
+export function GroupMenu({
+  group,
+  onEdit,
+  onDelete,
+  editLabel = "Edit name and color",
+}: {
+  group: Category;
+  onEdit: () => void;
+  onDelete: () => void;
+  editLabel?: string;
+}) {
   return (
     <Menu
       items={[
-        { label: "Edit name and color", icon: <Pencil className="size-4" />, onSelect: onEdit },
+        { label: editLabel, icon: <Pencil className="size-4" />, onSelect: onEdit },
         { label: "Delete group", icon: <Trash2 className="size-4" />, destructive: true, onSelect: onDelete },
       ]}
       trigger={(p) => (
