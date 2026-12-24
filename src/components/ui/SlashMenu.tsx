@@ -189,7 +189,7 @@ export function SlashMenu({
     <div
       ref={menuRef}
       className={cn(
-        `absolute ${position} z-30 max-h-72 scroll-mb-[calc(var(--spacing-bottom-nav)+1rem)] overflow-y-auto rounded-lg bg-bg p-1 shadow-popover md:scroll-mb-4 md:top-full md:mt-1`,
+        `absolute ${position} z-30 max-h-72 scroll-mb-[calc(var(--spacing-bottom-nav)+1rem)] overflow-y-auto rounded-lg bg-bg p-1 shadow-[0_4px_16px_rgb(0_0_0/0.12)] md:scroll-mb-4 md:top-full md:mt-1`,
         above ? "max-md:bottom-full max-md:mb-1 max-md:top-auto" : "top-full mt-1",
       )}
     >

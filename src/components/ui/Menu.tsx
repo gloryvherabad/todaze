@@ -110,7 +110,7 @@ export function Menu({
           role="menu"
           onKeyDown={onKeyDown}
           className={cn(
-            "ui-enter absolute z-40 min-w-44 rounded-lg bg-bg p-1 shadow-popover",
+            "ui-enter absolute z-40 min-w-44 rounded-lg bg-bg p-1 shadow-[0_4px_16px_rgb(0_0_0/0.12)]",
             above ? "bottom-full mb-1" : "top-full mt-1",
             align === "end" ? "right-0" : "left-0",
             panelClassName,
