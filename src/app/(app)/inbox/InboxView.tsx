@@ -13,7 +13,10 @@ export function InboxView() {
 
   return (
     <>
-      <PageHeader title="Inbox" />
+      <PageHeader
+        title="Inbox"
+        subtitle="Tasks with no date yet. Capture them now, then schedule them later from the task."
+      />
       {loading ? (
         <TaskListSkeleton />
       ) : (
