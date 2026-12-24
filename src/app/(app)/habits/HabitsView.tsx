@@ -15,7 +15,7 @@ import { PillTabs, panelId, tabId } from "@/components/ui/PillTabs";
 import { TaskInput } from "@/components/ui/TaskInput";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
-import { dotPaint, PRESET_COLORS } from "@/lib/categories";
+import { dotPaint } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import type { Category, CategoryColor, Habit, ListTask, Task } from "@/lib/types";
 import { addHabitDone } from "@/lib/use-habit-history";
@@ -67,19 +67,12 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
     return null;
   };
 
-  /** Checklists page: the name typed in "Add list", until its form is saved or closed. */
-  const [newListName, setNewListName] = useState<string | null>(null);
   /** A new list is a group. Saving opens it, so its add bar shows where tasks go. */
   const saveNewList = async (name: string, color: CategoryColor): Promise<string | null> => {
     const { row: saved, error } = await db.insert<Category>("categories", { name, color });
     if (error) return error === "duplicate" ? `You already have a list called "${name}".` : STORAGE_ERROR;
-    setNewListName(null);
     router.push(`/recurring/${saved.id}`);
     return null;
-  };
-  const unusedColor = (): CategoryColor => {
-    const used = new Set<string>(categories.map((c) => c.color));
-    return PRESET_COLORS.find((c) => !used.has(c)) ?? PRESET_COLORS[0];
   };
 
   const deleteCategory = async () => {
@@ -394,7 +387,7 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
               editing={editingTask}
               setEditing={setEditingTask}
               defaultCategoryId={pageGroup?.id ?? null}
-              onAddList={groupId ? undefined : (name) => setNewListName(name)}
+              onAddList={groupId ? undefined : saveNewList}
               renderRows={(xs, row) => renderRows(taskTabs, xs, row)}
             />
           </>
@@ -508,15 +501,6 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
         onClose={() => setEditingCategory(undefined)}
         onSave={saveCategory}
         noun="group"
-      />
-      <CategoryFormDialog
-        open={newListName !== null}
-        category={null}
-        onClose={() => setNewListName(null)}
-        onSave={saveNewList}
-        noun="list"
-        initialName={newListName ?? ""}
-        initialColor={unusedColor()}
       />
 
       <Dialog

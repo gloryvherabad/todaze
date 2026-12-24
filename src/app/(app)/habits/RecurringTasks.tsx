@@ -9,11 +9,12 @@ import { Dialog } from "@/components/ui/Dialog";
 import { TaskCheck } from "@/components/ui/TaskCheck";
 import { ItemSheet, type SheetItem } from "@/components/ui/ItemSheet";
 import { TaskInput } from "@/components/ui/TaskInput";
+import { AddListBar } from "@/components/lists/AddListBar";
 import { useToast } from "@/components/ui/Toast";
 import { useApp } from "@/lib/app-context";
 import { formatDate, shortDateLabel, type ISODate } from "@/lib/dates";
 import { isPhoneWidth } from "@/lib/date-picker";
-import type { ListTask, Task } from "@/lib/types";
+import type { CategoryColor, ListTask, Task } from "@/lib/types";
 import { STORAGE_ERROR, useRows } from "@/lib/use-rows";
 import { RecurringTaskFormDialog } from "./RecurringTaskFormDialog";
 
@@ -74,7 +75,7 @@ export function RecurringTasksSection({
   defaultCategoryId: string | null;
   renderRows: (xs: ListTask[], row: (t: ListTask) => ReactNode) => ReactNode;
   /** Set on the Checklists list: the bar adds a list instead of a checklist. */
-  onAddList?: (name: string) => void | Promise<void>;
+  onAddList?: (name: string, color: CategoryColor) => Promise<string | null>;
 }) {
   const { db, categories, today } = useApp();
   const { rows: taskRows } = useRows("tasks");
@@ -236,7 +237,7 @@ export function RecurringTasksSection({
             renderRows(shown, renderTask)
           )}
           {onAddList ? (
-            <TaskInput label="Add list" placeholder="List name" slashMenu={false} docked onCreate={(title) => void onAddList(title)} />
+            <AddListBar usedColors={categories.map((c) => c.color)} onCreate={onAddList} />
           ) : (
             <TaskInput
               label="Add checklist"
