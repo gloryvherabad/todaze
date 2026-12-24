@@ -34,6 +34,21 @@ NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 ```
 
+## Accounts: log in, sign up, forgot password
+
+todaze signs people in with email and password (Supabase Auth), or with Google. Set these once in
+Supabase (**Authentication** section):
+
+- **Sign In / Providers > Email**: turn on. Set the minimum password length to **8**.
+- **Sign In / Providers > Email**: keep **Confirm email** on, so new accounts confirm their address first.
+- **URL Configuration**: set **Site URL** to `https://<your-domain>`. Under **Redirect URLs**, add
+  `https://<your-domain>/auth/callback` (and `http://localhost:3000/auth/callback` for local work).
+- **Email Templates**: the **Confirm signup** and **Reset password** templates must include `{{ .ConfirmationURL }}`.
+
+Pages: `/login`, `/signup`, `/forgot-password`, `/reset-password`. Reset links and confirmation links
+open in the browser that requested them. In the iOS app, email sign-in works directly, but the links in
+those emails open in the browser, not in the app.
+
 ## Offline and sync
 
 todaze opens and works without a connection. Changes are saved on the device first and sync on their own.

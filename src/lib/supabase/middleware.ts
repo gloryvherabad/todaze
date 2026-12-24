@@ -4,7 +4,15 @@ import { isPendingAccount } from "@/lib/new-account";
 import { isSafePath } from "@/lib/safe-path";
 
 // /api/google/cron checks its own secret (Vercel Cron has no session).
-const PUBLIC_PATHS = ["/login", "/auth", "/setup-needed", "/api/google/cron"];
+const PUBLIC_PATHS = [
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/auth",
+  "/setup-needed",
+  "/api/google/cron",
+];
 
 
 /** True when the Supabase settings are present and the URL looks valid. */
@@ -107,7 +115,7 @@ export async function updateSession(request: NextRequest) {
     return redirectWithCookies(url, response);
   }
 
-  if (user && path === "/login") {
+  if (user && (path === "/login" || path === "/signup")) {
     const next = request.nextUrl.searchParams.get("next");
     const url = request.nextUrl.clone();
     url.pathname = "/today";

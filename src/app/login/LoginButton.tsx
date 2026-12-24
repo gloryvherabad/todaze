@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, type ButtonProps } from "@/components/ui/Button";
 import { GoogleMark } from "@/components/ui/GoogleMark";
 import { createClient } from "@/lib/supabase/client";
 import { isNativeApp } from "@/lib/native";
@@ -9,7 +9,7 @@ import { isNativeApp } from "@/lib/native";
 /** Always show Google's account list, even when only one account is signed in. */
 const CHOOSE_ACCOUNT = { prompt: "select_account" };
 
-export function LoginButton({ next }: { next?: string }) {
+export function LoginButton({ next, variant = "primary" }: { next?: string; variant?: ButtonProps["variant"] }) {
   const [loading, setLoading] = useState(false);
 
   const signIn = async () => {
@@ -57,7 +57,7 @@ export function LoginButton({ next }: { next?: string }) {
   };
 
   return (
-    <Button variant="primary" className="w-full" loading={loading} onClick={signIn}>
+    <Button variant={variant} className="h-touch w-full" loading={loading} onClick={signIn}>
       {!loading && <GoogleMark />}
       Continue with Google
     </Button>
