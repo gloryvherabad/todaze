@@ -141,7 +141,7 @@ export function TaskSheet({
 
 
   // The row's actions, listed in the sheet too. Change group and list already have rows above.
-  const optionItems = menuFor(task).filter((item) => !ROW_ACTIONS.has(item.label) && item.label !== "Move down");
+  const optionItems = menuFor(task).filter((item) => !ROW_ACTIONS.has(item.label));
 
   return (
     <dialog

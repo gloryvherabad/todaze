@@ -231,7 +231,7 @@
   @media (max-width: 767px) {
     .tone-pill {
       background-color: color-mix(in srgb, var(--acc) 24%, transparent);
-      border: 1px solid color-mix(in srgb, var(--acc) 35%, transparent);
+      border: 0;
       color: var(--ink);
     }
   }

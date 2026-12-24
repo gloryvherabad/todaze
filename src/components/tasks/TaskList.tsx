@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, CalendarCheck, ExternalLink, GripVertical, Info, ListChecks, Tag } from "lucide-react";
+import { CalendarCheck, Inbox, ExternalLink, GripVertical, Info, ListChecks, Tag } from "lucide-react";
 import {
   closestCenter,
   DndContext,
@@ -226,30 +226,6 @@ export function TaskList({
 
   /** A task's "..." actions, shared by its row and its sheet. */
   const menuFor = (t: Task): MenuItem[] => {
-    const openIndex = movable.indexOf(t);
-    const canMove = sortable && openIndex >= 0;
-    const moveItems: MenuItem[] = canMove
-      ? [
-          ...(openIndex > 0
-            ? [
-                {
-                  label: "Move up",
-                  icon: <ArrowUp className="size-4" />,
-                  onSelect: () => moveTo(t, openIndex - 1),
-                },
-              ]
-            : []),
-          ...(openIndex < movable.length - 1
-            ? [
-                {
-                  label: "Move down",
-                  icon: <ArrowDown className="size-4" />,
-                  onSelect: () => moveTo(t, openIndex + 1),
-                },
-              ]
-            : []),
-        ]
-      : [];
     return [
       ...(t.source === "google"
         ? [
@@ -283,6 +259,19 @@ export function TaskList({
             },
           ]
         : []),
+      // A dated task with no goal can go back to the Inbox (no date).
+      ...(t.scheduled_date !== null && !t.project_id
+        ? [
+            {
+              label: "Move to inbox",
+              icon: <Inbox className="size-4" />,
+              onSelect: async () => {
+                if (await actions.update(t, { scheduled_date: null }))
+                  if (!isPhoneWidth()) toast({ message: `Moved "${t.title}" to Inbox` });
+              },
+            },
+          ]
+        : []),
       ...(showTimestamps
         ? [
             {
@@ -302,7 +291,6 @@ export function TaskList({
         icon: <ListChecks className="size-4" />,
         onSelect: () => setMoving(t),
       },
-      ...moveItems,
     ];
   };
 
