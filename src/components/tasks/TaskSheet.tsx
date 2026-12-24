@@ -189,32 +189,30 @@ export function TaskSheet({
               }}
               className="h-9 min-w-0 flex-1 bg-transparent px-1 text-body text-text outline-none placeholder:text-text-disabled"
             />
-            {/* A locked task's group is fixed, so its colored pill sits on the title row. */}
-            {locked && group && <CategoryBadge name={group.name} color={group.color} className="max-w-[40%] shrink-0" />}
-          </div>
-
-          {locked ? null : (
-            <div className="mt-3">
+            {/* The group pill sits on the title row, on the right. A locked task's group is fixed. */}
+            {locked ? (
+              group && <CategoryBadge name={group.name} color={group.color} className="max-w-[40%] shrink-0" />
+            ) : (
               <Menu
                 items={groupItems}
-                align="start"
+                align="end"
                 panelClassName="w-64 max-h-[55dvh] overflow-y-auto"
                 trigger={(p) => (
                   <button
                     {...p}
                     type="button"
-                    className="inline-flex h-11 w-full items-center gap-2 rounded-full bg-hover px-4 text-body hover:bg-border"
+                    className="inline-flex h-8 max-w-[45%] shrink-0 items-center gap-1.5 rounded-full bg-hover px-3 text-secondary hover:bg-border"
                   >
                     {group && <GroupDot color={group.color} />}
                     {list && <ListBullet />}
-                    <span className={group || list ? "text-text" : "text-text-secondary"}>
+                    <span className={cn("truncate", group || list ? "text-text" : "text-text-secondary")}>
                       {[group?.name, list?.name].filter(Boolean).join(" · ") || "Add group"}
                     </span>
                   </button>
                 )}
               />
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         <div className="rounded-lg bg-surface px-4">
