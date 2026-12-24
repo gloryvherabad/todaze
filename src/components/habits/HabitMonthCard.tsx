@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { cells } from "@/components/habits/HabitHeatmap";
 import { useApp } from "@/lib/app-context";
@@ -20,7 +19,7 @@ const TILE: Record<Level, string> = {
 };
 
 /** The card around a habit or a group: the group's color, a tinted name strip, then the days. */
-function Card({ title, category, href, children }: { title: ReactNode; category: Category | undefined; href?: string; children: ReactNode }) {
+function Card({ title, category, children }: { title: ReactNode; category: Category | undefined; children: ReactNode }) {
   return (
     <div
       className="habit-heat flex h-full flex-col rounded-2xl border p-3"
@@ -36,13 +35,7 @@ function Card({ title, category, href, children }: { title: ReactNode; category:
         className="mb-3 truncate rounded-md px-2 py-1 text-center text-body font-medium"
         style={{ background: "color-mix(in oklab, var(--done) 28%, transparent)" }}
       >
-        {href ? (
-          <Link href={href} className="hover:underline">
-            {title}
-          </Link>
-        ) : (
-          title
-        )}
+        {title}
       </h2>
       {children}
     </div>
@@ -233,22 +226,10 @@ function EmojiMonthTiles({
 }
 
 /** A group's month: a day shows the emoji of each habit done that day. Read-only. */
-export function GroupMonthCard({
-  name,
-  category,
-  habits,
-  month,
-  href,
-}: {
-  name: string;
-  category: Category | undefined;
-  habits: Habit[];
-  month: ISODate;
-  href?: string;
-}) {
+export function GroupMonthCard({ name, category, habits, month }: { name: string; category: Category | undefined; habits: Habit[]; month: ISODate }) {
   const { doneHabits, loading } = useHabitsHistory(habits, month, endOfMonth(month));
   return (
-    <Card title={name} category={category} href={href}>
+    <Card title={name} category={category}>
       <EmojiMonthTiles month={month} doneByDay={doneHabits} total={habits.length} category={category} loading={loading} />
     </Card>
   );
