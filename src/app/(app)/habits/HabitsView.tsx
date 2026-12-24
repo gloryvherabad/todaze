@@ -69,8 +69,9 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
   };
 
   /** A new list is a group. Saving opens it, so its add bar shows where tasks go. */
-  const saveNewList = async (name: string, color: CategoryColor): Promise<string | null> => {
-    const { row: saved, error } = await db.insert<Category>("categories", { name, color });
+  const saveNewList = async (name: string): Promise<string | null> => {
+    // Checklist groups are always gray.
+    const { row: saved, error } = await db.insert<Category>("categories", { name, color: "gray" });
     if (error) return error === "duplicate" ? `You already have a list called "${name}".` : STORAGE_ERROR;
     router.push(`/recurring/${saved.id}`);
     return null;
@@ -399,6 +400,7 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
         onClose={() => setEditingCategory(undefined)}
         onSave={saveCategory}
         noun="group"
+        showColor={isHabits}
       />
 
       <Dialog

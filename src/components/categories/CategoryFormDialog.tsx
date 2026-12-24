@@ -16,6 +16,7 @@ export function CategoryFormDialog({
   noun = "group",
   initialName = "",
   initialColor = "blue",
+  showColor = true,
 }: {
   open: boolean;
   /** null = create a new category */
@@ -28,6 +29,8 @@ export function CategoryFormDialog({
   /** Pre-filled name and color for a new one, e.g. the text typed in an add bar. */
   initialName?: string;
   initialColor?: CategoryColor;
+  /** Hide the color picker, e.g. when a group's color is not editable. */
+  showColor?: boolean;
 }) {
   const [name, setName] = useState("");
   const [color, setColor] = useState<CategoryColor>("blue");
@@ -75,7 +78,7 @@ export function CategoryFormDialog({
           void save();
         }}
       >
-        <ColorPicker value={color} onChange={setColor} />
+        {showColor && <ColorPicker value={color} onChange={setColor} />}
 
         <label htmlFor={nameId} className="mt-4 block text-label text-text-secondary">
           Name
