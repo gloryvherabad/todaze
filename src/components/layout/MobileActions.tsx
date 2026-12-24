@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/lib/app-context";
-import { ArrowLeft, ChartNoAxesColumn, Menu as HamburgerIcon, Search } from "lucide-react";
+import { ArrowLeft, ChartNoAxesColumn, Search } from "lucide-react";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { cn } from "@/lib/cn";
 import { DayIcon, MonthIcon, WeekIcon } from "./ViewIcons";
@@ -22,14 +22,6 @@ const iconButton =
   "inline-flex size-touch items-center justify-center rounded-full text-text-secondary hover:bg-hover hover:text-text";
 
 /** Opens the More page, with every tab and Settings. The menu is always the hamburger, top left. */
-export function MoreLink() {
-  return (
-    <Link href="/more" aria-label="More" className={iconButton}>
-      <HamburgerIcon className="size-5" aria-hidden />
-    </Link>
-  );
-}
-
 /** Opens the Search page. Top right on the main tabs. */
 /** To do, top left on phones: a back arrow to today, shown only when a day other than today is open. */
 export function BackToToday() {

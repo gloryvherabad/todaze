@@ -8,7 +8,7 @@ import { useApp } from "@/lib/app-context";
 import { cn } from "@/lib/cn";
 import { addMonths, endOfMonth, formatDate, startOfMonth, type ISODate } from "@/lib/dates";
 import type { Category, Habit } from "@/lib/types";
-import { useHabitHistory, useHabitsHistory } from "@/lib/use-habit-history";
+import { useHabitHistory } from "@/lib/use-habit-history";
 
 type View = "year" | "month";
 
@@ -127,37 +127,6 @@ export function HabitOverview({ habit, heading }: { habit: Habit; heading: React
       loading={loading}
       levelOf={(d) => (done.has(d) ? "done" : "none")}
       onToggle={(d) => void toggle(d)}
-    />
-  );
-}
-
-/**
- * A category's habits together: a day is filled when all of them were done,
- * lighter when only some were. Read-only.
- */
-export function CategoryOverview({
-  category,
-  habits,
-  heading,
-}: {
-  category: Category | undefined;
-  habits: Habit[];
-  heading: ReactNode;
-}) {
-  const period = usePeriod();
-  const { counts, loading } = useHabitsHistory(habits, period.from, period.to);
-  const total = habits.length;
-  return (
-    <OverviewBody
-      period={period}
-      category={category}
-      heading={heading}
-      loading={loading}
-      levelOf={(d) => {
-        const n = counts.get(d) ?? 0;
-        return n === 0 ? "none" : n >= total ? "done" : "partial";
-      }}
-      describe={(d) => `${counts.get(d) ?? 0} of ${total} ${total === 1 ? "habit" : "habits"} done`}
     />
   );
 }

@@ -26,12 +26,6 @@ export const isHexColor = (c: string): c is `#${string}` => /^#[0-9a-f]{6}$/i.te
 
 type Paint = { className: string; style?: CSSProperties };
 
-/** Perceived brightness 0 (black) to 1 (white). */
-function lightness(hex: string) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
 /** Small color dot (badges, headings, pickers). Custom colors are shown exactly. */
 export function dotPaint(color: CategoryColor): Paint {
   if (isPresetColor(color)) return { className: CATEGORY_COLORS[color].dot };
@@ -42,17 +36,6 @@ export function dotPaint(color: CategoryColor): Paint {
 export function dotFillPaint(color: CategoryColor): Paint {
   if (isPresetColor(color)) return { className: CATEGORY_COLORS[color].fill };
   return { className: "", style: { backgroundColor: isHexColor(color) ? color : undefined } };
-}
-
-/**
- * Solid bar color for the month view, with dark text on it. A custom color that is
- * too dark is softened so the text still reads.
- */
-export function solidPaint(color: CategoryColor): Paint {
-  if (isPresetColor(color)) return { className: CATEGORY_COLORS[color].fill };
-  if (!isHexColor(color)) return { className: "bg-surface" };
-  const backgroundColor = lightness(color) >= 0.6 ? color : `color-mix(in srgb, ${color} 35%, white)`;
-  return { className: "", style: { backgroundColor } };
 }
 
 /**

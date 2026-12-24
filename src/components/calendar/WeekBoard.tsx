@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isPhone } from "@/lib/media";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 
 import { cn } from "@/lib/cn";
@@ -69,7 +70,7 @@ export function WeekBoard({
               aria-label={formatDate(d, { weekday: "long", day: "numeric", month: "long" })}
               onClick={(e) => {
                 // Phones: a tap on the day's row (not its date, a task or a button) adds a task to that day.
-                if (!window.matchMedia("(max-width: 767px)").matches) return;
+                if (!isPhone()) return;
                 if ((e.target as HTMLElement).closest("button, input, label, a")) return;
                 openAdd(d);
               }}
@@ -81,7 +82,7 @@ export function WeekBoard({
               <button
                 type="button"
                 // Phones: picking a date sets the day for the add bar. Wide screens open the day.
-                onClick={() => (window.matchMedia("(max-width: 767px)").matches ? openAdd(d) : onOpenDay(d))}
+                onClick={() => (isPhone() ? openAdd(d) : onOpenDay(d))}
                 aria-current={isToday ? "date" : undefined}
                 className={cn(
                   "flex w-full min-h-touch flex-col items-center justify-center rounded-md hover:bg-hover",
@@ -124,7 +125,7 @@ export function WeekBoard({
                         <button
                           type="button"
                           // Phones: a tap on a task's title picks the day for the add bar, like the rest of the row.
-                          onClick={() => (window.matchMedia("(max-width: 767px)").matches ? openAdd(d) : onOpenDay(d))}
+                          onClick={() => (isPhone() ? openAdd(d) : onOpenDay(d))}
                           className={cn(
                             "relative tap min-w-0 flex-1 text-left text-secondary break-words max-lg:py-1.5",
                             t.is_completed

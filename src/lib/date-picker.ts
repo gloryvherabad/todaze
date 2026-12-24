@@ -1,10 +1,5 @@
 import { isValidISODate, type ISODate } from "@/lib/dates";
 
-/** Phone-sized screens, the same breakpoint as the mobile header. */
-export function isPhoneWidth(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
-}
-
 let pending: HTMLInputElement | null = null;
 
 /**

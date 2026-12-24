@@ -38,7 +38,8 @@ import { CategoryDialog } from "./CategoryDialog";
 import { EventDetailsDialog } from "./EventDetailsDialog";
 import { TaskInfoDialog } from "./TaskInfoDialog";
 import { RescheduleDialog } from "./RescheduleDialog";
-import { isPhoneWidth, openDatePicker } from "@/lib/date-picker";
+import { openDatePicker } from "@/lib/date-picker";
+import { isPhone } from "@/lib/media";
 import { TaskSheet } from "./TaskSheet";
 
 /**
@@ -135,7 +136,7 @@ export function TaskList({
   const [rescheduling, setRescheduling] = useState<Task | null>(null);
   // On phones the reschedule icon opens the system calendar directly; the dialog is the fallback.
   const reschedule = (t: Task) => {
-    if (isPhoneWidth() && openDatePicker(t.scheduled_date ?? today, (scheduled_date) => void actions.update(t, { scheduled_date })))
+    if (isPhone() && openDatePicker(t.scheduled_date ?? today, (scheduled_date) => void actions.update(t, { scheduled_date })))
       return;
     setRescheduling(t);
   };
@@ -254,7 +255,7 @@ export function TaskList({
               icon: <CalendarCheck className="size-4" />,
               onSelect: async () => {
                 if (await actions.update(t, { scheduled_date: today }))
-                  if (!isPhoneWidth()) toast({ message: `Added "${t.title}" to today` });
+                  if (!isPhone()) toast({ message: `Added "${t.title}" to today` });
               },
             },
           ]
@@ -267,7 +268,7 @@ export function TaskList({
               icon: <Inbox className="size-4" />,
               onSelect: async () => {
                 if (await actions.update(t, { scheduled_date: null }))
-                  if (!isPhoneWidth()) toast({ message: `Moved "${t.title}" to Inbox` });
+                  if (!isPhone()) toast({ message: `Moved "${t.title}" to Inbox` });
               },
             },
           ]
@@ -408,7 +409,7 @@ export function TaskList({
               await actions.create(title, date ?? addTo, categoryId, listId ?? null, habitId ?? null);
               // From the Inbox it goes straight to the list, so say where it went.
               const list = addTo === null && projects.find((p) => p.id === listId);
-              if (list && !isPhoneWidth())
+              if (list && !isPhone())
                 toast({
                   message: `Added to "${list.name}"`,
                   action: { label: "View", onClick: () => router.push(`/projects/${list.id}`) },
