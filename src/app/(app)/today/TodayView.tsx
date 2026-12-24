@@ -122,6 +122,8 @@ export function TodayView() {
 
   if (view === "day") {
     const isToday = date === today;
+    // A day opened from the month view: its back icon returns to that month.
+    const fromMonth = params.get("from") === "month";
     return (
       <div>
         <PeriodBar
@@ -136,11 +138,11 @@ export function TodayView() {
             )
           }
           extra={
-            !isToday && (
+            (!isToday || fromMonth) && (
               <button
                 type="button"
-                onClick={() => go({ date: today })}
-                aria-label="Back to today"
+                onClick={() => (fromMonth ? router.push(`${pathname}?view=month&date=${date}`, { scroll: false }) : go({ date: today }))}
+                aria-label={fromMonth ? "Back to calendar" : "Back to today"}
                 className="relative tap max-md:hidden inline-flex size-9 items-center justify-center rounded-full text-text-secondary hover:bg-hover hover:text-text"
               >
                 <ArrowLeft className="size-5" aria-hidden />
@@ -245,7 +247,7 @@ export function TodayView() {
             selected={date}
             tasks={allTasks}
             // Tapping a date opens that day.
-            onSelect={(d) => go({ view: "day", date: d }, { push: true })}
+            onSelect={(d) => router.push(`${pathname}?view=day&date=${d}&from=month`, { scroll: false })}
             onStep={step}
             onAddDate={setQuickDate}
           />

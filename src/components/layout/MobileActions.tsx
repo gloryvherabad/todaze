@@ -37,6 +37,14 @@ export function BackToToday() {
   const params = useSearchParams();
   const date = params.get("date");
   const view = params.get("view") ?? "day";
+  // A day opened from the month view: back returns to that month.
+  if (view === "day" && params.get("from") === "month" && date) {
+    return (
+      <Link href={`/today?view=month&date=${date}`} aria-label="Back to calendar" className="inline-flex size-touch items-center justify-center rounded-full text-text-secondary hover:bg-hover hover:text-text">
+        <ArrowLeft className="size-5" aria-hidden />
+      </Link>
+    );
+  }
   if (view !== "day" || !date || date === today) return null;
   return (
     <Link href="/today" aria-label="Back to today" className="inline-flex size-touch items-center justify-center rounded-full text-text-secondary hover:bg-hover hover:text-text">
