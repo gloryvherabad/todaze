@@ -80,7 +80,8 @@ export function WeekBoard({
             >
               <button
                 type="button"
-                onClick={() => onOpenDay(d)}
+                // Phones: picking a date sets the day for the add bar. Wide screens open the day.
+                onClick={() => (window.matchMedia("(max-width: 767px)").matches ? openAdd(d) : onOpenDay(d))}
                 aria-current={isToday ? "date" : undefined}
                 className={cn(
                   "flex w-full min-h-touch flex-col items-center justify-center rounded-md hover:bg-hover",
