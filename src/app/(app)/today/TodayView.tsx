@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { MonthPicker } from "@/components/calendar/MonthPicker";
 import { ViewSwitch, type CalendarViewName } from "@/components/calendar/CalendarHeader";
 import { GoogleCalendarDialog } from "@/components/calendar/GoogleCalendarDialog";
@@ -140,9 +140,10 @@ export function TodayView() {
               <button
                 type="button"
                 onClick={() => go({ date: today })}
-                className="relative tap max-md:hidden whitespace-nowrap text-secondary text-text-secondary underline-offset-2 hover:text-text hover:underline"
+                aria-label="Back to today"
+                className="relative tap max-md:hidden inline-flex size-9 items-center justify-center rounded-full text-text-secondary hover:bg-hover hover:text-text"
               >
-                Back to today
+                <ArrowLeft className="size-5" aria-hidden />
               </button>
             )
           }
