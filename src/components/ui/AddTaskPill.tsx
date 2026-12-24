@@ -10,7 +10,7 @@ export const DOCKED =
 
 /** Phone look: a pill with a filled + on the right. */
 export const PILL_PHONE =
-  "max-md:h-12 max-md:min-h-0 max-md:justify-between max-md:rounded-full max-md:border max-md:border-border max-md:bg-surface max-md:py-0 max-md:pr-1.5 max-md:pl-4 max-md:shadow-popover";
+  "max-md:h-12 max-md:min-h-0 max-md:justify-between max-md:rounded-full max-md:border-0 max-md:bg-surface max-md:py-0 max-md:pr-1.5 max-md:pl-4 max-md:shadow-popover";
 
 /** The filled + on the right of the phone pill. */
 export function AddPillPlus() {

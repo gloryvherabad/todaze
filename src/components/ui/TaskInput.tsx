@@ -240,7 +240,7 @@ export function TaskInput({
           void submit();
         }}
         className={cn(
-          "relative rounded-lg border border-border-strong p-2 focus-within:border-primary max-md:rounded-3xl max-md:border max-md:border-border max-md:bg-surface max-md:p-4 max-md:shadow-popover",
+          "relative rounded-lg border border-border-strong p-2 focus-within:border-primary max-md:rounded-3xl max-md:border-0 max-md:bg-surface max-md:p-4",
           docked && DOCKED,
         )}
       >
