@@ -230,9 +230,16 @@ export function RecurringTasksSection({
               renderRows(shown, renderTask)
             )
           ) : shown.length === 0 ? (
-            <p className="py-1.5 text-secondary text-text-secondary">
-              {items.length === 0 ? "None yet. Save tasks you do now and then, like “Deep clean the fridge”." : "None in this group yet"}
-            </p>
+            <div className="py-3">
+              <p className="text-body font-medium text-text">
+                {items.length === 0 ? "This list is empty" : "No tasks in this list yet"}
+              </p>
+              <p className="mt-1 text-secondary text-text-secondary">
+                {items.length === 0
+                  ? "Add the tasks you repeat here, like “Deep clean the fridge”. Use the bar below."
+                  : "Add another task below to keep this list going."}
+              </p>
+            </div>
           ) : (
             renderRows(shown, renderTask)
           )}
