@@ -49,6 +49,8 @@ export type ListTask = {
   user_id: string;
   title: string;
   category_id: string | null;
+  /** Position in a checklist group. Missing until migration 0022. */
+  sort_order?: number | null;
   created_at: string;
 };
 

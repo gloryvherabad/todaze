@@ -1,6 +1,9 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
+import { closestCenter, DndContext, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { arrayMove, SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { SortableRow } from "@/components/tasks/TaskList";
 import { CalendarDays, CalendarPlus, History, ListChecks, Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { RescheduleDialog } from "@/components/tasks/RescheduleDialog";
@@ -36,7 +39,10 @@ function agoLabel(date: ISODate, today: ISODate) {
 export function useRecurringTasks() {
   const { rows, loading, setupNeeded } = useRows("list_tasks");
   const { rows: tasks } = useRows("tasks");
-  const items = useMemo(() => [...rows].sort((a, b) => a.title.localeCompare(b.title)), [rows]);
+  const items = useMemo(
+    () => [...rows].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.title.localeCompare(b.title)),
+    [rows],
+  );
   const lastDone = useMemo(() => {
     const latest: Record<string, ISODate> = {};
     for (const t of tasks) {
@@ -62,6 +68,7 @@ export function RecurringTasksSection({
   defaultCategoryId,
   renderRows,
   onAddList,
+  onReorder,
 }: {
   /** All recurring tasks. */
   items: ListTask[];
@@ -76,6 +83,8 @@ export function RecurringTasksSection({
   renderRows: (xs: ListTask[], row: (t: ListTask) => ReactNode) => ReactNode;
   /** Set on the Checklists list: the bar adds a list instead of a checklist. */
   onAddList?: (name: string, color: CategoryColor) => Promise<string | null>;
+  /** Set on a group's page: rows get a drag handle, and the new order is saved. */
+  onReorder?: (xs: ListTask[]) => Promise<void>;
 }) {
   const { db, categories, today } = useApp();
   const { rows: taskRows } = useRows("tasks");
@@ -187,9 +196,32 @@ export function RecurringTasksSection({
   };
 
   /** One checklist row: the round checkbox on the left; tap the name for its drawer. */
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
+  );
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id || !onReorder) return;
+    const from = shown.findIndex((t) => t.id === active.id);
+    const to = shown.findIndex((t) => t.id === over.id);
+    if (from < 0 || to < 0) return;
+    void onReorder(arrayMove(shown, from, to));
+  };
+  /** The rows, draggable on a group's page. */
+  const rowList = () =>
+    onReorder ? (
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <SortableContext items={shown.map((t) => t.id)} strategy={verticalListSortingStrategy}>
+          {renderRows(shown, renderTask)}
+        </SortableContext>
+      </DndContext>
+    ) : (
+      renderRows(shown, renderTask)
+    );
+
   const renderTask = (t: ListTask) => {
-    return (
-      <li key={t.id} className="group/task flex min-h-touch items-center gap-3">
+    const row = (
+      <div className="group/task flex min-h-touch items-center gap-3">
         <TaskCheck
           label={t.title}
           checked={doneTodayIds.has(t.id)}
@@ -210,8 +242,9 @@ export function RecurringTasksSection({
             Last done {agoLabel(lastDone[t.id], today)}
           </span>
         )}
-      </li>
+      </div>
     );
+    return <li key={t.id}>{onReorder ? <SortableRow id={t.id} disabled={false}>{row}</SortableRow> : row}</li>;
   };
 
   return (
@@ -227,7 +260,7 @@ export function RecurringTasksSection({
             categories.length === 0 && shown.length === 0 ? (
               <p className="py-1.5 text-secondary text-text-secondary">No lists yet. Add one below.</p>
             ) : (
-              renderRows(shown, renderTask)
+              rowList()
             )
           ) : shown.length === 0 ? (
             <div className="py-3">
@@ -241,7 +274,7 @@ export function RecurringTasksSection({
               </p>
             </div>
           ) : (
-            renderRows(shown, renderTask)
+            rowList()
           )}
           {onAddList ? (
             <AddListBar usedColors={categories.map((c) => c.color)} onCreate={onAddList} />

@@ -198,7 +198,7 @@ export function TodayView() {
       <PeriodBar
         title={
           view === "month" ? (
-            relativeMonth ?? formatDate(date, { month: "long", year: "numeric" })
+            relativeMonth ?? "Monthly View"
           ) : (
             relativeWeek ?? "Weekly View"
           )

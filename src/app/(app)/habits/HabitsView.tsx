@@ -75,6 +75,13 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
     return null;
   };
 
+  /** Saves a checklist group's new order: items become 0, 1000, 2000, ... (only the changed ones are written). */
+  const saveListOrder = async (xs: ListTask[]) => {
+    await Promise.all(
+      xs.map((t, i) => ((t.sort_order ?? 0) === i * 1000 ? null : db.update("list_tasks", t.id, { sort_order: i * 1000 }))),
+    );
+  };
+
   const deleteCategory = async () => {
     if (!deletingCategory) return;
     const gone = deletingCategory;
@@ -388,6 +395,7 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
               setEditing={setEditingTask}
               defaultCategoryId={pageGroup?.id ?? null}
               onAddList={groupId ? undefined : saveNewList}
+              onReorder={groupId ? saveListOrder : undefined}
               renderRows={(xs, row) => renderRows(taskTabs, xs, row)}
             />
           </>

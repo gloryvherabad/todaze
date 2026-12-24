@@ -45,7 +45,7 @@ import { TaskSheet } from "./TaskSheet";
  * One draggable row. Dragging starts after a long press on touch screens,
  * or after a small mouse movement, so taps and clicks still work as usual.
  */
-function SortableRow({
+export function SortableRow({
   id,
   disabled,
   children,
