@@ -22,5 +22,7 @@ export async function GET(request: Request) {
     }
   }
 
+  // A reset link that failed or was already used: ask for a new one.
+  if (next.startsWith("/reset-password")) return NextResponse.redirect(`${origin}/forgot-password?error=link`);
   return NextResponse.redirect(`${origin}/login?error=signin`);
 }

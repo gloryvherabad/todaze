@@ -1,28 +1,37 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { AuthCard, AuthDivider, AuthError } from "@/components/auth/AuthCard";
 import { isSafePath } from "@/lib/safe-path";
 import { LoginButton } from "./LoginButton";
+import { LoginForm } from "./LoginForm";
 import { NativeAuthListener } from "./NativeAuthListener";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: "Log in" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
   const { error, next } = await searchParams;
+  const safeNext = next && isSafePath(next) ? next : undefined;
+  const signupHref = safeNext ? `/signup?next=${encodeURIComponent(safeNext)}` : "/signup";
 
   return (
-    <main className="flex min-h-dvh items-center justify-center px-4">
+    <>
       <NativeAuthListener />
-      <div className="w-full max-w-sm text-center">
-        <h1 className="text-title">todaze</h1>
-        <p className="text-body text-text-secondary">A calm place for today&apos;s tasks.</p>
-        <div className="mt-8">
-          <LoginButton next={next && isSafePath(next) ? next : undefined} />
+      <AuthCard
+        title="Log in to todaze"
+        subtitle={
+          <>
+            Don&apos;t have an account?{" "}
+            <Link href={signupHref} className="text-text underline underline-offset-2">Sign up</Link>
+          </>
+        }
+      >
+        <LoginForm next={safeNext} />
+        <AuthDivider />
+        <LoginButton next={safeNext} variant="secondary" />
+        <div className="mt-4">
+          <AuthError message={error ? "We couldn't sign you in. Please try again." : null} />
         </div>
-        {error && (
-          <p role="alert" className="mt-4 text-secondary text-error">
-            We couldn&apos;t sign you in. Please try again.
-          </p>
-        )}
-      </div>
-    </main>
+      </AuthCard>
+    </>
   );
 }
