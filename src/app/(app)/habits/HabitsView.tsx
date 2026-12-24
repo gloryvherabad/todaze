@@ -198,7 +198,10 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
     if (!isHabits) {
       const listRows = [
         ...(xs.some(isUncat) ? [{ id: UNCAT, name: "Ungrouped", items: xs.filter(isUncat) }] : []),
-        ...categories.map((c) => ({ id: c.id, name: c.name, items: xs.filter((x) => x.category_id === c.id) })),
+        // Habit-only groups stay on the Habits page. Empty groups (new lists) show here.
+        ...categories
+          .filter((c) => xs.some((x) => x.category_id === c.id) || !habits.some((h) => h.category_id === c.id))
+          .map((c) => ({ id: c.id, name: c.name, items: xs.filter((x) => x.category_id === c.id) })),
       ];
       return (
         <ul className="border-t border-border">

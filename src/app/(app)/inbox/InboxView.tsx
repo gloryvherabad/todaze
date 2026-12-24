@@ -20,10 +20,10 @@ export function InboxView() {
         <>
           {tasks.length === 0 && (
             <p className="mb-2 text-secondary text-text-secondary">
-              Capture tasks here when you don&apos;t know when you&apos;ll do them yet. Schedule them later from the ⋯ menu.
+              Capture tasks here when you don&apos;t know when you&apos;ll do them yet. Tap one to schedule it later.
             </p>
           )}
-          <TaskList addTo={null} tasks={tasks} actions={{ create, update, remove, reorder }} />
+          <TaskList addTo={null} tasks={tasks} actions={{ create, update, remove, reorder }} rowMenu={false} />
         </>
       )}
     </>
