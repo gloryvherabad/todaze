@@ -9,6 +9,7 @@ import { useGroupSections } from "@/components/categories/GroupOptions";
 import { IconButton } from "@/components/ui/IconButton";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { TaskCheck } from "@/components/ui/TaskCheck";
+import { CategoryBadge } from "@/components/ui/CategoryBadge";
 import { GroupDot, ListBullet } from "@/components/ui/MenuIcons";
 import { parseLeadingTime } from "@/lib/time";
 import type { Task } from "@/lib/types";
@@ -93,6 +94,8 @@ export function TaskSheet({
 
   const group = categories.find((c) => c.id === task.category_id) ?? null;
   const list = projects.find((p) => p.id === task.project_id) ?? null;
+  // A task added from a checklist takes its group from the checklist, so the group is shown but can't be changed here.
+  const fromChecklist = task.list_task_id != null;
 
   const patch = (p: TaskPatch) => void actions.update(task, p);
 
@@ -185,26 +188,37 @@ export function TaskSheet({
             />
           </div>
 
-          <div className="mt-3">
-            <Menu
-              items={groupItems}
-              align="start"
-              panelClassName="w-64 max-h-[55dvh] overflow-y-auto"
-              trigger={(p) => (
-                <button
-                  {...p}
-                  type="button"
-                  className="inline-flex h-11 w-full items-center gap-2 rounded-full bg-hover px-4 text-body hover:bg-border"
-                >
-                  {group && <GroupDot color={group.color} />}
-                  {list && <ListBullet />}
-                  <span className={group || list ? "text-text" : "text-text-secondary"}>
-                    {[group?.name, list?.name].filter(Boolean).join(" · ") || "Add group"}
-                  </span>
-                </button>
+          {fromChecklist ? (
+            <div className="mt-3 flex h-11 items-center justify-between gap-3 rounded-full bg-hover px-4">
+              <span className="text-body text-text-secondary">Group</span>
+              {group ? (
+                <CategoryBadge name={group.name} color={group.color} className="max-w-[60%] shrink-0" />
+              ) : (
+                <span className="text-body text-text-secondary">No group</span>
               )}
-            />
-          </div>
+            </div>
+          ) : (
+            <div className="mt-3">
+              <Menu
+                items={groupItems}
+                align="start"
+                panelClassName="w-64 max-h-[55dvh] overflow-y-auto"
+                trigger={(p) => (
+                  <button
+                    {...p}
+                    type="button"
+                    className="inline-flex h-11 w-full items-center gap-2 rounded-full bg-hover px-4 text-body hover:bg-border"
+                  >
+                    {group && <GroupDot color={group.color} />}
+                    {list && <ListBullet />}
+                    <span className={group || list ? "text-text" : "text-text-secondary"}>
+                      {[group?.name, list?.name].filter(Boolean).join(" · ") || "Add group"}
+                    </span>
+                  </button>
+                )}
+              />
+            </div>
+          )}
         </div>
 
         <div className="rounded-lg bg-surface px-4">
