@@ -12,9 +12,11 @@ import { IconButton } from "@/components/ui/IconButton";
 import { useApp } from "@/lib/app-context";
 import { cn } from "@/lib/cn";
 import { addMonths, formatDate, startOfMonth, type ISODate } from "@/lib/dates";
+import type { Category, Habit } from "@/lib/types";
 
 type By = "habit" | "category";
 type Span = "month" | "year";
+type GroupCard = { key: string; name: string; category: Category | undefined; habits: Habit[]; habit: Habit | null };
 const BY_KEY = "todaze.habits.overviewBy";
 
 /**
@@ -56,6 +58,10 @@ export function HabitOverviewView() {
     },
   ].filter((g) => g.habits.length > 0);
   const ordered = groups.flatMap((g) => g.habits);
+  // Group view: each group is one card, but ungrouped habits keep their own card.
+  const groupCards: GroupCard[] = groups.flatMap((g): GroupCard[] =>
+    g.category ? [{ key: g.id, name: g.name, category: g.category, habits: g.habits, habit: null }] : g.habits.map((h) => ({ key: h.id, name: h.title, category: undefined, habits: [h], habit: h })),
+  );
 
   return (
     <>
@@ -134,17 +140,25 @@ export function HabitOverviewView() {
             )
           ) : span === "year" ? (
             <div className="flex flex-col gap-3">
-              {groups.map((g) => (
-                <section key={g.id} aria-label={g.name} className="scroll-mt-6 min-w-0">
-                  <GroupYearCard name={g.name} category={g.category} habits={g.habits} year={year} />
+              {groupCards.map((c) => (
+                <section key={c.key} aria-label={c.name} className="scroll-mt-6 min-w-0">
+                  {c.habit ? (
+                    <HabitYearCard habit={c.habit} year={year} />
+                  ) : (
+                    <GroupYearCard name={c.name} category={c.category} habits={c.habits} year={year} />
+                  )}
                 </section>
               ))}
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {groups.map((g) => (
-                <section key={g.id} aria-label={g.name} className="scroll-mt-6 min-w-0">
-                  <GroupMonthCard name={g.name} category={g.category} habits={g.habits} month={month} />
+              {groupCards.map((c) => (
+                <section key={c.key} aria-label={c.name} className="scroll-mt-6 min-w-0">
+                  {c.habit ? (
+                    <HabitMonthCard habit={c.habit} month={month} />
+                  ) : (
+                    <GroupMonthCard name={c.name} category={c.category} habits={c.habits} month={month} />
+                  )}
                 </section>
               ))}
             </div>
