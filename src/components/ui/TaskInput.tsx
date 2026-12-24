@@ -262,7 +262,7 @@ export function TaskInput({
           aria-label="New task"
           value={value}
           maxLength={500}
-          placeholder={placeholder ?? "Add task or type / to search and add"}
+          placeholder={placeholder ?? "Add a task or type / to find one"}
           onChange={(e) => {
             // Typing "/work " picks the Work category and keeps only the task name.
             const prefixed = splitCategoryPrefix(e.target.value);
