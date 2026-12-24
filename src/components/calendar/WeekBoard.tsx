@@ -127,7 +127,7 @@ export function WeekBoard({
                           className={cn(
                             "relative tap min-w-0 flex-1 text-left text-secondary break-words max-lg:py-1.5",
                             t.is_completed
-                              ? cn(c ? "opacity-60" : "text-text-disabled", d >= today && "line-through")
+                              ? cn(c ? "opacity-60" : "text-text-disabled")
                               : !c && "text-text",
                           )}
                         >

@@ -6,7 +6,7 @@ import { AddTaskPill } from "@/components/ui/AddTaskPill";
 import { GoogleMark } from "@/components/ui/GoogleMark";
 import { useApp } from "@/lib/app-context";
 import { cn } from "@/lib/cn";
-import { solidPaint } from "@/lib/categories";
+import { tonePaint } from "@/lib/categories";
 import { addDays, dayOfWeek, formatDate, type ISODate } from "@/lib/dates";
 import { barsFit, barsToShow } from "@/lib/month";
 import { formatTimeOfDay } from "@/lib/time";
@@ -211,17 +211,16 @@ function DayCell({
   );
 }
 
-/** One task: a solid bar in its group's color, or outlined when it has no group. */
+/** One task: a tinted card in its group's color, like the week view. No group: a plain card. */
 function Bar({ task, category }: { task: Task; category: Category | undefined }) {
-  const paint = category ? solidPaint(category.color) : null;
   return (
     <span
       className={cn(
-        "flex h-[15px] shrink-0 items-center gap-0.5 overflow-hidden rounded-[3px] px-1 text-[11px] leading-none font-medium whitespace-nowrap text-text sm:h-5 sm:text-label",
-        paint ? paint.className : "border border-border-strong bg-bg",
-        task.is_completed && "opacity-50",
+        "flex h-[15px] shrink-0 items-center gap-0.5 overflow-hidden rounded-md px-1.5 text-[11px] leading-none font-medium whitespace-nowrap sm:h-5 sm:text-label",
+        category ? "tone-chip text-black" : "bg-surface text-text",
+        task.is_completed && "opacity-60",
       )}
-      style={paint?.style}
+      style={category ? tonePaint(category.color) : undefined}
     >
       {task.is_completed ? (
         <Check className="size-2.5 shrink-0" strokeWidth={3} aria-hidden />
