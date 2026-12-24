@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type FocusEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { CalendarDays, Tag, Trash2, X } from "lucide-react";
+import { CalendarDays, Trash2, X } from "lucide-react";
 import { useApp } from "@/lib/app-context";
 import { useRows } from "@/lib/use-rows";
 import { useGroupSections } from "@/components/categories/GroupOptions";
@@ -15,8 +15,6 @@ import type { Task } from "@/lib/types";
 import type { TaskActions, TaskPatch } from "@/lib/use-tasks";
 
 /** A value you can tap on: group, list, date or time. */
-const valueClass = "relative inline-flex min-h-9 items-center gap-2 rounded-md px-1 text-body hover:bg-hover";
-
 /** Row actions that already have a row in the sheet (the group row), so they aren't listed again. */
 const ROW_ACTIONS = new Set(["Change group", "Change goal"]);
 
@@ -53,17 +51,6 @@ export function ActionRow({
 }
 
 /** One line of the sheet: an icon, then its values. */
-function Row({ icon, children }: { icon: ReactNode; children: ReactNode }) {
-  return (
-    <div className="flex min-h-touch items-center gap-3 border-t border-border">
-      <span aria-hidden className="inline-flex size-5 shrink-0 items-center justify-center text-text-secondary">
-        {icon}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 py-1">{children}</div>
-    </div>
-  );
-}
-
 /**
  * The sheet that opens when a task is tapped on a phone. It edits the task's own
  * fields (title, group, list, date) and lists the row's actions, also under "...".
@@ -177,9 +164,9 @@ export function TaskSheet({
           <IconButton label="Close" size="sm" icon={<X className="size-5" />} onClick={onClose} />
         </div>
 
-        {/* Looks like the chat-style add bar: a large rounded card, title in regular weight. */}
-        <div className="rounded-3xl border border-border bg-surface px-4 pb-1 shadow-popover">
-          <div className="flex min-h-touch items-center gap-3">
+        {/* Looks like the add task bar: the same rounded card, field and group pill. */}
+        <div className="rounded-3xl border border-border bg-surface p-4 shadow-popover">
+          <div className="flex items-center gap-3">
             <TaskCheck
               checked={task.is_completed}
               onChange={(is_completed) => patch({ is_completed })}
@@ -194,17 +181,21 @@ export function TaskSheet({
               onKeyDown={(e) => {
                 if (e.key === "Enter") e.currentTarget.blur();
               }}
-              className="min-w-0 flex-1 bg-transparent text-subheading font-normal text-text outline-none"
+              className="h-9 min-w-0 flex-1 bg-transparent px-1 text-body text-text outline-none placeholder:text-text-disabled"
             />
           </div>
 
-          <Row icon={<Tag className="size-5" />}>
+          <div className="mt-3">
             <Menu
               items={groupItems}
               align="start"
               panelClassName="w-64 max-h-[55dvh] overflow-y-auto"
               trigger={(p) => (
-                <button {...p} type="button" className={valueClass}>
+                <button
+                  {...p}
+                  type="button"
+                  className="inline-flex h-11 w-full items-center gap-2 rounded-full bg-hover px-4 text-body hover:bg-border"
+                >
                   {group && <GroupDot color={group.color} />}
                   {list && <ListBullet />}
                   <span className={group || list ? "text-text" : "text-text-secondary"}>
@@ -213,9 +204,7 @@ export function TaskSheet({
                 </button>
               )}
             />
-          </Row>
-
-
+          </div>
         </div>
 
         <div className="rounded-lg bg-surface px-4">
