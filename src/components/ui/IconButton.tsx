@@ -28,6 +28,8 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
           "disabled:cursor-not-allowed disabled:opacity-50",
           // Visual size stays compact; the hit area is at least 44px on touch screens.
           size === "sm" ? "size-7" : "size-9",
+          // Close icons never show a focus ring, on any sheet or dialog.
+          label === "Close" && "outline-none focus-visible:outline-none",
           "relative after:absolute after:-inset-2 after:content-[''] pointer-fine:after:hidden",
           className,
         )}

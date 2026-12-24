@@ -62,7 +62,7 @@ export function ItemSheet({
         <div aria-hidden className="mx-auto h-1 w-10 rounded-full bg-border-strong" />
 
         <div className="flex items-center justify-between">
-          <IconButton label="Close" size="sm" icon={<X className="size-5" />} onClick={onClose} className="outline-none focus-visible:outline-none" />
+          <IconButton label="Close" size="sm" icon={<X className="size-5" />} onClick={onClose} />
         </div>
 
         <div className="rounded-lg bg-surface px-4 py-3">

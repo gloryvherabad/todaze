@@ -68,7 +68,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               type="button"
               aria-label="Dismiss"
               onClick={() => dismiss(t.id)}
-              className="relative tap inline-flex size-6 items-center justify-center rounded-sm opacity-70 hover:opacity-100"
+              className="relative tap inline-flex size-6 items-center justify-center rounded-sm opacity-70 outline-none hover:opacity-100 focus-visible:outline-none"
             >
               <X className="size-4" aria-hidden />
             </button>

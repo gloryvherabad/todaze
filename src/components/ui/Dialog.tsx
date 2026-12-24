@@ -72,7 +72,6 @@ export function Dialog({
             size="sm"
             icon={<X className="size-4" />}
             onClick={onClose}
-            className="outline-none focus-visible:outline-none"
           />
         </div>
         {description && <p className="mt-1 text-secondary text-text-secondary">{description}</p>}

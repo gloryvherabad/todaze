@@ -285,7 +285,7 @@ export function TaskInput({
             type="button"
             onClick={close}
             aria-label="Cancel"
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-hover text-text-secondary hover:text-text md:hidden"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-hover text-text-secondary outline-none hover:text-text focus-visible:outline-none md:hidden"
           >
             <X className="size-5" aria-hidden />
           </button>
