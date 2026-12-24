@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ListChecks, Plus } from "lucide-react";
+import { Check, Trophy, Plus } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
 import { cn } from "@/lib/cn";
 import type { Project } from "@/lib/types";
@@ -38,7 +38,7 @@ export function MoveToListDialog({
                 onClick={() => onSave(l.id)}
                 className={cn(row, selected && "font-medium")}
               >
-                <ListChecks className={cn("size-4 shrink-0", l.id ? "text-text-secondary" : "invisible")} aria-hidden />
+                <Trophy className={cn("size-4 shrink-0", l.id ? "text-text-secondary" : "invisible")} aria-hidden />
                 <span className="flex-1 truncate">{l.name}</span>
                 {selected && <Check className="size-4" aria-hidden />}
               </button>

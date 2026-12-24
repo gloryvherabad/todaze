@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarCheck, Inbox, ExternalLink, GripVertical, Info, ListChecks, Tag } from "lucide-react";
+import { CalendarCheck, Inbox, ExternalLink, GripVertical, Info, Trophy, Tag } from "lucide-react";
 import {
   closestCenter,
   DndContext,
@@ -288,7 +288,7 @@ export function TaskList({
       },
       {
         label: t.project_id ? "Change goal" : "Add to a goal",
-        icon: <ListChecks className="size-4" />,
+        icon: <Trophy className="size-4" />,
         onSelect: () => setMoving(t),
       },
     ];

@@ -3,7 +3,7 @@
 import { GroupOptions, NOT_USED_YET, useGroupSections, type GroupPlace } from "@/components/categories/GroupOptions";
 import { useEffect, useId, useRef, useState } from "react";
 import { useApp } from "@/lib/app-context";
-import { ArrowUp, CalendarDays, ListChecks, Plus, Tag, X } from "lucide-react";
+import { ArrowUp, CalendarDays, Trophy, Plus, Tag, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { formatDate, isValidISODate, type ISODate } from "@/lib/dates";
 import { dotPaint } from "@/lib/categories";
@@ -303,7 +303,7 @@ export function TaskInput({
                 {lists ? "Group or goal" : "Group"}
               </label>
               {list ? (
-                <ListChecks aria-hidden className="pointer-events-none absolute left-1.5 size-3.5 text-text-secondary" />
+                <Trophy aria-hidden className="pointer-events-none absolute left-1.5 size-3.5 text-text-secondary" />
               ) : (
                 <span
                   aria-hidden
@@ -361,7 +361,7 @@ export function TaskInput({
                   className="inline-flex h-9 max-w-52 min-w-0 items-center gap-1.5 rounded-full border border-border bg-bg px-3 text-secondary text-text-secondary hover:border-border-strong focus:border-primary focus:outline-none max-md:h-11 max-md:w-full max-md:max-w-none max-md:bg-hover max-md:border-0 max-md:px-4"
                 >
                   {list ? (
-                    <ListChecks aria-hidden className="size-4 shrink-0" />
+                    <Trophy aria-hidden className="size-4 shrink-0" />
                   ) : selected ? (
                     <GroupDot color={selected.color} />
                   ) : (

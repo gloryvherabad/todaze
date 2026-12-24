@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Ellipsis, ImageOff, ListChecks, Pencil, Plus } from "lucide-react";
+import { Ellipsis, ImageOff, Trophy, Pencil, Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { TaskListSkeleton } from "@/components/tasks/TaskListSkeleton";
 import { Button } from "@/components/ui/Button";
@@ -91,7 +91,7 @@ export function ProjectsView() {
         </p>
       ) : projects.length === 0 ? (
         <EmptyState
-          icon={<ListChecks className="size-8" />}
+          icon={<Trophy className="size-8" />}
           title="No goals yet"
           description="Create a goal, then add its tasks. Each task records when you created it and when you completed it."
           action={
@@ -177,7 +177,7 @@ export function ProjectsView() {
 
 function Cover({ url }: { url: string | null | undefined }) {
   const src = useImageUrl(url);
-  if (!src) return <ListChecks className="size-6" aria-hidden />;
+  if (!src) return <Trophy className="size-6" aria-hidden />;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt="" className="size-full object-cover" />;
 }
