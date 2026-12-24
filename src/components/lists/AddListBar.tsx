@@ -93,10 +93,7 @@ export function AddListBar({
           value={color}
           label="Color"
           className="mt-3"
-          onChange={(c) => {
-            setColor(c);
-            setPicking(false);
-          }}
+          onChange={setColor}
         />
       )}
 
