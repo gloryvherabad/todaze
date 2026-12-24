@@ -4,6 +4,8 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { IconButton } from "@/components/ui/IconButton";
 import { ActionRow } from "@/components/tasks/TaskSheet";
 import { X } from "lucide-react";
+import { CategoryBadge } from "@/components/ui/CategoryBadge";
+import type { Category } from "@/lib/types";
 
 export type SheetItem = { label: string; icon: ReactNode; destructive?: boolean; onSelect: () => void };
 
@@ -14,14 +16,15 @@ export type SheetItem = { label: string; icon: ReactNode; destructive?: boolean;
 export function ItemSheet({
   title,
   icon,
-  groupName,
+  group,
   label,
   items,
   onClose,
 }: {
   title: string;
   icon?: string | null;
-  groupName: string | null;
+  /** The habit or task's group, shown as a pill on the right of the title. */
+  group: Category | null;
   /** What the drawer is for, read by screen readers, e.g. "Habit options". */
   label: string;
   items: SheetItem[];
@@ -69,8 +72,8 @@ export function ItemSheet({
           <div className="flex min-h-touch items-center gap-3">
             {icon && <span aria-hidden className="text-xl">{icon}</span>}
             <h2 className="min-w-0 flex-1 break-words text-subheading font-semibold text-text">{title}</h2>
+            {group && <CategoryBadge name={group.name} color={group.color} className="shrink-0" />}
           </div>
-          {groupName && <p className="pb-2 text-secondary text-text-secondary">{groupName}</p>}
         </div>
 
         <div className="rounded-lg bg-surface px-4">

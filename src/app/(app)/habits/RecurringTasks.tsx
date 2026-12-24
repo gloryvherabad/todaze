@@ -263,7 +263,7 @@ export function RecurringTasksSection({
       {sheetTask && (
         <ItemSheet
           title={sheetTask.title}
-          groupName={categories.find((c) => c.id === sheetTask.category_id)?.name ?? null}
+          group={categories.find((c) => c.id === sheetTask.category_id) ?? null}
           label="Checklist options"
           onClose={() => setSheetTask(null)}
           items={

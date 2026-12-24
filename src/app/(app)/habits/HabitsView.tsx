@@ -523,7 +523,7 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
           title={sheetHabit.title}
           icon={sheetHabit.icon}
           label="Habit options"
-          groupName={categories.find((c) => c.id === sheetHabit.category_id)?.name ?? null}
+          group={categories.find((c) => c.id === sheetHabit.category_id) ?? null}
           onClose={() => setSheetHabit(null)}
           items={
             [
