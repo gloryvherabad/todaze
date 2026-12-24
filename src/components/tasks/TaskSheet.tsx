@@ -189,18 +189,11 @@ export function TaskSheet({
               }}
               className="h-9 min-w-0 flex-1 bg-transparent px-1 text-body text-text outline-none placeholder:text-text-disabled"
             />
+            {/* A checklist task's group is fixed, so its colored pill sits on the title row. */}
+            {fromChecklist && group && <CategoryBadge name={group.name} color={group.color} className="max-w-[40%] shrink-0" />}
           </div>
 
-          {fromChecklist ? (
-            <div className="mt-3 flex h-11 items-center justify-between gap-3 rounded-full bg-hover px-4">
-              <span className="text-body text-text-secondary">Group</span>
-              {group ? (
-                <CategoryBadge name={group.name} color={group.color} className="max-w-[60%] shrink-0" />
-              ) : (
-                <span className="text-body text-text-secondary">No group</span>
-              )}
-            </div>
-          ) : (
+          {fromChecklist ? null : (
             <div className="mt-3">
               <Menu
                 items={groupItems}
