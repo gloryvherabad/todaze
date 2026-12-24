@@ -107,7 +107,7 @@ export function WeekBoard({
                     return (
                       <li
                         key={t.id}
-                        className={cn("flex items-start gap-1.5 rounded-md p-1.5", c ? "tone-chip" : "bg-surface")}
+                        className={cn("flex items-start gap-1.5 p-2", c ? "tone-chip rounded-2xl" : "rounded-md bg-surface p-1.5")}
                         style={c ? tonePaint(c.color) : undefined}
                       >
                         {/* Taller rows where the days are stacked, so tasks are easy to tap. */}

@@ -37,8 +37,8 @@ export function TaskCheck({
         "after:absolute after:top-1/2 after:left-1/2 after:size-touch after:-translate-1/2 after:content-['']", // 44px hit area
         tinted
           ? checked
-            ? "border-white bg-white text-[var(--tone)]"
-            : "border-white bg-white text-transparent pointer-fine:hover:text-[var(--tone)]"
+            ? "border-white bg-white text-[var(--ink)]"
+            : "border-white bg-white text-transparent pointer-fine:hover:text-[var(--ink)]"
           : checked
             ? "border-primary bg-primary text-on-primary"
             : "border-text-secondary text-transparent pointer-fine:hover:text-text-secondary",
