@@ -18,7 +18,7 @@ type Props = {
 };
 
 /** Days of a month, with empty slots before the 1st so weekdays line up in columns. */
-function cells(month: ISODate, weekStartsOn: 0 | 1): Array<ISODate | null> {
+export function cells(month: ISODate, weekStartsOn: 0 | 1): Array<ISODate | null> {
   const lead = (dayOfWeek(month) - weekStartsOn + 7) % 7;
   const last = endOfMonth(month);
   const out: Array<ISODate | null> = Array.from({ length: lead }, () => null);

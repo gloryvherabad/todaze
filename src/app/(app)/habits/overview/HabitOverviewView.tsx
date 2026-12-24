@@ -3,12 +3,16 @@
 import { readLocal } from "@/lib/local-store";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronLeft } from "lucide-react";
-import { CategoryOverview, HabitOverview } from "@/components/habits/HabitOverview";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { CategoryOverview } from "@/components/habits/HabitOverview";
 import { ChecklistOverview } from "@/components/habits/ChecklistOverview";
+import { HabitMonthCard, HabitYearCard } from "@/components/habits/HabitMonthCard";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { IconButton } from "@/components/ui/IconButton";
+import { cn } from "@/lib/cn";
 import { useApp } from "@/lib/app-context";
+import { addMonths, formatDate, startOfMonth, type ISODate } from "@/lib/dates";
 
 type By = "habit" | "category";
 const BY_KEY = "todaze.habits.overviewBy";
@@ -18,9 +22,15 @@ const BY_KEY = "todaze.habits.overviewBy";
  * page; or one heatmap per category with its habits combined.
  */
 export function HabitOverviewView() {
-  const { categories, habits } = useApp();
+  const { categories, habits, today } = useApp();
   // Category view by default.
   const [by, setBy] = useState<By>("category");
+  // The month the habit cards show; one for all of them.
+  const [month, setMonth] = useState<ISODate>(startOfMonth(today));
+  // Habit cards: one month of tiles, or the whole year.
+  const [span, setSpan] = useState<"month" | "year">("month");
+  const year = month.slice(0, 4);
+  const step = (dir: 1 | -1) => setMonth(addMonths(month, span === "year" ? dir * 12 : dir));
 
   // Remember the choice on this device. A link to one habit (#habit-…) always shows habits.
   useEffect(() => {
@@ -78,16 +88,50 @@ export function HabitOverviewView() {
       {ordered.length === 0 ? (
         <EmptyState title="No habits yet" description="Add a habit on the Habits page to see its history here." />
       ) : by === "habit" ? (
-        ordered.map((h) => (
-          <section
-            key={h.id}
-            id={`habit-${h.id}`}
-            aria-label={h.title}
-            className="scroll-mt-6 border-b border-border py-6 first:pt-0 last:border-b-0"
-          >
-            <HabitOverview habit={h} heading={<h2 className="min-w-0 text-subheading break-words">{h.title}</h2>} />
-          </section>
-        ))
+        <>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div role="group" aria-label="Span" className="flex rounded-md border border-border p-0.5">
+              {(["month", "year"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={span === v}
+                  onClick={() => setSpan(v)}
+                  className={cn(
+                    "relative tap h-8 rounded-sm px-3 text-secondary font-medium",
+                    span === v ? "bg-primary text-on-primary" : "text-text-secondary hover:bg-hover hover:text-text",
+                  )}
+                >
+                  {v === "year" ? "Year" : "Month"}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-1">
+              <IconButton label={span === "year" ? "Previous year" : "Previous month"} icon={<ChevronLeft className="size-4" />} onClick={() => step(-1)} />
+              <span className="min-w-36 text-center text-subheading tabular-nums" aria-live="polite">
+                {span === "year" ? year : formatDate(month, { month: "long", year: "numeric" })}
+              </span>
+              <IconButton label={span === "year" ? "Next year" : "Next month"} icon={<ChevronRight className="size-4" />} onClick={() => step(1)} />
+            </div>
+          </div>
+          {span === "year" ? (
+            <div className="flex flex-col gap-3">
+              {ordered.map((h) => (
+                <section key={h.id} id={`habit-${h.id}`} aria-label={h.title} className="scroll-mt-6 min-w-0">
+                  <HabitYearCard habit={h} year={year} />
+                </section>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {ordered.map((h) => (
+                <section key={h.id} id={`habit-${h.id}`} aria-label={h.title} className="scroll-mt-6 min-w-0">
+                  <HabitMonthCard habit={h} month={month} />
+                </section>
+              ))}
+            </div>
+          )}
+        </>
       ) : (
         groups.map((g) => (
           <section key={g.id} aria-label={g.name} className="border-b border-border py-6 first:pt-0 last:border-b-0">
