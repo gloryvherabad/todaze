@@ -157,7 +157,7 @@ export function HabitOverviewView() {
                   {c.habit ? (
                     <HabitMonthCard habit={c.habit} month={month} />
                   ) : (
-                    <GroupMonthCard name={c.name} category={c.category} habits={c.habits} month={month} />
+                    <GroupMonthCard name={c.name} category={c.category} habits={c.habits} month={month} href={`/habits/group/${c.key}`} />
                   )}
                 </section>
               ))}
