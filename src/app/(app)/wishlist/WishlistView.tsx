@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useId, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { Gift, Plus, ShoppingBag } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
@@ -20,7 +21,11 @@ import {
 } from "@/lib/wishlist";
 import { STORAGE_ERROR, useRows } from "@/lib/use-rows";
 import { WishlistCard, WishlistCardSkeleton } from "./WishlistCard";
-import { WishlistFormDialog, type WishlistFormValues } from "./WishlistFormDialog";
+import type { WishlistFormValues } from "./WishlistFormDialog";
+import { useEverOpened } from "@/lib/use-ever-opened";
+
+// The form loads the first time it opens (it is large, and most visits never open it).
+const WishlistFormDialog = dynamic(() => import("./WishlistFormDialog").then((m) => m.WishlistFormDialog));
 
 type Confirm = { kind: "purchase" | "restore" | "delete"; item: WishlistItem } | null;
 
@@ -41,6 +46,7 @@ export function WishlistView() {
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [busy, setBusy] = useState(false);
   const sortId = useId();
+  const formMounted = useEverOpened(editing !== undefined);
 
   // `today` changes at midnight, so the day counts move on by themselves.
   const days = useCallback((i: WishlistItem) => daysOnWishlist(i, today, profile.timezone), [today, profile.timezone]);
@@ -263,12 +269,14 @@ export function WishlistView() {
         </>
       )}
 
-      <WishlistFormDialog
-        open={editing !== undefined}
-        item={editing ?? null}
-        onClose={() => setEditing(undefined)}
-        onSave={save}
-      />
+      {formMounted && (
+        <WishlistFormDialog
+          open={editing !== undefined}
+          item={editing ?? null}
+          onClose={() => setEditing(undefined)}
+          onSave={save}
+        />
+      )}
 
       <Dialog
         open={confirm !== null}
