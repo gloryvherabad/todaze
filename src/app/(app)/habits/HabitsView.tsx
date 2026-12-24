@@ -135,12 +135,13 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
     const groupsInUse = categories.filter((c) => countIn(c.id) > 0);
     const showUncatTab = uncat.length > 0 && groupsInUse.length > 0;
     const activeGroup = groupsInUse.find((c) => c.id === active) ?? null;
-    const onUncat = !activeGroup && active === UNCAT && showUncatTab;
+    // Ungrouped stays its own view even when it's empty, so a group page never falls back to the All list.
+    const onUncat = !activeGroup && active === UNCAT;
     return {
       activeGroup,
       onUncat,
       tab: activeGroup ? activeGroup.id : onUncat ? UNCAT : ALL,
-      shown: activeGroup ? xs.filter((x) => x.category_id === activeGroup.id) : onUncat ? uncat : xs,
+      shown: activeGroup ? xs.filter((x) => x.category_id === activeGroup.id) : onUncat ? uncat : active === ALL ? xs : [],
       tabs: [
         { id: ALL, name: "All", count: xs.length },
         ...groupsInUse.map((c) => ({ id: c.id, name: c.name, count: countIn(c.id), color: c.color })),
@@ -161,6 +162,8 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
   }, [habitTaskRows, today]);
   const habitTabs = groupTabs(habits, habitTab);
   const taskTabs = groupTabs(tasks, taskTab);
+  // The group a checklist page is for (null on the main list and on Ungrouped).
+  const pageGroup = groupId ? (categories.find((c) => c.id === groupId) ?? null) : null;
 
   /**
    * Rows of one kind. On the All tab they're laid out by group (ungrouped
@@ -367,7 +370,7 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
               setupNeeded={recurring.setupNeeded}
               editing={editingTask}
               setEditing={setEditingTask}
-              defaultCategoryId={taskTabs.activeGroup?.id ?? null}
+              defaultCategoryId={pageGroup?.id ?? null}
               renderRows={(xs, row) => renderRows(taskTabs, xs, row)}
             />
           </>
@@ -377,7 +380,7 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
     <div>
       <PageHeader
         title={
-          isHabits ? "Habits" : groupId ? (taskTabs.activeGroup?.name ?? (groupId === UNCAT ? "Ungrouped" : "Checklists")) : "Checklists"
+          isHabits ? "Habits" : groupId ? (pageGroup?.name ?? (groupId === UNCAT ? "Ungrouped" : "Checklists")) : "Checklists"
         }
         subtitle={
           groupId ? undefined : isHabits
@@ -395,8 +398,8 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
               <span className="max-sm:sr-only">View overview</span>
             </Link>
           </>
-          ) : groupId && taskTabs.activeGroup ? (
-            groupMenu(taskTabs.activeGroup)
+          ) : pageGroup ? (
+            groupMenu(pageGroup)
           ) : undefined
         }
       />
