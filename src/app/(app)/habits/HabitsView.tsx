@@ -40,7 +40,7 @@ import { RecurringTasksSection, useRecurringTasks } from "./RecurringTasks";
  */
 export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "recurring"; groupId?: string }) {
   const isHabits = kind === "habits";
-  const { db, categories, habits, today } = useApp();
+  const { db, categories, habits, today, profile } = useApp();
   const router = useRouter();
   const toast = useToast();
   const [editing, setEditing] = useState<Habit | null | undefined>(undefined); // undefined = closed, null = new
@@ -400,7 +400,11 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
           isHabits ? "Habits" : groupId ? (pageGroup?.name ?? (groupId === UNCAT ? "Ungrouped" : "Checklists")) : "Checklists"
         }
         subtitle={
-          groupId ? undefined : isHabits
+          groupId
+            ? pageGroup?.created_at
+              ? `Created ${new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: profile.timezone }).format(new Date(pageGroup.created_at))}`
+              : undefined
+            : isHabits
             ? "Things you do every day. Type / when adding a task to add one in a step."
             : "Things you do now and then. See when you last did each one."
         }
