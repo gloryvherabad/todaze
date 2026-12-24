@@ -20,6 +20,7 @@ export function ItemSheet({
   label,
   items,
   onClose,
+  onRename,
 }: {
   title: string;
   icon?: string | null;
@@ -29,6 +30,8 @@ export function ItemSheet({
   label: string;
   items: SheetItem[];
   onClose: () => void;
+  /** When set, the title can be edited in place and this saves the new name. */
+  onRename?: (title: string) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const pressedBackdrop = useRef(false);
@@ -71,7 +74,28 @@ export function ItemSheet({
         <div className="rounded-lg bg-surface px-4 py-3">
           <div className="flex min-h-touch items-center gap-3">
             {icon && <span aria-hidden className="text-xl">{icon}</span>}
-            <h2 className="min-w-0 flex-1 break-words text-subheading font-semibold text-text">{title}</h2>
+            {onRename ? (
+              <input
+                key={title}
+                defaultValue={title}
+                aria-label="Task name"
+                maxLength={500}
+                onBlur={(e) => {
+                  const next = e.currentTarget.value.trim();
+                  if (!next) {
+                    e.currentTarget.value = title;
+                    return;
+                  }
+                  if (next !== title) onRename(next);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.currentTarget.blur();
+                }}
+                className="min-w-0 flex-1 bg-transparent text-subheading font-semibold text-text outline-none"
+              />
+            ) : (
+              <h2 className="min-w-0 flex-1 break-words text-subheading font-semibold text-text">{title}</h2>
+            )}
             {group && <CategoryBadge name={group.name} color={group.color} className="shrink-0" />}
           </div>
         </div>

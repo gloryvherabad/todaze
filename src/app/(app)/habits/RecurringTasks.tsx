@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { closestCenter, DndContext, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { SortableRow } from "@/components/tasks/TaskList";
-import { CalendarDays, CalendarPlus, History, ListChecks, Pencil, Trash2 } from "lucide-react";
+import { CalendarDays, CalendarPlus, History, ListChecks, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { RescheduleDialog } from "@/components/tasks/RescheduleDialog";
 import { Button } from "@/components/ui/Button";
@@ -128,6 +128,23 @@ export function RecurringTasksSection({
     toast({ message: editing ? "Task updated" : `Added "${saved.title}"` });
     setEditing(undefined);
     return null;
+  };
+
+  /** Renames a checklist item from its drawer, and keeps the tasks added from it in step. */
+  const renameTask = async (t: ListTask, title: string) => {
+    const { row: saved, error } = await db.update<ListTask>("list_tasks", t.id, { title });
+    if (error) {
+      toast({
+        message: error === "duplicate" ? `You already have a checklist called "${title}".` : STORAGE_ERROR,
+        tone: "error",
+      });
+      return;
+    }
+    const linked = db
+      .rows<Task>("tasks")
+      .filter((x) => x.list_task_id === saved.id && !x.deleted_at && (!x.scheduled_date || x.scheduled_date >= today));
+    for (const x of linked) await db.update("tasks", x.id, { title: saved.title });
+    toast({ message: "Task updated" });
   };
 
   /** Quick add from the "Add checklist" row. Returns false when it couldn't be saved. */
@@ -299,13 +316,13 @@ export function RecurringTasksSection({
           group={categories.find((c) => c.id === sheetTask.category_id) ?? null}
           label="Checklist options"
           onClose={() => setSheetTask(null)}
+          onRename={(title) => void renameTask(sheetTask, title)}
           items={
             [
               { label: "Done today", icon: <ListChecks className="size-4" />, onSelect: () => void doneToday(sheetTask) },
               { label: "Add to today", icon: <CalendarPlus className="size-4" />, onSelect: () => void addOnDate(sheetTask, today) },
               { label: "Add on a date…", icon: <CalendarDays className="size-4" />, onSelect: () => setScheduling(sheetTask) },
               { label: "View history", icon: <History className="size-4" />, onSelect: () => setHistory(sheetTask) },
-              { label: "Edit task", icon: <Pencil className="size-4" />, onSelect: () => setEditing(sheetTask) },
               { label: "Delete task", icon: <Trash2 className="size-4" />, destructive: true, onSelect: () => setDeleting(sheetTask) },
             ] satisfies SheetItem[]
           }
