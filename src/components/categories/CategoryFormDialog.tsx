@@ -75,7 +75,9 @@ export function CategoryFormDialog({
           void save();
         }}
       >
-        <label htmlFor={nameId} className="block text-label text-text-secondary">
+        <ColorPicker value={color} onChange={setColor} />
+
+        <label htmlFor={nameId} className="mt-4 block text-label text-text-secondary">
           Name
         </label>
         <input
@@ -96,8 +98,6 @@ export function CategoryFormDialog({
             {error}
           </p>
         )}
-
-        <ColorPicker value={color} onChange={setColor} className="mt-4" />
       </form>
     </Dialog>
   );
