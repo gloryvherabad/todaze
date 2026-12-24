@@ -1,6 +1,6 @@
 "use client";
 
-import { GroupOptions, NOT_USED_YET, useGroupSections } from "@/components/categories/GroupOptions";
+import { GroupOptions, NOT_USED_YET, useGroupSections, type GroupPlace } from "@/components/categories/GroupOptions";
 import { useEffect, useId, useRef, useState } from "react";
 import { useApp } from "@/lib/app-context";
 import { ArrowUp, CalendarDays, ListChecks, Plus, Tag, X } from "lucide-react";
@@ -35,6 +35,7 @@ export function TaskInput({
   defaultCategoryId = null,
   loadSuggestions: loadSuggestionsProp,
   slashMenu = true,
+  groupPlace = "tasks",
   placeholder,
   dated = false,
   docked = false,
@@ -67,6 +68,8 @@ export function TaskInput({
   label?: string;
   /** Off for bars that only take a name (such as "Add list"). */
   slashMenu?: boolean;
+  /** "habits": the group menu shows only habit groups. */
+  groupPlace?: GroupPlace;
 }) {
   // Every add bar has the "/" menu: habits and saved tasks come from the app unless passed in.
   const app = useApp();
@@ -91,7 +94,9 @@ export function TaskInput({
   const slash = useSlashMenu({ value, categories, habits, loadSuggestions });
   const slashMode = slash.open;
   // Groups under their sections, for the phone menu (the desktop select gets them from GroupOptions).
-  const groupSections = useGroupSections(categories);
+  const groupSections = useGroupSections(categories).filter(
+    (s) => groupPlace !== "habits" || s.label === "Habits" || s.label === NOT_USED_YET,
+  );
 
   const list = lists?.find((l) => l.id === listId) ?? null;
   const findCategory = (id: string | null) => categories.find((c) => c.id === id);
@@ -324,7 +329,7 @@ export function TaskInput({
                 className="h-8 max-w-44 min-w-0 truncate rounded-md border border-border bg-bg pr-2 pl-6 text-secondary text-text-secondary hover:border-border-strong focus:border-primary focus:outline-none"
               >
                 <option value="">{lists ? "No group or goal" : "No group"}</option>
-                <GroupOptions categories={categories} place={"tasks"} />
+                <GroupOptions categories={categories} place={groupPlace} />
                 <option value={ADD_CATEGORY}>+ Add group</option>
                 {lists && (
                   <optgroup label="Goals">

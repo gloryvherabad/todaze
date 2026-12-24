@@ -457,6 +457,7 @@ export function HabitsView({ kind = "habits", groupId }: { kind?: "habits" | "re
             <TaskInput
               label="Add habit"
               placeholder="Habit name"
+              groupPlace="habits"
               categories={categories}
               defaultCategoryId={habitTabs.activeGroup?.id ?? null}
               dated

@@ -51,8 +51,11 @@ export function useGroupSections(categories: Category[]): { label: string; items
 }
 
 /** The groups for a dropdown, under their sections. */
-export function GroupOptions({ categories }: { categories: Category[]; place?: GroupPlace }) {
-  const sections = useGroupSections(categories).filter((section) => section.items.length > 0);
+export function GroupOptions({ categories, place }: { categories: Category[]; place?: GroupPlace }) {
+  // A habit only picks from habit groups (plus groups no one uses yet).
+  const sections = useGroupSections(categories)
+    .filter((section) => place !== "habits" || section.label === "Habits" || section.label === NOT_USED_YET)
+    .filter((section) => section.items.length > 0);
   return (
     <>
       {sections.map(({ label, items }) => (
