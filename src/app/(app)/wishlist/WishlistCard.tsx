@@ -36,8 +36,8 @@ export function WishlistCard({
   const host = item.product_url ? hostOf(item.product_url) : null;
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-lg border border-border bg-bg">
-      <div className="relative aspect-[16/9] bg-surface sm:aspect-[4/3]">
+    <article className="flex flex-row overflow-hidden rounded-xl border border-border bg-bg sm:flex-col sm:rounded-lg">
+      <div className="relative aspect-square w-28 shrink-0 bg-surface sm:aspect-[4/3] sm:w-auto">
         {image && failedImage !== image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -55,7 +55,7 @@ export function WishlistCard({
         )}
         <span
           className={cn(
-            "absolute top-2 left-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-label",
+            "absolute top-2 left-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-label max-sm:hidden",
             purchased ? "bg-success text-white" : "bg-bg/90 text-text-secondary",
           )}
         >
@@ -64,7 +64,7 @@ export function WishlistCard({
         </span>
       </div>
 
-      <div className="flex flex-1 flex-col gap-2 p-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 p-3 max-sm:gap-1.5 max-sm:py-3 max-sm:pr-3 max-sm:pl-3">
         <div className="flex items-start gap-2">
           <h3 className="min-w-0 flex-1 text-subheading break-words line-clamp-2">{item.item_name}</h3>
           <Menu
@@ -112,9 +112,9 @@ export function WishlistCard({
           </dd>
         </dl>
 
-        {item.notes && <p className="text-secondary text-text-secondary whitespace-pre-line line-clamp-3">{item.notes}</p>}
+        {item.notes && <p className="text-secondary text-text-secondary whitespace-pre-line line-clamp-3 max-sm:hidden">{item.notes}</p>}
 
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2 max-sm:pt-1">
           {item.product_url ? (
             <a
               href={item.product_url}

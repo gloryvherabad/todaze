@@ -166,7 +166,7 @@ export function WishlistView() {
           </dl>
 
           <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <div role="tablist" aria-label="Wishlist sections" className="inline-flex w-fit rounded-md bg-surface p-0.5">
+            <div role="tablist" aria-label="Wishlist sections" className="inline-flex w-full rounded-md bg-surface p-0.5 max-md:rounded-full md:w-fit">
               {(
                 [
                   ["active", "Active wishlist", active.length],
@@ -180,7 +180,7 @@ export function WishlistView() {
                   aria-selected={tab === t}
                   onClick={() => switchTab(t)}
                   className={cn(
-                    "relative tap h-9 rounded-sm px-3 text-secondary font-medium",
+                    "relative tap h-9 flex-1 rounded-sm px-3 text-secondary font-medium max-md:h-10 max-md:rounded-full md:flex-none",
                     tab === t ? "bg-bg text-text shadow-popover" : "text-text-secondary hover:text-text",
                   )}
                 >
@@ -194,7 +194,7 @@ export function WishlistView() {
                 onValueChange={setQuery}
                 label="Search wishlist"
                 placeholder="Search items"
-                className="min-w-52 flex-1 md:w-64"
+                className="w-full min-w-52 flex-1 md:w-64"
               />
               <label htmlFor={sortId} className="sr-only">
                 Sort by
@@ -241,7 +241,7 @@ export function WishlistView() {
               />
             )
           ) : (
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
               {shown.map((item) => (
                 <li key={item.id} className="flex min-w-0">
                   <div className="min-w-0 flex-1">
