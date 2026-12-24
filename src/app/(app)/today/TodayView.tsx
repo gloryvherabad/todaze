@@ -203,19 +203,17 @@ export function TodayView() {
         title={
           view === "month" ? (
             relativeMonth ?? formatDate(date, { month: "long", year: "numeric" })
+          ) : relativeWeek ? (
+            relativeWeek
           ) : (
             <span className="inline-flex items-center gap-1">
               <button type="button" onClick={() => step(-1)} aria-label="Previous week" className="max-sm:-ml-2.5 relative tap inline-flex size-9 lg:hidden items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text">
                 <ChevronLeft className="size-5" aria-hidden />
               </button>
               <span>
-                {relativeWeek ?? (
-                  <>
-                    {/* A shorter title on phones so it stays on one line. */}
-                    <span className="sm:hidden">{shortWeekLabel(weekStart)}</span>
-                    <span className="max-sm:hidden">{weekLabel(weekStart)}</span>
-                  </>
-                )}
+                {/* A shorter title on phones so it stays on one line. */}
+                <span className="sm:hidden">{shortWeekLabel(weekStart)}</span>
+                <span className="max-sm:hidden">{weekLabel(weekStart)}</span>
               </span>
               <button type="button" onClick={() => step(1)} aria-label="Next week" className="relative tap inline-flex size-9 lg:hidden items-center justify-center rounded-md text-text-secondary hover:bg-hover hover:text-text">
                 <ChevronRight className="size-5" aria-hidden />
@@ -228,7 +226,16 @@ export function TodayView() {
       {dialog}
       {/* The week's dates under "This week" (the title already shows them for other weeks). */}
       {view === "week" && relativeWeek && (
-        <p className={subline}>{weekLabel(weekStart)}</p>
+        // The arrows sit on either side of the dates.
+        <div className="-mt-6 mb-4 sm:-mt-7 flex h-8 w-fit items-center gap-1 text-subheading font-normal text-text-secondary">
+          <button type="button" onClick={() => step(-1)} aria-label="Previous week" className="max-sm:-ml-2.5 relative tap inline-flex size-8 lg:hidden items-center justify-center rounded-md hover:bg-hover hover:text-text">
+            <ChevronLeft className="size-5" aria-hidden />
+          </button>
+          <span>{weekLabel(weekStart)}</span>
+          <button type="button" onClick={() => step(1)} aria-label="Next week" className="relative tap inline-flex size-8 lg:hidden items-center justify-center rounded-md hover:bg-hover hover:text-text">
+            <ChevronRight className="size-5" aria-hidden />
+          </button>
+        </div>
       )}
       {view === "week" &&
         (loading ? (
