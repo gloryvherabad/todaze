@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { NAV_ITEMS } from "./nav";
 import { SettingsView } from "@/app/(app)/settings/SettingsView";
 import { useApp } from "@/lib/app-context";
@@ -17,22 +16,18 @@ const GROUPS: { heading: string; hrefs: string[] }[] = [
 const SHOWN_HERE = new Set(["/settings"]);
 
 /**
- * Phone only: the profile at the top, then every page with a search to find
- * one, then the settings. Opened from the Profile tab.
+ * Phone only: the profile at the top, then every page, then the settings. Opened from the Profile tab.
  */
 export function MoreView() {
   const { profile } = useApp();
-  const [query, setQuery] = useState("");
   const name = profile.full_name?.trim() || profile.email?.split("@")[0] || "You";
 
   const listed = new Set([...GROUPS.flatMap((g) => g.hrefs), ...SHOWN_HERE]);
   const pages = NAV_ITEMS.filter((i) => !SHOWN_HERE.has(i.href));
-  const needle = query.trim().toLowerCase();
   const groups = [
     ...GROUPS.map((g) => ({ heading: g.heading, items: pages.filter((i) => g.hrefs.includes(i.href)) })),
     { heading: "Other", items: pages.filter((i) => !listed.has(i.href)) },
   ]
-    .map((g) => ({ ...g, items: g.items.filter((i) => i.label.toLowerCase().includes(needle)) }))
     .filter((g) => g.items.length > 0);
 
   return (
@@ -52,22 +47,6 @@ export function MoreView() {
           <p className="truncate text-subheading">{name}</p>
           {profile.email && <p className="truncate text-secondary text-text-secondary">{profile.email}</p>}
         </div>
-      </div>
-
-      <div className="relative mb-8">
-        <label htmlFor="more-search" className="sr-only">
-          Find a page
-        </label>
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-secondary" aria-hidden />
-        <input
-          id="more-search"
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Find a page"
-          autoComplete="off"
-          className="h-10 max-md:h-touch w-full rounded-md border border-border-strong bg-bg pr-3 pl-9 text-body focus:border-primary focus:outline-none"
-        />
       </div>
 
       {groups.map(({ heading, items }) => {
@@ -91,8 +70,6 @@ export function MoreView() {
           </section>
         );
       })}
-
-      {groups.length === 0 && <p className="text-body text-text-secondary">No pages match your search.</p>}
 
       <section aria-labelledby="more-settings" className="mb-8">
         <h2 id="more-settings" className="mb-2 text-subheading">
