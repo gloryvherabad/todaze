@@ -2,6 +2,7 @@
 
 import { GroupOptions, NOT_USED_YET, useGroupSections } from "@/components/categories/GroupOptions";
 import { useEffect, useId, useRef, useState } from "react";
+import { useApp } from "@/lib/app-context";
 import { ArrowUp, CalendarDays, ListChecks, Plus, Tag, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { formatDate, isValidISODate, type ISODate } from "@/lib/dates";
@@ -29,10 +30,10 @@ const ADD_LIST = "__add_list__";
 export function TaskInput({
   onCreate,
   categories = [],
-  habits = [],
+  habits: habitsProp,
   lists,
   defaultCategoryId = null,
-  loadSuggestions,
+  loadSuggestions: loadSuggestionsProp,
   placeholder,
   dated = false,
   docked = false,
@@ -64,6 +65,10 @@ export function TaskInput({
   /** Button text, e.g. "Add habit". */
   label?: string;
 }) {
+  // Every add bar has the "/" menu: habits and saved tasks come from the app unless passed in.
+  const app = useApp();
+  const habits = habitsProp ?? app.habits;
+  const loadSuggestions = loadSuggestionsProp ?? app.loadSuggestions;
   const [open, setOpen] = useState(defaultOpen);
   const [value, setValue] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(defaultCategoryId);

@@ -23,13 +23,19 @@ export type SlashOption =
 const MAX_SUGGESTIONS = 8;
 const MAX_PER_PLACE = 5;
 
+/** Matches the start of the text or of any word in it: "t" finds "Take out the bins". */
+function startsWithWord(text: string, filter: string): boolean {
+  const t = text.toLowerCase();
+  return !filter || t.startsWith(filter) || t.split(/\s+/).some((w) => w.startsWith(filter));
+}
+
 /** The heading an option sits under in the "/" menu. */
 function sectionOf(o: SlashOption): string {
   if (o.kind === "habit") return "Habits";
   if (o.kind === "category") return "Groups";
   if (o.task.place === "recurring") return "Checklists";
   if (o.task.place === "lists") return "Goals";
-  return "Saved tasks";
+  return "Inbox";
 }
 
 /**
@@ -62,7 +68,7 @@ export function useSlashMenu({
   // Saved tasks, split by where they live. Each place matches what is typed after the "/".
   const placeMatches = (place: TaskSuggestion["place"], max: number) =>
     open
-      ? (suggestions ?? []).filter((s) => s.place === place && s.title.toLowerCase().includes(filter)).slice(0, max)
+      ? (suggestions ?? []).filter((s) => s.place === place && startsWithWord(s.title, filter)).slice(0, max)
       : [];
   const recurringMatches = placeMatches("recurring", MAX_PER_PLACE);
   const listMatches = placeMatches("lists", MAX_PER_PLACE);
@@ -70,10 +76,7 @@ export function useSlashMenu({
   // "/d" lists habits whose name (or any word in it) starts with "d".
   const habitMatches = open
     ? habits
-        .filter((h) => {
-          const t = h.title.toLowerCase();
-          return !filter || t.startsWith(filter) || t.split(/\s+/).some((w) => w.startsWith(filter));
-        })
+        .filter((h) => startsWithWord(h.title, filter))
         .slice(0, 5)
     : [];
   const matches: SlashOption[] = [
