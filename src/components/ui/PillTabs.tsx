@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { cn } from "@/lib/cn";
-import { dotPaint } from "@/lib/categories";
+import { dotFillPaint } from "@/lib/categories";
 import type { CategoryColor } from "@/lib/types";
 
 export type PillTab = { id: string; name: string; count: number; color?: CategoryColor };
@@ -54,7 +54,7 @@ export function PillTabs({
     >
       {tabs.map((t) => {
         const selected = t.id === active;
-        const paint = t.color ? dotPaint(t.color) : null;
+        const paint = t.color ? dotFillPaint(t.color) : null;
         return (
           <button
             key={t.id}
@@ -75,7 +75,7 @@ export function PillTabs({
                 : "border-border bg-bg text-text-secondary hover:bg-hover hover:text-text",
             )}
           >
-            {paint && <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", paint.className)} style={paint.style} />}
+            {paint && <span aria-hidden className={cn("size-3 shrink-0 rounded-full", paint.className)} style={paint.style} />}
             {t.name}
             <span className={cn("font-normal", selected ? "opacity-70" : "text-text-disabled")}>{t.count}</span>
           </button>
