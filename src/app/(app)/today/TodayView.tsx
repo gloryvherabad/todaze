@@ -251,7 +251,7 @@ export function TodayView() {
             onStep={step}
             onAddDate={setQuickDate}
           />
-          <QuickAddDialog date={quickDate} onClose={() => setQuickDate(null)} onAdd={(title, d) => void create(title, d)} />
+          <QuickAddDialog date={quickDate} onClose={() => setQuickDate(null)} onAdd={(title, d, categoryId, habitId) => void create(title, d, categoryId, null, habitId ?? null)} />
           {loading && <TaskListSkeleton rows={2} />}
           {/* Room under the month for the pinned add bar (phones). */}
           <div aria-hidden className="h-20 md:hidden" />

@@ -172,8 +172,8 @@ export function SlashMenu({
   const [above, setAbove] = useState(false);
   useLayoutEffect(() => {
     const menu = menuRef.current;
-    // The field the menu hangs off is the element just before it.
-    const field = menu?.previousElementSibling ?? menu?.parentElement;
+    // The menu hangs off its positioned parent (the field's box, including its buttons).
+    const field = menu?.parentElement;
     if (!open || !menu || !field) return;
     const rect = field.getBoundingClientRect();
     const nav = document.querySelector("[data-bottom-nav]")?.getBoundingClientRect();
